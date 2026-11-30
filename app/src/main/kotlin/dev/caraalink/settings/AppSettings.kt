@@ -232,8 +232,14 @@ object AppSettings {
 
     /** Opens the system hotspot / tethering settings so the user can turn the phone hotspot on manually. */
     fun openHotspotSettings(context: Context) {
-        val intent = Intent(Settings.Panel.ACTION_WIFI_AP).apply {
+        // Settings.Panel has no dedicated hotspot action, so use the tethering
+        // settings intent; fall back to the Internet connectivity panel (API 29+)
+        // on devices where the OEM doesn't expose that activity.
+        val intent = Intent("android.settings.TETHER_SETTINGS").apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        if (intent.resolveActivity(context.packageManager) == null) {
+            intent.action = Settings.Panel.ACTION_INTERNET_CONNECTIVITY
         }
         context.startActivity(intent)
     }

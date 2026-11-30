@@ -246,7 +246,11 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                 Telltale(painterResource(R.drawable.ic_car), stringResource(R.string.tile_car), if (carConnected) Lamp.ON else Lamp.OFF)
             }
             Spacer(Modifier.height(16.dp))
-            HomeActions(displayState, connection, hotspotEnabled)
+            HomeActions(
+                displayState, connection, hotspotEnabled,
+                showHotspotRequired, { showHotspotRequired = it },
+                showReconnect, { showReconnect = it },
+            )
             // Debug builds keep the log export on the home screen for testers.
             // Release builds tuck it away in Settings → About instead.
             if (BuildConfig.DEBUG) {
@@ -262,6 +266,10 @@ private fun HomeActions(
     state: HomeState,
     connection: ConnectionSnapshot,
     hotspotEnabled: Boolean,
+    showHotspotRequired: Boolean,
+    onShowHotspotRequired: (Boolean) -> Unit,
+    showReconnect: Boolean,
+    onShowReconnect: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     when (state) {
@@ -273,7 +281,7 @@ private fun HomeActions(
                 if (AppSettings.isLanReady(context)) {
                     startLan(context)
                 } else {
-                    showHotspotRequired = true
+                    onShowHotspotRequired(true)
                 }
             })
             if (!hotspotEnabled) {
@@ -291,7 +299,7 @@ private fun HomeActions(
                 if (AppSettings.isLanReady(context)) {
                     retryLan(context)
                 } else {
-                    showHotspotRequired = true
+                    onShowHotspotRequired(true)
                 }
             })
         }
@@ -305,13 +313,13 @@ private fun HomeActions(
     // Dialogs overlay on the home screen.
     if (showHotspotRequired) {
         AlertDialog(
-            onDismissRequest = { showHotspotRequired = false },
+            onDismissRequest = { onShowHotspotRequired(false) },
             title = { Text(stringResource(R.string.home_hotspot_required_title)) },
             text = { Text(stringResource(R.string.home_hotspot_required_body)) },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        showHotspotRequired = false
+                        onShowHotspotRequired(false)
                         AppSettings.openHotspotSettings(context)
                     }
                 ) {
@@ -319,7 +327,7 @@ private fun HomeActions(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showHotspotRequired = false }) {
+                TextButton(onClick = { onShowHotspotRequired(false) }) {
                     Text(stringResource(R.string.home_try_again))
                 }
             }
@@ -327,17 +335,17 @@ private fun HomeActions(
     }
     if (showReconnect) {
         AlertDialog(
-            onDismissRequest = { showReconnect = false },
+            onDismissRequest = { onShowReconnect(false) },
             title = { Text(stringResource(R.string.home_reconnect_title)) },
             text = { Text(stringResource(R.string.home_reconnect_body)) },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        showReconnect = false
+                        onShowReconnect(false)
                         if (AppSettings.isLanReady(context)) {
                             retryLan(context)
                         } else {
-                            showHotspotRequired = true
+                            onShowHotspotRequired(true)
                         }
                     }
                 ) {
@@ -345,7 +353,7 @@ private fun HomeActions(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showReconnect = false }) {
+                TextButton(onClick = { onShowReconnect(false) }) {
                     Text(stringResource(R.string.home_try_again))
                 }
             }
