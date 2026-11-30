@@ -96,7 +96,12 @@ export ANDROID_HOME=$HOME/Library/Android/sdk
 
 **Rule: debug builds must be unique.** The Gradle config names every APK `AA-Bridge-<short-commit-sha>.apk` (e.g. `AA-Bridge-0727b2af.apk`) so a freshly built debug APK never overwrites an older one when copied to testers or to `~/Downloads/aa-bridge`. Do not rename it to a static name — testers need to know which commit they are testing, and old builds must not be clobbered.
 
-Release builds are signed only when `keystore.properties` (storeFile, storePassword, keyAlias, keyPassword) is in the project root. It is gitignored.
+**Rule: release builds must be signed.** Release signing requires `keystore.properties` in the project root, with four keys: `storeFile` (path to the release `.jks`), `storePassword`, `keyAlias`, `keyPassword`. Both `keystore.properties` and the release `.jks` (`aabridge-xl7-release.jks`) are gitignored and must never be committed — only `app/debug.keystore` is committed (for debug-only, shared signature). If `keystore.properties` is missing, release builds are unsigned. The signed release APK lands at `app/build/outputs/apk/release/app-release.apk` and keeps the generic name (`app-release.apk`), not the commit-sha pattern.
+
+```bash
+# Release build (requires keystore.properties present)
+./gradlew assembleRelease
+```
 
 ## Credits
 
