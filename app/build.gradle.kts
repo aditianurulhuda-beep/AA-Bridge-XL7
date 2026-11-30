@@ -10,9 +10,9 @@ val releaseKeys = rootProject.file("keystore.properties").takeIf { it.exists() }
     Properties().apply { file.inputStream().use { load(it) } }
 }
 
-/** Short commit this build was made from, written to the diagnostic log. */
-fun gitSha(): String = runCatching {
-    providers.exec { commandLine("git", "rev-parse", "--short=10", "HEAD") }.standardOutput.asText.get().trim()
+/** Short commit this build was made from, written to the diagnostic log and the APK name. */
+fun gitSha(short: Int = 10): String = runCatching {
+    providers.exec { commandLine("git", "rev-parse", "--short=$short", "HEAD") }.standardOutput.asText.get().trim()
 }.getOrDefault("unknown")
 
 android {
@@ -61,6 +61,15 @@ android {
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.findByName("release")
+        }
+    }
+
+    // Unique APK name per commit so downloaded builds never overwrite each other,
+    // e.g. AA-Bridge-a46ec9eb.apk (matches the name testers send back).
+    applicationVariants.configureEach {
+        outputs.configureEach {
+            (this as? com.android.build.gradle.internal.api.ApkVariantOutputImpl)?.outputFileName =
+                "AA-Bridge-${gitSha(8)}.apk"
         }
     }
 
