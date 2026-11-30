@@ -21,9 +21,12 @@ class LinkPolicyTest {
     }
 
     @Test
-    fun failedAttemptsKeepTryingInsideTheReconnectWindow() {
-        assertEquals(null, UsbLinkForegroundService.afterFailedAttempt(reconnectUntil = 120_000, now = 60_000))
-        assertEquals(dev.caraalink.connection.WirelessPhase.FAILED, UsbLinkForegroundService.afterFailedAttempt(reconnectUntil = 120_000, now = 120_001))
-        assertEquals(dev.caraalink.connection.WirelessPhase.FAILED, UsbLinkForegroundService.afterFailedAttempt(reconnectUntil = 0, now = 5_000))
+    fun failedAttemptAlwaysGivesUpOnXl7() {
+        // No reconnect window: the XL7 closes its mirror ports after a drop,
+        // so retrying would only produce a false "connected" state.
+        assertEquals(
+            dev.caraalink.connection.WirelessPhase.FAILED,
+            UsbLinkForegroundService.phaseAfterFailedAttempt(),
+        )
     }
 }

@@ -31,5 +31,6 @@ object SupportAsk {
 
     /** A clock moved backwards counts as due, so a wrong date can't silence the ask for months. */
     /** Support asks are disabled in the standalone XL7 build. */
+    @Suppress("UNUSED_PARAMETER")
     fun isDue(helped: Boolean, supported: Boolean, lastShownAt: Long, now: Long, interval: Long = INTERVAL_MS): Boolean = false
 }

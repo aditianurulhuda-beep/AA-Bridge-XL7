@@ -618,7 +618,13 @@ class CarSession(
 
         // AA's head unit server never answers again after a connection we close, so probe by bind, not connect.
         internal fun isListening(port: Int): Boolean = runCatching {
-            java.net.ServerSocket(port, 1, java.net.InetAddress.getByName("127.0.0.1")).close()
+            // Java enables SO_REUSEADDR by default on macOS/BSD, which lets a
+            // second bind to a live port succeed and makes this check miss the
+            // listener. Opt out before binding so a busy port always fails.
+            java.net.ServerSocket().use { probe ->
+                probe.reuseAddress = false
+                probe.bind(java.net.InetSocketAddress("127.0.0.1", port), 1)
+            }
             false
         }.getOrElse { it is java.net.BindException }
     }

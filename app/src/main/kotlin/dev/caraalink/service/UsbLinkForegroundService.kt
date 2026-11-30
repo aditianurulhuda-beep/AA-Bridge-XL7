@@ -492,7 +492,7 @@ class UsbLinkForegroundService : Service() {
     /** Connect or hello timed out — give up and let the user tap Connect again. */
     private fun onAttemptFailed() {
         wirelessLog.log("attempt failed")
-        endWireless(WirelessPhase.FAILED)
+        endWireless(phaseAfterFailedAttempt())
     }
 
     private fun onWirelessStreaming() {
@@ -728,6 +728,12 @@ class UsbLinkForegroundService : Service() {
         /** A session that just failed stops the service; a leftover ERROR seen by a later update must not. */
         internal fun shouldStopOnError(previous: ConnectionPhase?, snapshot: ConnectionSnapshot): Boolean =
             snapshot.phase == ConnectionPhase.ERROR && previous != ConnectionPhase.ERROR && snapshot.link != CarLink.WIRELESS
+
+        /**
+         * XL7 head units close their mirror ports after a drop and never reopen them,
+         * so a failed attempt always gives up instead of retrying with backoff.
+         */
+        internal fun phaseAfterFailedAttempt(): WirelessPhase = WirelessPhase.FAILED
 
         const val ACTION_START_WIRELESS = "dev.caraalink.service.action.START_WIRELESS"
         const val ACTION_START_LAN = "dev.caraalink.service.action.START_LAN"
