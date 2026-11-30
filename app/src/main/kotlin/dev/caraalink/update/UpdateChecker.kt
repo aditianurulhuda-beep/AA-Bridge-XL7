@@ -14,7 +14,7 @@ import android.os.Build
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.content.FileProvider
-import dev.caraalink.BuildConfig
+import dev.aditixl7.BuildConfig
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.settings.AppSettings
 import org.json.JSONObject
@@ -28,8 +28,8 @@ import java.net.URL
  */
 object UpdateChecker {
 
-    private const val OWNER = "alimorgaan"
-    private const val REPO = "AA-Bridge"
+    private const val OWNER = "aditianurulhuda-beep"
+    private const val REPO = "AA-Bridge-XL7"
     private const val CHANNEL_ID = "app_updates"
     private const val NOTIFICATION_ID = 4
 
@@ -190,9 +190,9 @@ object UpdateChecker {
         val intent = Intent(context, context.javaClass).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val pendingIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(dev.caraalink.R.drawable.ic_stat_bridge)
+            .setSmallIcon(dev.aditixl7.R.drawable.ic_stat_bridge)
             .setContentTitle(info.title)
-            .setSubText(context.getString(dev.caraalink.R.string.made_by))
+            .setSubText(context.getString(dev.aditixl7.R.string.made_by))
             .setContentText("Tap to download and install")
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)

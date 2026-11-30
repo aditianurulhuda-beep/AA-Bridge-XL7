@@ -5,8 +5,10 @@ import android.telephony.TelephonyManager
 
 /** Where support goes, and when the monthly asks are due. */
 object SupportAsk {
-    const val INSTAPAY_URL = "https://ipn.eg/S/alimorgangranite/instapay/0efSwz"
-    const val PAYPAL_URL = "https://paypal.me/alimorgaan"
+    // Disabled in the standalone XL7 build: these used to point to the
+    // upstream maintainer's account. Kept so the legacy UI still compiles.
+    const val INSTAPAY_URL = ""
+    const val PAYPAL_URL = ""
     const val INTERVAL_MS = 30L * 24 * 60 * 60 * 1000
     // Weekly on the car: drivers who never open the app only get asked there.
     const val CAR_PAGE_INTERVAL_MS = 7L * 24 * 60 * 60 * 1000
@@ -28,6 +30,6 @@ object SupportAsk {
     }
 
     /** A clock moved backwards counts as due, so a wrong date can't silence the ask for months. */
-    fun isDue(helped: Boolean, supported: Boolean, lastShownAt: Long, now: Long, interval: Long = INTERVAL_MS): Boolean =
-        helped && !supported && (lastShownAt == 0L || now < lastShownAt || now - lastShownAt >= interval)
+    /** Support asks are disabled in the standalone XL7 build. */
+    fun isDue(helped: Boolean, supported: Boolean, lastShownAt: Long, now: Long, interval: Long = INTERVAL_MS): Boolean = false
 }

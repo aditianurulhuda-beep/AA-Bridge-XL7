@@ -24,7 +24,7 @@ import dev.caraalink.MainActivity
 import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.ConnectionStateHolder
-import dev.caraalink.R
+import dev.aditixl7.R
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.WirelessPhase

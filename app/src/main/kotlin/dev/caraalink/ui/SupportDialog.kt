@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import dev.caraalink.R
+import dev.aditixl7.R
 import dev.caraalink.support.SupportAsk
 import dev.caraalink.ui.theme.Dash
 

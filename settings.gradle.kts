@@ -12,6 +12,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "CarAALink"
+rootProject.name = "AA-Bridge XL7"
 include(":app")
 include(":protocol")

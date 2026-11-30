@@ -21,13 +21,14 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import dev.caraalink.BuildConfig
-import dev.caraalink.R
+import dev.aditixl7.BuildConfig
+import dev.aditixl7.R
 
-private const val AUTHOR_URL = "https://github.com/aditianurulhuda-beep/AA-Bridge"
+private const val AUTHOR_URL = "https://github.com/aditianurulhuda-beep/AA-Bridge-XL7"
+private const val UPSTREAM_URL = "https://github.com/alimorgaan/AA-Bridge"
 private const val CREDIT_URL = "https://github.com/JObersi10/CarAALink"
-private const val LICENSE_URL = "https://github.com/aditianurulhuda-beep/AA-Bridge/blob/main/LICENSE"
-private const val SOURCE_URL = "https://github.com/aditianurulhuda-beep/AA-Bridge"
+private const val LICENSE_URL = "https://github.com/aditianurulhuda-beep/AA-Bridge-XL7/blob/main/LICENSE"
+private const val SOURCE_URL = "https://github.com/aditianurulhuda-beep/AA-Bridge-XL7"
 
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
@@ -54,10 +55,16 @@ fun AboutScreen(onBack: () -> Unit) {
             )
             Spacer(Modifier.height(20.dp))
             Link(stringResource(R.string.made_by), AUTHOR_URL)
+            Link(stringResource(R.string.about_based_on), UPSTREAM_URL)
             Link(stringResource(R.string.about_credit), CREDIT_URL)
             Link(stringResource(R.string.about_license), LICENSE_URL)
             Link(stringResource(R.string.about_source), SOURCE_URL)
             Spacer(Modifier.height(12.dp))
+            Text(
+                stringResource(R.string.about_modified),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Dash.Muted,
+            )
             Text(
                 stringResource(R.string.about_ai_assist),
                 style = MaterialTheme.typography.bodyMedium,

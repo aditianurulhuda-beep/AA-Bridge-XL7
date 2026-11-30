@@ -17,7 +17,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
-import dev.caraalink.R
+import dev.aditixl7.R
 
 enum class CarScreen { WAITING, STARTING, NOT_RESPONDING, CLOSED, SUPPORT }
 
@@ -162,7 +162,8 @@ class CarStatusPresentation(
         addView(ImageView(context).apply { setImageResource(R.drawable.qr_paypal) },
             LinearLayout.LayoutParams(dp(QR_DP), dp(QR_DP)).apply { topMargin = dp(10) })
         addView(TextView(context).apply {
-            text = "paypal.me/alimorgaan"
+            // Legacy support UI is disabled in the standalone XL7 build (see SupportAsk).
+            text = "Support ask disabled in this build"
             textSize = 15f
             setTextColor(Color.parseColor("#1E2A3A"))
             typeface = Typeface.DEFAULT_BOLD

@@ -8,7 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
-import dev.caraalink.R
+import dev.aditixl7.R
 import dev.caraalink.link.CarSession
 import dev.caraalink.video.CarScreen
 

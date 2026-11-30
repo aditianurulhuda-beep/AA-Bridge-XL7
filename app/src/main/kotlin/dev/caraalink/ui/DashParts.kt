@@ -47,7 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.caraalink.R
+import dev.aditixl7.R
 import dev.caraalink.ui.theme.Dash
 
 enum class RingMode { IDLE, SPIN, FULL, ALERT }
@@ -168,7 +168,7 @@ fun DashLink(text: String, onClick: () -> Unit) {
 fun Byline(modifier: Modifier = Modifier) {
     // The build in every screenshot a user sends.
     Text(
-        "${stringResource(R.string.made_by)} · v${dev.caraalink.BuildConfig.VERSION_NAME} (${dev.caraalink.BuildConfig.GIT_SHA})",
+        "${stringResource(R.string.made_by)} · v${dev.aditixl7.BuildConfig.VERSION_NAME} (${dev.aditixl7.BuildConfig.GIT_SHA})",
         modifier, color = Dash.Muted, fontSize = 11.sp,
     )
 }

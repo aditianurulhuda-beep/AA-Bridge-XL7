@@ -44,7 +44,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:allowBackup="false"
-        android:theme="@style/Theme.CarAALink">
+        android:theme="@style/Theme.AABridgeXL7">
 
         <activity
             android:name=".MainActivity"

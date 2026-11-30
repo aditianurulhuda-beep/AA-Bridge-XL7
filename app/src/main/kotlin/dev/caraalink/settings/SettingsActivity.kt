@@ -51,7 +51,7 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-            setPreferencesFromResource(dev.caraalink.R.xml.root_preferences, rootKey)
+            setPreferencesFromResource(dev.aditixl7.R.xml.root_preferences, rootKey)
             updateDpiSummary()
 
             findPreference<Preference>("developer_tools")?.setOnPreferenceClickListener {
