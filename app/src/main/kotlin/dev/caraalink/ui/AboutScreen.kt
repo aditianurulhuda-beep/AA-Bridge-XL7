@@ -70,6 +70,11 @@ fun AboutScreen(onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = Dash.Muted,
             )
+            // Release builds hide the log export here instead of on the home screen.
+            if (!BuildConfig.DEBUG) {
+                Spacer(Modifier.height(12.dp))
+                SendLogsLink()
+            }
         }
     }
 }

@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import dev.aditixl7.BuildConfig
 import dev.aditixl7.R
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.connection.CarLink
@@ -246,7 +247,11 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             }
             Spacer(Modifier.height(16.dp))
             HomeActions(displayState, connection, hotspotEnabled)
-            SendLogsLink()
+            // Debug builds keep the log export on the home screen for testers.
+            // Release builds tuck it away in Settings → About instead.
+            if (BuildConfig.DEBUG) {
+                SendLogsLink()
+            }
         }
     }
 }

@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import dev.aditixl7.BuildConfig
 import dev.aditixl7.R
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.settings.AppSettings
@@ -150,7 +151,10 @@ fun SetupScreen(onDone: () -> Unit) {
                 StepCard(4, step, R.string.setup_car_title, R.string.setup_car_body) {
                     TextButton(onClick = { startLan(context) }) { Text(stringResource(R.string.home_connect_wireless)) }
                 }
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { SendLogsLink() }
+                // Debug builds expose log export during setup; release hides it in About.
+                if (BuildConfig.DEBUG) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { SendLogsLink() }
+                }
                 Spacer(Modifier.height(24.dp))
             }
         }
