@@ -4,7 +4,7 @@
 
 AA-Bridge XL7 brings Android Auto to the Suzuki XL7 (Smart Hybrid gen 1, Indonesia) head unit, whose screen only supports CarbitLink / EasyConnection phone mirroring.
 
-This started as a fork of [AA Bridge](https://github.com/alimorgaan/AA-Bridge) but has grown into a separate product: the connection logic was reworked around the XL7 head unit, Wi-Fi Direct was removed, and LAN / phone-hotspot is now the primary wireless path. Behaviour and setup are intentionally different from upstream.
+This started as a fork of [AA Bridge](https://github.com/alimorgaan/AA-Bridge) but has grown into a separate product: the connection logic was reworked around the XL7 head unit, and LAN / phone-hotspot is now the primary (and user-facing) wireless path. Behaviour and setup are intentionally different from upstream.
 
 The app runs on your phone. It starts a local Android Auto session and sends it to the head unit, over a USB cable or wirelessly over the same Wi-Fi network / the phone's own hotspot. Touches on the car screen go back to Android Auto.
 
@@ -65,7 +65,7 @@ The XL7 head unit has no usable Wi-Fi Direct menu, but it answers when the phone
 
 1. Connect the phone and the head unit to the same Wi-Fi network (or turn on the phone hotspot).
 2. Open the car's CarbitLink / Easy Connection screen and leave it there.
-3. Tap the LAN-mode button in AA-Bridge XL7.
+3. Tap **Connect without a cable** in AA-Bridge XL7.
 
 The app finds the head unit by mDNS (`_EasyConn._tcp.`) or by probing the local subnet for the CarbitLink hello port, sends the same hello used by Wi-Fi Direct, and waits for the car to connect back on the mirror ports. When the phone itself is the hotspot, it uses its own `wlan`/`ap` address as the network gateway instead of the cellular one. The head unit's address is discovered every time, so this keeps working when the network changes. A dropped link opens a fresh session and retries rather than stopping on the first Wi-Fi blip. The mode is remembered.
 
@@ -82,7 +82,7 @@ If it cannot find your car, send the logs from Developer tools and include the h
 
 - Android Auto's developer mode is not an official feature, so an Android Auto update can break it.
 - This build is tuned for the Suzuki XL7; other head units are not guaranteed to work.
-- QDLink support from upstream is not part of this XL7-focused build.
+- QDLink (Neusoft) cable support is still in the code for other head units, but this build is tuned for the XL7 / CarbitLink path.
 
 ## Building
 
