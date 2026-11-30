@@ -24,9 +24,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -151,6 +153,15 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
     val carName = connection.carName ?: searchName ?: stringResource(R.string.state_connected)
     val alert = displayState == HomeState.NEEDS_TAP || displayState == HomeState.NOT_FOUND || displayState == HomeState.WIFI_OFF
 
+    // Dialog state: hotspot/Wi-Fi required before starting LAN, and reconnect after a drop.
+    var showHotspotRequired by remember { mutableStateOf(false) }
+    var showReconnect by remember { mutableStateOf(false) }
+
+    // Show reconnect dialog when the wireless session dropped unexpectedly (NOT_FOUND/FAILED from a transport error).
+    if (displayState == HomeState.NOT_FOUND && connection.wireless == WirelessPhase.FAILED) {
+        showReconnect = true
+    }
+
     Column(
         Modifier
             .fillMaxSize()
@@ -252,7 +263,14 @@ private fun HomeActions(
         HomeState.READY -> {
             // "Connect without a cable" opens the LAN/hotspot link — the only
             // wireless mode this fork supports (XL7 head units have no Wi-Fi Direct).
-            GlowButton(stringResource(R.string.home_connect_wireless), { startLan(context) })
+            // Require that Wi-Fi or the phone hotspot is on before starting LAN.
+            GlowButton(stringResource(R.string.home_connect_wireless), {
+                if (AppSettings.isLanReady(context)) {
+                    startLan(context)
+                } else {
+                    showHotspotRequired = true
+                }
+            })
             if (!hotspotEnabled) {
                 Spacer(Modifier.height(4.dp))
                 AmberButton(stringResource(R.string.home_turn_on_hotspot), {
@@ -264,13 +282,69 @@ private fun HomeActions(
         HomeState.CONNECTED -> if (connection.link == CarLink.WIRELESS) DashLink(stringResource(R.string.home_disconnect), { stopLink(context) })
         HomeState.NEEDS_TAP -> AmberButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
         HomeState.NOT_FOUND -> {
-            GlowButton(stringResource(R.string.home_try_again), { retryLan(context) })
+            GlowButton(stringResource(R.string.home_try_again), {
+                if (AppSettings.isLanReady(context)) {
+                    retryLan(context)
+                } else {
+                    showHotspotRequired = true
+                }
+            })
         }
         HomeState.WIFI_OFF -> {
             AmberButton(stringResource(R.string.home_wifi_settings), { context.startActivity(Intent(Settings.Panel.ACTION_WIFI)) })
             Spacer(Modifier.height(4.dp))
             DashLink(stringResource(R.string.home_try_again)) { retryLan(context) }
         }
+    }
+
+    // Dialogs overlay on the home screen.
+    if (showHotspotRequired) {
+        AlertDialog(
+            onDismissRequest = { showHotspotRequired = false },
+            title = { Text(stringResource(R.string.home_hotspot_required_title)) },
+            text = { Text(stringResource(R.string.home_hotspot_required_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showHotspotRequired = false
+                        AppSettings.openHotspotSettings(context)
+                    }
+                ) {
+                    Text(stringResource(R.string.home_open_hotspot))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showHotspotRequired = false }) {
+                    Text(stringResource(R.string.home_try_again))
+                }
+            }
+        )
+    }
+    if (showReconnect) {
+        AlertDialog(
+            onDismissRequest = { showReconnect = false },
+            title = { Text(stringResource(R.string.home_reconnect_title)) },
+            text = { Text(stringResource(R.string.home_reconnect_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showReconnect = false
+                        if (AppSettings.isLanReady(context)) {
+                            retryLan(context)
+                        } else {
+                            showHotspotRequired = true
+                        }
+                    }
+                ) {
+                    Text(stringResource(R.string.home_reconnect))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showReconnect = false }) {
+                    Text(stringResource(R.string.home_try_again))
+                }
+            }
+        )
     }
 }
 

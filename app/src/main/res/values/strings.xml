@@ -37,6 +37,12 @@
     <string name="home_wifi_settings">Wi-Fi settings</string>
     <string name="home_disconnect">Disconnect</string>
     <string name="home_send_logs">Send logs</string>
+    <string name="home_hotspot_required_title">Turn on hotspot or Wi-Fi</string>
+    <string name="home_hotspot_required_body">AA-Bridge XL7 needs Wi-Fi or phone hotspot to reach your car wirelessly. Turn one on, then tap Connect without a cable.</string>
+    <string name="home_open_hotspot">Open hotspot settings</string>
+    <string name="home_reconnect_title">Connection lost</string>
+    <string name="home_reconnect_body">Wireless connection to your car was lost. Reconnect?</string>
+    <string name="home_reconnect">Reconnect</string>
     <string name="home_needs_tap_title">Start Android Auto</string>
     <string name="home_needs_tap_body">Its server is off. One tap fixes it.</string>
     <string name="home_connected_title">Connected</string>

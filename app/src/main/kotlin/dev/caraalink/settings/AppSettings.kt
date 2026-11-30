@@ -221,9 +221,18 @@ object AppSettings {
         }.getOrDefault(false)
     }
 
-    /** Opens the system Wi-Fi / hotspot settings so the user can turn it on manually. */
+    /** True when Wi-Fi is turned on (regardless of whether connected to a network). */
+    fun isWifiEnabled(context: Context): Boolean {
+        val wifi = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return false
+        return runCatching { wifi.isWifiEnabled }.getOrDefault(false)
+    }
+
+    /** True when either Wi-Fi is on or the phone is acting as a hotspot. Either is enough for LAN mode. */
+    fun isLanReady(context: Context): Boolean = isWifiEnabled(context) || isHotspotEnabled(context)
+
+    /** Opens the system hotspot / tethering settings so the user can turn the phone hotspot on manually. */
     fun openHotspotSettings(context: Context) {
-        val intent = Intent(Settings.Panel.ACTION_WIFI).apply {
+        val intent = Intent(Settings.Panel.ACTION_WIFI_AP).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(intent)

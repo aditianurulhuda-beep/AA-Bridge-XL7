@@ -75,6 +75,12 @@ class UsbLinkForegroundService : Service() {
     // up instead of retrying forever.
     private var transportReconnectAttempts = 0
     private var transportReconnectRunnable: Runnable? = null
+    // Auto-reconnect for wireless LAN: when the car drops the link (Connection reset),
+    // retry a few times before giving up and letting the user tap Reconnect.
+    private var wirelessReconnectAttempts = 0
+    private var wirelessReconnectRunnable: Runnable? = null
+    private const val MAX_WIRELESS_RECONNECT_ATTEMPTS = 3
+    private const val WIRELESS_RECONNECT_DELAY_MS = 5_000L
     private var stopping = false
 
     private val wirelessLog by lazy { DiagnosticLogger(this, "wireless") }
@@ -354,6 +360,7 @@ class UsbLinkForegroundService : Service() {
             wirelessLog.log("beginLan ignored: already $w")
             return
         }
+        wirelessReconnectAttempts = 0
         beginWireless(RememberedCar("CarbitLink", ""), lan = true)
     }
 
@@ -370,6 +377,7 @@ class UsbLinkForegroundService : Service() {
         stopping = false
         acquireWakeLock()
         closeWireless(disconnect = false)
+        wirelessReconnectAttempts = 0
         lanMode = lan
         wirelessTarget = targetCar
         wirelessStreamed = false
@@ -498,6 +506,8 @@ class UsbLinkForegroundService : Service() {
     private fun onWirelessStreaming() {
         val target = wirelessTarget ?: return
         cancelWirelessTimeout()
+        cancelWirelessReconnect()
+        wirelessReconnectAttempts = 0
         wirelessStreamed = true
         // A LAN address is only valid for the current network; remembering it
         // would make the next drive scan Wi-Fi Direct for a stale IP.
@@ -507,9 +517,9 @@ class UsbLinkForegroundService : Service() {
     }
 
     /**
-     * A wireless transport died. End the session cleanly — the XL7 head unit
-     * closes its mirror ports after a disconnect, so there is no point
-     * auto-reconnecting. The user taps "Connect without a cable" again.
+     * A wireless transport died. If it was a sudden transport error (Connection reset etc.)
+     * and we were already streaming, auto-reconnect a few times before giving up — this
+     * matches tester feedback that the link drops tiba-tiba and needs a restart.
      */
     private fun onWirelessSessionEnded(reason: String) {
         session = null
@@ -527,10 +537,56 @@ class UsbLinkForegroundService : Service() {
             return
         }
 
-        endWireless(WirelessPhase.IDLE)
+        // Sudden drop while streaming: try auto-reconnect a few times — but only if
+        // Wi-Fi or the phone hotspot is still up. If the hotspot itself went down,
+        // scanning LAN will never find the car, so skip straight to FAILED and let
+        // the user turn the hotspot back on via the reconnect dialog.
+        if (isTransportIoFailure(reason) && wirelessReconnectAttempts < MAX_WIRELESS_RECONNECT_ATTEMPTS &&
+            AppSettings.isLanReady(this)) {
+            wirelessReconnectAttempts++
+            wirelessLog.log("wireless auto-reconnect attempt $wirelessReconnectAttempts/$MAX_WIRELESS_RECONNECT_ATTEMPTS after: $reason")
+            scheduleWirelessReconnect()
+            return
+        }
+
+        wirelessReconnectAttempts = 0
+        endWireless(WirelessPhase.FAILED)
+    }
+
+    private fun scheduleWirelessReconnect() {
+        cancelWirelessReconnect()
+        val r = Runnable {
+            wirelessReconnectRunnable = null
+            // Fully tear down the old transport first: the head unit may still hold
+            // the old mirror ports / mDNS announcement, so a fresh scan without
+            // closing the old LanLink/WirelessLink will never complete the handshake.
+            closeWireless(disconnect = false)
+            wirelessStreamed = false
+            ConnectionStateHolder.update {
+                it.copy(wireless = WirelessPhase.SEARCHING, phase = ConnectionPhase.DISCONNECTED)
+            }
+            startWirelessSession()
+            if (lanMode) {
+                lanLink = LanLink(this, wirelessLog, lanListener).also { it.scan() }
+            } else {
+                wirelessLink = WirelessLink(this, wirelessLog, wirelessListener).also { it.scan() }
+            }
+            armWirelessTimeout(CONNECT_TIMEOUT_MS) { onAttemptFailed() }
+        }
+        wirelessReconnectRunnable = r
+        // Back off a bit longer each attempt so the head unit has time to release
+        // the old ports and be ready to accept a new connect-back.
+        val delayMs = WIRELESS_RECONNECT_DELAY_MS * wirelessReconnectAttempts
+        handler.postDelayed(r, delayMs)
+    }
+
+    private fun cancelWirelessReconnect() {
+        wirelessReconnectRunnable?.let { handler.removeCallbacks(it) }
+        wirelessReconnectRunnable = null
     }
 
     private fun endWireless(phase: WirelessPhase) {
+        cancelWirelessReconnect()
         wirelessLog.log("wireless ended: $phase")
         ConnectionStateHolder.update { it.copy(wireless = phase) }
         stopping = true
@@ -538,6 +594,7 @@ class UsbLinkForegroundService : Service() {
     }
 
     private fun closeWireless(disconnect: Boolean) {
+        cancelWirelessReconnect()
         cancelWirelessTimeout()
         wirelessLink?.let {
             if (disconnect) it.disconnect()
