@@ -89,8 +89,12 @@ If it cannot find your car, send the logs from Developer tools and include the h
 Needs JDK 17 and the Android SDK.
 
 ```bash
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home  # macOS Homebrew
+export ANDROID_HOME=$HOME/Library/Android/sdk
 ./gradlew assembleDebug
 ```
+
+**Rule: debug builds must be unique.** The Gradle config names every APK `AA-Bridge-<short-commit-sha>.apk` (e.g. `AA-Bridge-0727b2af.apk`) so a freshly built debug APK never overwrites an older one when copied to testers or to `~/Downloads/aa-bridge`. Do not rename it to a static name — testers need to know which commit they are testing, and old builds must not be clobbered.
 
 Release builds are signed only when `keystore.properties` (storeFile, storePassword, keyAlias, keyPassword) is in the project root. It is gitignored.
 
