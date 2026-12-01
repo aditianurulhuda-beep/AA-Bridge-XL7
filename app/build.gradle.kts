@@ -50,7 +50,8 @@ android {
             keyPassword = "android"
         }
         if (releaseKeys != null) create("release") {
-            storeFile = file(releaseKeys.getProperty("storeFile"))
+            // storeFile is relative to project root (keystore lives at root, not in app/)
+            storeFile = rootProject.file(releaseKeys.getProperty("storeFile"))
             storePassword = releaseKeys.getProperty("storePassword")
             keyAlias = releaseKeys.getProperty("keyAlias")
             keyPassword = releaseKeys.getProperty("keyPassword")
