@@ -31,7 +31,10 @@ jobs:
       - name: Build release APK
         run: ./gradlew assembleRelease
 
+      - name: Stage APK with fixed name for stable download URL
+        run: cp app/build/outputs/apk/release/*.apk AA-Bridge-XL7.apk
+
       - name: Upload APK to release
         uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/release/*.apk
+          files: AA-Bridge-XL7.apk
