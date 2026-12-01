@@ -40,11 +40,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // The app is always dark, so the system bar icons stay light even in the phone's light mode.
-        enableEdgeToEdge(
-            androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-        )
+        // Edge-to-edge may not be supported on all OEM skins / API levels -- don't let it crash launch.
+        runCatching {
+            enableEdgeToEdge(
+                androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+                androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            )
+        }.onFailure { Log.w(TAG, "enableEdgeToEdge failed", it) }
         Log.i(TAG, "onCreate: launch intent action=${intent?.action} extras=${intent?.extras}")
         dev.caraalink.diagnostics.CrashMarker.consumeLastCrash(this)?.let { summary ->
             Toast.makeText(this, "Restarted after a crash: $summary", Toast.LENGTH_LONG).show()
@@ -54,32 +56,37 @@ class MainActivity : ComponentActivity() {
         maybeStartAaTls(intent)
         carLaunchPending = launchedByCar(intent)
         val firstScreen = if (AppSettings.setupComplete(this)) Screen.HOME else Screen.SETUP
-        setContent {
-            AaBridgeTheme {
-                var screen by rememberSaveable { mutableStateOf(firstScreen) }
-                var fromSettings by rememberSaveable { mutableStateOf(false) }
-                val back = {
-                    screen = when {
-                        fromSettings && (screen == Screen.HELP || screen == Screen.ABOUT) -> Screen.SETTINGS
-                        else -> Screen.HOME
+        try {
+            setContent {
+                AaBridgeTheme {
+                    var screen by rememberSaveable { mutableStateOf(firstScreen) }
+                    var fromSettings by rememberSaveable { mutableStateOf(false) }
+                    val back = {
+                        screen = when {
+                            fromSettings && (screen == Screen.HELP || screen == Screen.ABOUT) -> Screen.SETTINGS
+                            else -> Screen.HOME
+                        }
+                        if (screen == Screen.HOME) fromSettings = false
                     }
-                    if (screen == Screen.HOME) fromSettings = false
-                }
-                BackHandler(enabled = screen != Screen.HOME && screen != Screen.SETUP) { back() }
-                when (screen) {
-                    Screen.SETUP -> SetupScreen(onDone = { screen = Screen.HOME })
-                    Screen.HOME -> HomeScreen(
-                        onOpenSettings = { screen = Screen.SETTINGS },
-                    )
-                    Screen.SETTINGS -> SettingsScreen(
-                        onBack = back,
-                        onHelp = { fromSettings = true; screen = Screen.HELP },
-                        onAbout = { fromSettings = true; screen = Screen.ABOUT },
-                    )
-                    Screen.HELP -> HelpScreen(onBack = back, onRunSetup = { fromSettings = false; screen = Screen.SETUP })
-                    Screen.ABOUT -> AboutScreen(onBack = back)
+                    BackHandler(enabled = screen != Screen.HOME && screen != Screen.SETUP) { back() }
+                    when (screen) {
+                        Screen.SETUP -> SetupScreen(onDone = { screen = Screen.HOME })
+                        Screen.HOME -> HomeScreen(
+                            onOpenSettings = { screen = Screen.SETTINGS },
+                        )
+                        Screen.SETTINGS -> SettingsScreen(
+                            onBack = back,
+                            onHelp = { fromSettings = true; screen = Screen.HELP },
+                            onAbout = { fromSettings = true; screen = Screen.ABOUT },
+                        )
+                        Screen.HELP -> HelpScreen(onBack = back, onRunSetup = { fromSettings = false; screen = Screen.SETUP })
+                        Screen.ABOUT -> AboutScreen(onBack = back)
+                    }
                 }
             }
+        } catch (e: Throwable) {
+            Log.e(TAG, "setContent crashed", e)
+            // Fall back to a blank screen rather than crashing the app outright.
         }
     }
 

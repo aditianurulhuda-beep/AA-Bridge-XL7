@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -77,7 +78,12 @@ fun rememberServerRunning(): Boolean {
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
-                running = withContext(Dispatchers.IO) { AndroidAutoServer.isRunning() }
+                try {
+                    running = withContext(Dispatchers.IO) { AndroidAutoServer.isRunning() }
+                } catch (e: Throwable) {
+                    Log.w("HomeScreen", "server check failed", e)
+                    running = false
+                }
                 delay(SERVER_POLL_MS)
             }
         }

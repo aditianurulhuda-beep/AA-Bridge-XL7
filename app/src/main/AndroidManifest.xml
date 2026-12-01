@@ -39,7 +39,7 @@
 
     <application
         android:supportsRtl="true"
-        android:name=".CarAALinkApplication"
+        android:name="dev.caraalink.CarAALinkApplication"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
@@ -47,7 +47,7 @@
         android:theme="@style/Theme.AABridgeXL7">
 
         <activity
-            android:name=".MainActivity"
+            android:name="dev.caraalink.MainActivity"
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="true">
@@ -64,30 +64,30 @@
         </activity>
 
         <activity
-            android:name=".settings.SettingsActivity"
+            android:name="dev.caraalink.settings.SettingsActivity"
             android:label="@string/settings_advanced"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="false" />
 
 
         <activity
-            android:name=".diagnostics.ConnectionDiagnosticsActivity"
+            android:name="dev.caraalink.diagnostics.ConnectionDiagnosticsActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="false" />
 
         <activity
-            android:name=".diagnostics.DeveloperToolsActivity"
+            android:name="dev.caraalink.diagnostics.DeveloperToolsActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="false" />
 
         <activity
-            android:name=".aa.AaPreviewActivity"
+            android:name="dev.caraalink.aa.AaPreviewActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
 
 
         <service
-            android:name=".service.UsbLinkForegroundService"
+            android:name="dev.caraalink.service.UsbLinkForegroundService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice|microphone|location" />
 

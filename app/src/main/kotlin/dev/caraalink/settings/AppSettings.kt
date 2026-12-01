@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.wifi.WifiManager
 import android.provider.Settings
+import android.util.Log
 import androidx.preference.PreferenceManager
 
 /**
@@ -217,8 +218,11 @@ object AppSettings {
     fun isHotspotEnabled(context: Context): Boolean {
         val wifi = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return false
         return runCatching {
-            wifi.javaClass.getMethod("isSoftApEnabled").invoke(wifi) as Boolean
-        }.getOrDefault(false)
+            val method = wifi.javaClass.getMethod("isSoftApEnabled")
+            method.isAccessible = true
+            method.invoke(wifi) as Boolean
+        }.onFailure { Log.w("AppSettings", "isHotspotEnabled reflection failed", it) }
+            .getOrDefault(false)
     }
 
     /** True when Wi-Fi is turned on (regardless of whether connected to a network). */

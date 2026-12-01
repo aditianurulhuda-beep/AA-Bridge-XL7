@@ -23,9 +23,11 @@ class CarAALinkApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        installCrashLogger()
-        startSelfLogcatCapture()
-        dev.caraalink.settings.AppSettings.applyFastVideoDefaults(this)
+        // Don't let any startup diagnostic crash the app before MainActivity even shows.
+        runCatching { installCrashLogger() }.onFailure { Log.w(TAG, "installCrashLogger failed", it) }
+        runCatching { startSelfLogcatCapture() }.onFailure { Log.w(TAG, "startSelfLogcatCapture failed", it) }
+        runCatching { dev.caraalink.settings.AppSettings.applyFastVideoDefaults(this) }
+            .onFailure { Log.w(TAG, "applyFastVideoDefaults failed", it) }
         // Carry a previous crash's full trace into THIS launch's own log
         // file (a new file per launch -- see DiagnosticLogger.currentFile())
         // rather than leaving it stuck in whatever old file was open when it
