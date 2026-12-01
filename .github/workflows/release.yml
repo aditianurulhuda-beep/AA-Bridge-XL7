@@ -31,7 +31,11 @@ jobs:
         run: |
           if [ -n "${{ secrets.RELEASE_KEYSTORE }}" ] && [ -n "${{ secrets.RELEASE_KEYSTORE_PROPERTIES }}" ]; then
             echo "${{ secrets.RELEASE_KEYSTORE }}" | base64 -d > aabridge-xl7-release.jks
-            echo "${{ secrets.RELEASE_KEYSTORE_PROPERTIES }}" > keystore.properties
+            # Overwrite storeFile to CI runner path (project root)
+            {
+              echo "storeFile=aabridge-xl7-release.jks"
+              echo "${{ secrets.RELEASE_KEYSTORE_PROPERTIES }}" | grep -E '^(storePassword|keyAlias|keyPassword)=' 
+            } > keystore.properties
           fi
 
       - name: Build release APK
