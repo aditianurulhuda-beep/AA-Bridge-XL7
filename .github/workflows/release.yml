@@ -5,6 +5,9 @@ on:
     types: [published]
   workflow_dispatch:
 
+permissions:
+    contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -31,7 +34,6 @@ jobs:
         run: |
           if [ -n "${{ secrets.RELEASE_KEYSTORE }}" ] && [ -n "${{ secrets.RELEASE_KEYSTORE_PROPERTIES }}" ]; then
             echo "${{ secrets.RELEASE_KEYSTORE }}" | base64 -d > aabridge-xl7-release.jks
-            # Overwrite storeFile to CI runner path (project root)
             {
               echo "storeFile=aabridge-xl7-release.jks"
               echo "${{ secrets.RELEASE_KEYSTORE_PROPERTIES }}" | grep -E '^(storePassword|keyAlias|keyPassword)=' 
@@ -45,6 +47,7 @@ jobs:
         run: cp app/build/outputs/apk/release/app-release.apk AA-Bridge-XL7.apk
 
       - name: Upload APK to release
+        if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
           files: AA-Bridge-XL7.apk
