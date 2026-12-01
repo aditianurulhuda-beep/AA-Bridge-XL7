@@ -64,12 +64,17 @@ android {
         }
     }
 
-    // Unique APK name per commit so downloaded builds never overwrite each other,
+    // Unique APK name per commit so downloaded debug builds never overwrite each other,
     // e.g. AA-Bridge-a46ec9eb.apk (matches the name testers send back).
+    // Release keeps the generic AGP name (app-release.apk) and is published to GitHub
+    // Releases as AA-Bridge-XL7.apk for a stable download URL.
     applicationVariants.configureEach {
+        val isDebug = buildType.name == "debug"
         outputs.configureEach {
-            (this as? com.android.build.gradle.internal.api.ApkVariantOutputImpl)?.outputFileName =
-                "AA-Bridge-${gitSha(8)}.apk"
+            val output = this as? com.android.build.gradle.internal.api.ApkVariantOutputImpl
+            if (isDebug) {
+                output?.outputFileName = "AA-Bridge-${gitSha(8)}.apk"
+            }
         }
     }
 
