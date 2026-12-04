@@ -363,11 +363,7 @@ private fun HomeActions(
                     Text(stringResource(R.string.home_reconnect))
                 }
             },
-            dismissButton = {
-                TextButton(onClick = { onShowReconnect(false) }) {
-                    Text(stringResource(R.string.home_try_again))
-                }
-            }
+
         )
     }
 }
