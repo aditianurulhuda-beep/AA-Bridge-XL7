@@ -88,7 +88,7 @@
     <string name="help_ask_q">My phone asks which app to open</string>
     <string name="help_ask_a">Choose AA-Bridge XL7, then Always. It won\'t ask again.</string>
     <string name="help_setup_again">Run setup again</string>
-    <string name="made_by">Developed and maintained by Adit elHuda</string>
+    <string name="made_by">By Adit elHuda</string>
     <string name="about_based_on">Based on AA Bridge by alimorgaan (GPL-3.0)</string>
     <string name="about_credit">Originally CarAALink by JObersi10</string>
     <string name="about_modified">Modified build for Suzuki XL7 (Indonesia), head unit June 2023–June 2026</string>
