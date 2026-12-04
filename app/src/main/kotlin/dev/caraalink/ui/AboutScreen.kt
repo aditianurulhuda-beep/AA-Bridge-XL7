@@ -31,7 +31,7 @@ private const val LICENSE_URL = "https://github.com/aditianurulhuda-beep/AA-Brid
 private const val SOURCE_URL = "https://github.com/aditianurulhuda-beep/AA-Bridge-XL7"
 
 @Composable
-fun AboutScreen(onBack: () -> Unit) {
+fun AboutScreen(onBack: () -> Unit, onChangelog: () -> Unit = {}) {
     SubScreen(stringResource(R.string.settings_about), onBack) {
         Column(Modifier.padding(horizontal = 24.dp)) {
             Spacer(Modifier.height(24.dp))
@@ -59,6 +59,14 @@ fun AboutScreen(onBack: () -> Unit) {
             Link(stringResource(R.string.about_credit), CREDIT_URL)
             Link(stringResource(R.string.about_license), LICENSE_URL)
             Link(stringResource(R.string.about_source), SOURCE_URL)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.changelog_title),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.primary,
+                textDecoration = TextDecoration.Underline,
+                modifier = Modifier.clickable { onChangelog() }.padding(vertical = 10.dp),
+            )
             Spacer(Modifier.height(12.dp))
             Text(
                 stringResource(R.string.about_modified),

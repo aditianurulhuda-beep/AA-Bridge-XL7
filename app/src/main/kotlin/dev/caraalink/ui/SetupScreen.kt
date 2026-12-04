@@ -65,6 +65,7 @@ import kotlinx.coroutines.withContext
 
 private val SETUP_PERMISSIONS = buildList {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(Manifest.permission.BLUETOOTH_CONNECT)
     add(Manifest.permission.ACCESS_FINE_LOCATION)
     add(Manifest.permission.ACCESS_COARSE_LOCATION)
     add(Manifest.permission.RECORD_AUDIO)
@@ -75,7 +76,8 @@ private fun Context.granted(permission: String) = checkSelfPermission(permission
 fun permissionsGranted(context: Context): Boolean =
     NotificationManagerCompat.from(context).areNotificationsEnabled() &&
         (context.granted(Manifest.permission.ACCESS_COARSE_LOCATION) || context.granted(Manifest.permission.ACCESS_FINE_LOCATION)) &&
-        context.granted(Manifest.permission.RECORD_AUDIO)
+        context.granted(Manifest.permission.RECORD_AUDIO) &&
+        (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || context.granted(Manifest.permission.BLUETOOTH_CONNECT))
 
 private fun progress(context: Context, serverRunning: Boolean) = SetupProgress(
     permissionsGranted = permissionsGranted(context),

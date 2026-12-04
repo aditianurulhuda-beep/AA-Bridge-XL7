@@ -28,7 +28,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,6 +79,7 @@ fun SubScreen(title: String, onBack: () -> Unit, content: @Composable ColumnScop
 fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit) {
     val context = LocalContext.current
     SubScreen(stringResource(R.string.settings), onBack) {
+        LanguageRow()
         WirelessCarRow()
         DashGroup {
             SettingsRow(rememberVectorPainter(Icons.Rounded.Refresh), stringResource(R.string.settings_updates)) {
@@ -88,6 +92,29 @@ fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit) 
             }
         }
         Byline(Modifier.padding(horizontal = 24.dp, vertical = 16.dp))
+    }
+}
+
+/** Toggle app language between Indonesian and English. */
+@Composable
+private fun LanguageRow() {
+    var isEnglish by remember {
+        mutableStateOf(AppCompatDelegate.getApplicationLocales().toLanguageTags().contains("en"))
+    }
+    DashGroup {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = { Text("Bahasa / Language", style = MaterialTheme.typography.bodyLarge) },
+            supportingContent = { Text(if (isEnglish) "English" else "Indonesia") },
+            trailingContent = {
+                Switch(checked = isEnglish, onCheckedChange = { checked ->
+                    isEnglish = checked
+                    AppCompatDelegate.setApplicationLocales(
+                        LocaleListCompat.forLanguageTags(if (checked) "en" else "id")
+                    )
+                })
+            },
+        )
     }
 }
 

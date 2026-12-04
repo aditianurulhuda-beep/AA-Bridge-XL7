@@ -213,6 +213,11 @@ object AppSettings {
     fun updateAutoCheck(context: Context): Boolean =
         prefs(context).getBoolean("update_auto_check", true)
 
+    fun changelogLastSeenVersion(context: Context): String =
+        prefs(context).getString("changelog_last_seen_version", "") ?: ""
+
+    fun setChangelogLastSeenVersion(context: Context, value: String) =
+        prefs(context).edit().putString("changelog_last_seen_version", value).apply()
     /** True when the phone is acting as a Wi-Fi hotspot / access point. */
     @Suppress("DEPRECATION")
     fun isHotspotEnabled(context: Context): Boolean {

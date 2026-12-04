@@ -19,7 +19,7 @@ class CarVideoEncoder(
     val height: Int,
     private val fps: Int,
     private val bitRate: Int,
-    private val onFrame: (data: ByteArray, isConfig: Boolean, isKey: Boolean) -> Unit,
+    private val onFrame: (data: java.nio.ByteBuffer, offset: Int, size: Int, isConfig: Boolean, isKey: Boolean) -> Unit,
     /** The session log file; some phones (vivo) cut off the app's logcat seconds after launch. */
     private val log: (String) -> Unit,
 ) {
@@ -28,6 +28,22 @@ class CarVideoEncoder(
     lateinit var inputSurface: Surface
         private set
     @Volatile private var released = false
+    @Volatile var currentBitRate: Int = bitRate
+        private set
+
+    fun setBitRate(newBitRate: Int) {
+        if (released || newBitRate == currentBitRate) return
+        currentBitRate = newBitRate
+        try {
+            val params = android.os.Bundle().apply {
+                putInt(android.media.MediaFormat.KEY_BIT_RATE, newBitRate)
+            }
+            codec.setParameters(params)
+            log("encoder bitrate -> $newBitRate")
+        } catch (e: IllegalStateException) {
+            if (!released) log("encoder setBitRate failed: $e")
+        }
+    }
 
     fun start() {
         val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
@@ -54,12 +70,11 @@ class CarVideoEncoder(
                 try {
                     val buf = codec.getOutputBuffer(index)
                     if (buf != null && info.size > 0) {
-                        val bytes = ByteArray(info.size)
-                        buf.position(info.offset)
-                        buf.get(bytes)
                         val isConfig = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
                         val isKey = info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
-                        onFrame(bytes, isConfig, isKey)
+                        // Pass the codec buffer directly (no copy). Callers that need to retain
+                        // the data must copy; transient/dropped frames avoid allocation entirely.
+                        onFrame(buf, info.offset, info.size, isConfig, isKey)
                     }
                     codec.releaseOutputBuffer(index, false)
                 } catch (e: IllegalStateException) {

@@ -137,6 +137,14 @@ private fun stopLink(context: Context) {
     context.startService(Intent(context, UsbLinkForegroundService::class.java).setAction(UsbLinkForegroundService.ACTION_STOP))
 }
 
+/** Start wireless only after the user has released the old XL7 session:
+ *  (1) toggle hotspot off/on, (2) disconnect/reconnect Wi-Fi on the head unit. */
+fun startWirelessAfterRelease(context: Context) {
+    context.startForegroundService(
+        Intent(context, UsbLinkForegroundService::class.java).setAction(UsbLinkForegroundService.ACTION_START_WIRELESS),
+    )
+}
+
 @Composable
 fun HomeScreen(onOpenSettings: () -> Unit) {
     val context = LocalContext.current
@@ -208,6 +216,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             .systemBarsPadding(),
     ) {
         DashTopBar(onOpenSettings)
+        // Auto-connect flow will be wired here in a later pass.
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

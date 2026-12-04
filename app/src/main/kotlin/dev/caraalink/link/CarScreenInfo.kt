@@ -23,4 +23,11 @@ object CarScreenInfo {
             this.height = height
         }
     }
+
+    /** Test/reset helper. */
+    fun reset() {
+        isPortrait = null
+        width = 0
+        height = 0
+    }
 }

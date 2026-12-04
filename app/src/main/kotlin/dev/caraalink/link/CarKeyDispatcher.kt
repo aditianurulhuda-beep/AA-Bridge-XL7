@@ -31,8 +31,11 @@ object CarKeyDispatcher {
         KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE to KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
     )
 
+    /** Exposed for unit testing the candidate-code mapping. */
+    fun mapKey(rawKey: Int): Int? = CUSTOM_MEDIA_KEYS[rawKey]
+
     fun dispatch(context: Context, logger: DiagnosticLogger, rawKey: Int) {
-        val androidKey = CUSTOM_MEDIA_KEYS[rawKey]
+        val androidKey = mapKey(rawKey)
         if (androidKey == null) {
             logger.log("car key $rawKey: unmapped (press again after enabling verbose logging)")
             return

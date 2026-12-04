@@ -543,13 +543,14 @@ class CarSession(
         if (framesSent <= 3 || framesSent % 300 == 0L) logger.log("frame sent #$framesSent (${frame.size} bytes)")
     }
 
-    private fun onEncodedFrame(data: ByteArray, isConfig: Boolean, isKey: Boolean) {
+    private fun onEncodedFrame(buf: java.nio.ByteBuffer, offset: Int, size: Int, isConfig: Boolean, isKey: Boolean) {
         framesEncoded++
-        if (!isConfig) dev.caraalink.diagnostics.PerfStats.recordMirrorFrame(data.size)
-        if (framesEncoded <= 2) logger.log("encoder output #$framesEncoded config=$isConfig key=$isKey ${data.size} bytes")
+        if (!isConfig) dev.caraalink.diagnostics.PerfStats.recordMirrorFrame(size)
+        if (framesEncoded <= 2) logger.log("encoder output #$framesEncoded config=$isConfig key=$isKey $size bytes")
         val pull = (config?.wantFps ?: 0) == 0
         synchronized(frameLock) {
             if (isConfig) {
+                val data = ByteArray(size).also { b -> buf.duplicate().apply { position(offset); limit(offset + size) }.get(b) }
                 codecConfig = data
                 configSent = false
                 return
@@ -567,6 +568,7 @@ class CarSession(
             if (pull) {
                 if (pendingRequests > 0) {
                     pendingRequests--
+                    val data = ByteArray(size).also { b -> buf.duplicate().apply { position(offset); limit(offset + size) }.get(b) }
                     sendFrameLocked(stream, data)
                     return
                 }
@@ -576,13 +578,18 @@ class CarSession(
                     dev.caraalink.diagnostics.PerfStats.mirrorFramesDropped += pullQueue.size
                     pullQueue.clear()
                 }
+                val data = ByteArray(size).also { b -> buf.duplicate().apply { position(offset); limit(offset + size) }.get(b) }
                 pullQueue.add(data)
                 return
             }
-            if (stream.backlogAgeMs() > MAX_PUSH_LAG_MS) {
+            val age = stream.backlogAgeMs()
+            if (age > MAX_PUSH_LAG_MS) {
                 if (!isKey) { waitingForKey = true; encoder?.requestKeyFrame(); return }
                 stream.clearBacklog()
             }
+            // Adaptive bitrate: ease off when the link is congested, restore when clear.
+            if (age > MAX_PUSH_LAG_MS / 2) encoder?.setBitRate((lastBitRate * 0.7).toInt()) else if (lastBitRate > 0) encoder?.setBitRate(lastBitRate)
+            val data = ByteArray(size).also { b -> buf.duplicate().apply { position(offset); limit(offset + size) }.get(b) }
             sendFrameLocked(stream, data)
         }
     }

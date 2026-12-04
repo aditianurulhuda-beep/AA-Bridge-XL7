@@ -20,13 +20,14 @@ import dev.caraalink.aa.AaVersionProbe
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.AboutScreen
+import dev.caraalink.ui.ChangelogScreen
 import dev.caraalink.ui.HelpScreen
 import dev.caraalink.ui.HomeScreen
 import dev.caraalink.ui.SettingsScreen
 import dev.caraalink.ui.SetupScreen
 import dev.caraalink.ui.theme.AaBridgeTheme
 
-enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT }
+enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT, CHANGELOG }
 
 /** The phone app: one Compose activity; also where Android sends the car's USB attach. */
 class MainActivity : ComponentActivity() {
@@ -61,6 +62,13 @@ class MainActivity : ComponentActivity() {
                 AaBridgeTheme {
                     var screen by rememberSaveable { mutableStateOf(firstScreen) }
                     var fromSettings by rememberSaveable { mutableStateOf(false) }
+                    var showWhatsNew by rememberSaveable { mutableStateOf(false) }
+                    // Auto-popup changelog once per version, except when launched by car.
+                    val launchedByCarFlag = launchedByCar(intent)
+                    if (!launchedByCarFlag && AppSettings.changelogLastSeenVersion(this@MainActivity) != dev.aditixl7.BuildConfig.VERSION_NAME) {
+                        val note = dev.caraalink.update.ChangelogRepository.current(this@MainActivity)
+                        if (note != null) showWhatsNew = true
+                    }
                     val back = {
                         screen = when {
                             fromSettings && (screen == Screen.HELP || screen == Screen.ABOUT) -> Screen.SETTINGS
@@ -80,7 +88,31 @@ class MainActivity : ComponentActivity() {
                             onAbout = { fromSettings = true; screen = Screen.ABOUT },
                         )
                         Screen.HELP -> HelpScreen(onBack = back, onRunSetup = { fromSettings = false; screen = Screen.SETUP })
-                        Screen.ABOUT -> AboutScreen(onBack = back)
+                        Screen.ABOUT -> AboutScreen(onBack = back, onChangelog = { fromSettings = true; screen = Screen.CHANGELOG })
+                        Screen.CHANGELOG -> ChangelogScreen(onBack = back)
+                    }
+                    if (showWhatsNew) {
+                        val note = dev.caraalink.update.ChangelogRepository.current(this@MainActivity)
+                        if (note != null) {
+                            androidx.compose.material3.AlertDialog(
+                                onDismissRequest = { },
+                                title = { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(dev.aditixl7.R.string.changelog_whats_new_title)) },
+                                text = { androidx.compose.material3.Text(note.notes) },
+                                confirmButton = {
+                                    androidx.compose.material3.TextButton(onClick = {
+                                        AppSettings.setChangelogLastSeenVersion(this@MainActivity, dev.aditixl7.BuildConfig.VERSION_NAME)
+                                        showWhatsNew = false
+                                    }) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(dev.aditixl7.R.string.changelog_ok)) }
+                                },
+                                dismissButton = {
+                                    androidx.compose.material3.TextButton(onClick = {
+                                        fromSettings = true; screen = Screen.CHANGELOG
+                                        AppSettings.setChangelogLastSeenVersion(this@MainActivity, dev.aditixl7.BuildConfig.VERSION_NAME)
+                                        showWhatsNew = false
+                                    }) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(dev.aditixl7.R.string.changelog_view_all)) }
+                                },
+                            )
+                        }
                     }
                 }
             }

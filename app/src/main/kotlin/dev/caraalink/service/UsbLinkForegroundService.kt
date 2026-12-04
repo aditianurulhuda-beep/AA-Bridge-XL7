@@ -18,6 +18,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.view.KeyEvent
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import dev.caraalink.MainActivity
@@ -83,6 +84,7 @@ class UsbLinkForegroundService : Service() {
 
     private val wirelessLog by lazy { DiagnosticLogger(this, "wireless") }
     private val phoneLog by lazy { DiagnosticLogger(this, "phone") }
+    private val mediaLog by lazy { DiagnosticLogger(this, "media") }
     private var wirelessLink: WirelessLink? = null
     private var lanLink: LanLink? = null
     private var lanMode = false
@@ -130,6 +132,27 @@ class UsbLinkForegroundService : Service() {
             phoneLog.log(intent.action.orEmpty().substringAfterLast('.'))
     }
 
+    // Passive research capture: log Bluetooth AVRCP / media-button key events so
+    // steering-wheel next/prev behaviour can be analysed from tester logs without
+    // changing how media keys are handled today. We never consume/abort the
+    // broadcast, so the active media session keeps receiving the keys as before.
+    private val mediaButtonReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action != Intent.ACTION_MEDIA_BUTTON) return
+            val event = intent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT) ?: return
+            val codeName = when (event.keyCode) {
+                KeyEvent.KEYCODE_MEDIA_NEXT -> "MEDIA_NEXT"
+                KeyEvent.KEYCODE_MEDIA_PREVIOUS -> "MEDIA_PREVIOUS"
+                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE -> "MEDIA_PLAY_PAUSE"
+                KeyEvent.KEYCODE_MEDIA_STOP -> "MEDIA_STOP"
+                KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> "MEDIA_FF"
+                KeyEvent.KEYCODE_MEDIA_REWIND -> "MEDIA_REWIND"
+                else -> "KEY_${event.keyCode}"
+            }
+            mediaLog.log("avrcp ${codeName} action=${event.action} repeat=${event.repeatCount} downTime=${event.downTime}")
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
@@ -137,6 +160,14 @@ class UsbLinkForegroundService : Service() {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_USER_PRESENT)
         })
+        // Passive capture for research; priority 0 so we don't steal keys from the active media session.
+        val mediaFilter = IntentFilter(Intent.ACTION_MEDIA_BUTTON)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(mediaButtonReceiver, mediaFilter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("UnspecifiedRegisterReceiverFlag")
+            registerReceiver(mediaButtonReceiver, mediaFilter)
+        }
         ConnectionStateHolder.addListener(stateListener)
         val filter = IntentFilter(UsbManager.ACTION_USB_ACCESSORY_DETACHED)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -290,6 +321,7 @@ class UsbLinkForegroundService : Service() {
         detachStopRunnable = null
         runCatching { unregisterReceiver(detachReceiver) }
         runCatching { unregisterReceiver(screenReceiver) }
+        runCatching { unregisterReceiver(mediaButtonReceiver) }
         sniffer?.stop()
         adbProbe?.stop()
         releaseWakeLock()
