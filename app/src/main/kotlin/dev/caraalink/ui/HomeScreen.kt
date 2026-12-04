@@ -292,7 +292,7 @@ private fun HomeActions(
             })
             if (!hotspotEnabled) {
                 Spacer(Modifier.height(4.dp))
-                AmberButton(stringResource(R.string.home_turn_on_hotspot), {
+                GlowButton(stringResource(R.string.home_turn_on_hotspot), {
                     AppSettings.openHotspotSettings(context)
                 })
             }
