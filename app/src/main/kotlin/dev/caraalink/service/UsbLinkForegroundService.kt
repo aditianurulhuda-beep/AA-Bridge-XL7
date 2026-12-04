@@ -604,6 +604,8 @@ class UsbLinkForegroundService : Service() {
         wirelessTarget = null
         connectingTo = null
         carHost = null
+        wirelessStreamed = false
+        wirelessReconnectAttempts = 0
     }
 
     private fun armWirelessTimeout(ms: Long, onTimeout: () -> Unit) {
