@@ -29,7 +29,7 @@
     <string name="home_not_found_title">Can\'t find your car</string>
     <string name="home_failed_title">Couldn\'t connect to %1$s</string>
     <string name="home_not_found_body">Make sure the car screen is on and showing the phone-link page, and your phone is close by.</string>
-    <string name="home_try_again">Try again</string>
+    <string name="home_try_again">Search car again</string>
     <string name="home_choose_car">Choose another car</string>
     <string name="home_found_nearby">Found %1$s nearby</string>
     <string name="home_wifi_off_title">Turn on Wi-Fi</string>
@@ -42,7 +42,7 @@
     <string name="home_open_hotspot">Open hotspot settings</string>
     <string name="home_reconnect_title">Connection lost</string>
     <string name="home_reconnect_body">Wireless connection to your car was lost. Reconnect?</string>
-    <string name="home_reconnect">Reconnect</string>
+    <string name="home_reconnect">Reconnect to car</string>
     <string name="home_needs_tap_title">Start Android Auto</string>
     <string name="home_needs_tap_body">Its server is off. One tap fixes it.</string>
     <string name="home_connected_title">Connected</string>
