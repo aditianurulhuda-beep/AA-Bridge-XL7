@@ -63,10 +63,6 @@ class DeveloperToolsActivity : Activity() {
             dev.caraalink.settings.AppSettings.resetSupportAsks(this)
             Toast.makeText(this, "Support asks reset", Toast.LENGTH_SHORT).show()
         })
-        root.addView(button("Save car support pages") {
-            saveCarSupportPage(1024, 536, egypt = true) { saveCarSupportPage(768, 1024, egypt = true) {
-                saveCarSupportPage(1024, 536, egypt = false) { saveCarSupportPage(768, 1024, egypt = false) } } }
-        })
 
         setContentView(
             ScrollView(this).apply {
