@@ -19,3 +19,7 @@ keystore.properties
 .DS_Store
 *.swp
 *.swo
+
+# User-submitted diagnostic logs (never commit)
+*.zip
+AABridge-logs-*.zip

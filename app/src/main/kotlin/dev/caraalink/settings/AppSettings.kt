@@ -216,13 +216,40 @@ object AppSettings {
     /** True when the phone is acting as a Wi-Fi hotspot / access point. */
     @Suppress("DEPRECATION")
     fun isHotspotEnabled(context: Context): Boolean {
-        val wifi = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return false
+        val wifi = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+        // Try the known hidden APIs first; OEMs rename/remove them, so fall
+        // through to interface-based detection instead of returning false.
+        if (wifi != null) {
+            for (name in listOf("isSoftApEnabled", "isWifiApEnabled", "getWifiApState")) {
+                runCatching {
+                    val method = wifi.javaClass.getMethod(name)
+                    method.isAccessible = true
+                    val result = method.invoke(wifi)
+                    val enabled = when (result) {
+                        is Boolean -> result
+                        is Int -> result != 0   // WIFI_AP_STATE_DISABLED == 11? treat non-disabled as on
+                        else -> null
+                    }
+                    if (enabled != null) return enabled
+                }
+            }
+            Log.w("AppSettings", "isHotspotEnabled: no usable reflection method")
+        }
+        // Fallback: a phone hotspot exposes an ap*/wlan interface with an IP
+        // even when the WifiManager hidden API is unavailable (MIUI/Android 14+).
         return runCatching {
-            val method = wifi.javaClass.getMethod("isSoftApEnabled")
-            method.isAccessible = true
-            method.invoke(wifi) as Boolean
-        }.onFailure { Log.w("AppSettings", "isHotspotEnabled reflection failed", it) }
-            .getOrDefault(false)
+            java.net.NetworkInterface.getNetworkInterfaces().toList()
+                .any { iface ->
+                    (iface.name.startsWith("ap") || iface.name.startsWith("wlan")) &&
+                        iface.inetAddresses.toList().any { !it.isLoopbackAddress && it is java.net.Inet4Address }
+                } && runCatching {
+                    val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+                    val active = cm?.activeNetwork
+                    val wifiTransport = active?.let { cm.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) } ?: false
+                    // hotspot mode: Wi-Fi interface present but Wi-Fi is not the active transport
+                    !wifiTransport
+                }.getOrDefault(true)
+        }.getOrDefault(false)
     }
 
     /** True when Wi-Fi is turned on (regardless of whether connected to a network). */
