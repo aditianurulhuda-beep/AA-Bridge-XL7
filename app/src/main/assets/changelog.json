@@ -1,7 +1,1 @@
-[
-  {
-    "version": "1.0.0",
-    "date": "2026-12-05",
-    "notes": "Rilis awal AA-Bridge XL7.\n- Dukungan LAN/hotspot ke head unit XL7\n- Auto-start Android Auto session\n- Pengaturan video/audio/resolusi"
-  }
-]
+[{"version":"1.1.0","date":"2026-12-05","notes":"Major update.\n- R8 minify + resource shrinking (APK lebih kecil)\n- Encoder buffer pooling (lebih halus, GC lebih rendah)\n- Adaptive bitrate saat link congested\n- Toggle bahasa Indonesia/English\n- Permission Bluetooth (Android 12+)\n- Media button logging (AVRCP)\n- Changelog & notifikasi What's new"}, {"version":"1.0.0","date":"2026-12-05","notes":"Rilis awal AA-Bridge XL7.\n- Dukungan LAN/hotspot ke head unit XL7\n- Auto-start Android Auto session\n- Pengaturan video/audio/resolusi"}]
