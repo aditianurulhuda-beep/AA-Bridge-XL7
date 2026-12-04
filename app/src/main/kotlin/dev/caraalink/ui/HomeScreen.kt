@@ -169,10 +169,30 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
     if (displayState == HomeState.NOT_FOUND && connection.wireless == WirelessPhase.FAILED && hotspotEnabled) {
         showReconnect = true
     }
+    // State machine: if a reconnect attempt fails while hotspot is still on,
+    // the head unit likely still holds the old session -> ask the user to
+    // restart (toggle) the hotspot before trying again.
+    var needsHotspotRestart by remember { mutableStateOf(false) }
+    var prevWireless by remember { mutableStateOf(connection.wireless) }
+    var prevHotspot by remember { mutableStateOf(hotspotEnabled) }
+    LaunchedEffect(connection.wireless, displayState) {
+        if (connection.wireless == WirelessPhase.FAILED && displayState == HomeState.NOT_FOUND &&
+            prevWireless != WirelessPhase.FAILED) {
+            needsHotspotRestart = true
+        }
+        prevWireless = connection.wireless
+    }
+    LaunchedEffect(hotspotEnabled) {
+        if (hotspotEnabled != prevHotspot) {
+            needsHotspotRestart = false
+        }
+        prevHotspot = hotspotEnabled
+    }
     // Auto-dismiss dialogs once the link is (re)connected.
     if (displayState == HomeState.CONNECTED) {
         showReconnect = false
         showHotspotRequired = false
+        needsHotspotRestart = false
     }
 
     Column(
@@ -259,7 +279,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             }
             Spacer(Modifier.height(16.dp))
             HomeActions(
-                displayState, connection, hotspotEnabled,
+                displayState, connection, hotspotEnabled, needsHotspotRestart,
                 showHotspotRequired, { showHotspotRequired = it },
                 showReconnect, { showReconnect = it },
             )
@@ -278,6 +298,7 @@ private fun HomeActions(
     state: HomeState,
     connection: ConnectionSnapshot,
     hotspotEnabled: Boolean,
+    needsHotspotRestart: Boolean,
     showHotspotRequired: Boolean,
     onShowHotspotRequired: (Boolean) -> Unit,
     showReconnect: Boolean,
@@ -307,13 +328,19 @@ private fun HomeActions(
         HomeState.CONNECTED -> if (connection.link == CarLink.WIRELESS) DashLink(stringResource(R.string.home_disconnect), { stopLink(context) })
         HomeState.NEEDS_TAP -> AmberButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
         HomeState.NOT_FOUND -> {
-            GlowButton(stringResource(R.string.home_try_again), {
-                if (AppSettings.isLanReady(context)) {
-                    retryLan(context)
-                } else {
-                    onShowHotspotRequired(true)
-                }
-            })
+            if (needsHotspotRestart) {
+                GlowButton(stringResource(R.string.home_turn_on_hotspot), {
+                    AppSettings.openHotspotSettings(context)
+                })
+            } else {
+                GlowButton(stringResource(R.string.home_try_again), {
+                    if (AppSettings.isLanReady(context)) {
+                        retryLan(context)
+                    } else {
+                        onShowHotspotRequired(true)
+                    }
+                })
+            }
         }
         HomeState.WIFI_OFF -> {
             AmberButton(stringResource(R.string.home_wifi_settings), { context.startActivity(Intent(Settings.Panel.ACTION_WIFI)) })
