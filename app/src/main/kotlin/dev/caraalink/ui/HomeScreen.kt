@@ -164,8 +164,9 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
     var showHotspotRequired by remember { mutableStateOf(false) }
     var showReconnect by remember { mutableStateOf(false) }
 
-    // Show reconnect dialog when the wireless session dropped unexpectedly (NOT_FOUND/FAILED from a transport error).
-    if (displayState == HomeState.NOT_FOUND && connection.wireless == WirelessPhase.FAILED) {
+    // Show reconnect dialog only when the hotspot/Wi-Fi is actually up; otherwise
+    // the "turn on hotspot" action stays reachable instead of being covered.
+    if (displayState == HomeState.NOT_FOUND && connection.wireless == WirelessPhase.FAILED && hotspotEnabled) {
         showReconnect = true
     }
     // Auto-dismiss dialogs once the link is (re)connected.
