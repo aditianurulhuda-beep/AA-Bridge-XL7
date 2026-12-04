@@ -332,6 +332,8 @@ private fun HomeActions(
                 GlowButton(stringResource(R.string.home_turn_on_hotspot), {
                     AppSettings.openHotspotSettings(context)
                 })
+                Spacer(Modifier.height(4.dp))
+                DashLink(stringResource(R.string.home_headunit_wifi_restarted)) { retryLan(context) }
             } else {
                 GlowButton(stringResource(R.string.home_try_again), {
                     if (AppSettings.isLanReady(context)) {
