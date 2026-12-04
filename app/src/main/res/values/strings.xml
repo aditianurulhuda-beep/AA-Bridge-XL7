@@ -31,6 +31,7 @@
     <string name="home_not_found_body">Make sure the car screen is on and showing the phone-link page, and your phone is close by.</string>
     <string name="home_try_again">Search car again</string>
     <string name="home_headunit_wifi_restarted">Wi-Fi head unit restarted</string>
+    <string name="home_still_failing_hint">Still failing? Wait 60–120s, or restart the head unit, then try again.</string>
     <string name="home_choose_car">Choose another car</string>
     <string name="home_found_nearby">Found %1$s nearby</string>
     <string name="home_wifi_off_title">Turn on Wi-Fi</string>

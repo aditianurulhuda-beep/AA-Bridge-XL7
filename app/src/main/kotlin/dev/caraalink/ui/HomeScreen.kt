@@ -334,6 +334,8 @@ private fun HomeActions(
                 })
                 Spacer(Modifier.height(4.dp))
                 DashLink(stringResource(R.string.home_headunit_wifi_restarted)) { retryLan(context) }
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.home_still_failing_hint), style = MaterialTheme.typography.bodySmall, color = Dash.Muted, textAlign = TextAlign.Center)
             } else {
                 GlowButton(stringResource(R.string.home_try_again), {
                     if (AppSettings.isLanReady(context)) {
