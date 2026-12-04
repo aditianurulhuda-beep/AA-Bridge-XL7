@@ -168,6 +168,11 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
     if (displayState == HomeState.NOT_FOUND && connection.wireless == WirelessPhase.FAILED) {
         showReconnect = true
     }
+    // Auto-dismiss dialogs once the link is (re)connected.
+    if (displayState == HomeState.CONNECTED) {
+        showReconnect = false
+        showHotspotRequired = false
+    }
 
     Column(
         Modifier
