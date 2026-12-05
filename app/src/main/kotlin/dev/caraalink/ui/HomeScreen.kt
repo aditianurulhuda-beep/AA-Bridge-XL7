@@ -159,9 +159,11 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
     val searchName = stringResource(R.string.nearby_your_car)
     // Poll hotspot status so the "turn on hotspot" hint can appear/disappear.
     var hotspotEnabled by remember { mutableStateOf(AppSettings.isHotspotEnabled(context)) }
+    var bluetoothEnabled by remember { mutableStateOf(AppSettings.isBluetoothEnabled(context)) }
     LaunchedEffect(Unit) {
         while (true) {
             hotspotEnabled = AppSettings.isHotspotEnabled(context)
+            bluetoothEnabled = AppSettings.isBluetoothEnabled(context)
             delay(5_000)
         }
     }
@@ -288,7 +290,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             }
             Spacer(Modifier.height(16.dp))
             HomeActions(
-                displayState, connection, hotspotEnabled, needsHotspotRestart,
+                displayState, connection, hotspotEnabled, bluetoothEnabled, needsHotspotRestart,
                 showHotspotRequired, { showHotspotRequired = it },
                 showReconnect, { showReconnect = it },
             )
@@ -307,6 +309,7 @@ private fun HomeActions(
     state: HomeState,
     connection: ConnectionSnapshot,
     hotspotEnabled: Boolean,
+    bluetoothEnabled: Boolean,
     needsHotspotRestart: Boolean,
     showHotspotRequired: Boolean,
     onShowHotspotRequired: (Boolean) -> Unit,
@@ -335,6 +338,16 @@ private fun HomeActions(
                 Spacer(Modifier.height(4.dp))
                 GlowButton(stringResource(R.string.home_turn_off_hotspot), {
                     AppSettings.openHotspotSettings(context)
+                })
+            }
+            Spacer(Modifier.height(4.dp))
+            if (!bluetoothEnabled) {
+                GlowButton(stringResource(R.string.home_turn_on_bluetooth), {
+                    AppSettings.openBluetoothSettings(context)
+                })
+            } else {
+                GlowButton(stringResource(R.string.home_turn_off_bluetooth), {
+                    AppSettings.openBluetoothSettings(context)
                 })
             }
         }

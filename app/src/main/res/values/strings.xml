@@ -23,6 +23,8 @@
     <string name="home_connect_lan">Connect over same Wi-Fi network</string>
     <string name="home_turn_on_hotspot">Turn on phone hotspot</string>
     <string name="home_turn_off_hotspot">Turn off phone hotspot</string>
+    <string name="home_turn_on_bluetooth">Turn on Bluetooth</string>
+    <string name="home_turn_off_bluetooth">Turn off Bluetooth</string>
     <string name="home_searching_body">Looking for your car… Keep the car screen on.</string>
     <string name="home_use_another_car">Use another car</string>
     <string name="home_connecting_title">Connecting…</string>

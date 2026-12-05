@@ -274,6 +274,20 @@ object AppSettings {
     /** True when either Wi-Fi is on or the phone is acting as a hotspot. Either is enough for LAN mode. */
     fun isLanReady(context: Context): Boolean = isWifiEnabled(context) || isHotspotEnabled(context)
 
+    /** True when Bluetooth is turned on. */
+    fun isBluetoothEnabled(context: Context): Boolean {
+        val bm = context.getSystemService(Context.BLUETOOTH_SERVICE) as? android.bluetooth.BluetoothManager
+        return bm?.adapter?.isEnabled == true
+    }
+
+    /** Opens system Bluetooth settings. */
+    fun openBluetoothSettings(context: Context) {
+        val intent = Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    }
+
     /** Heuristic: low-end device (<=4GB RAM or <=4 cores). */
     fun isLowEndDevice(context: Context): Boolean {
         val cores = Runtime.getRuntime().availableProcessors()
