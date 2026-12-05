@@ -7,6 +7,7 @@ import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.border
@@ -226,18 +227,20 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             Spacer(Modifier.height(20.dp))
             val car = painterResource(R.drawable.ic_start_stop)
             val warning = rememberVectorPainter(Icons.Rounded.Warning)
-            when (displayState) {
-                HomeState.READY -> StatusRing(RingMode.IDLE, car, stringResource(R.string.ring_ready), onClick = {
-                    if (AppSettings.isLanReady(context)) startLan(context) else hotspotHint = true
-                })
-                HomeState.SEARCHING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_searching), onClick = { stopLink(context) })
-                HomeState.CONNECTING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_connecting), onClick = { stopLink(context) })
-                HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected))
-                HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, painterResource(R.drawable.ic_touch_app), stringResource(R.string.ring_needs_tap), onClick = { AndroidAutoServer.openSettings(context) })
-                HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_not_found), onClick = {
-                    if (AppSettings.isLanReady(context)) retryLan(context) else hotspotHint = true
-                })
-                HomeState.WIFI_OFF -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_wifi_off))
+            AnimatedContent(targetState = displayState, label = "ring") { state ->
+                when (state) {
+                    HomeState.READY -> StatusRing(RingMode.IDLE, car, stringResource(R.string.ring_ready), onClick = {
+                        if (AppSettings.isLanReady(context)) startLan(context) else hotspotHint = true
+                    })
+                    HomeState.SEARCHING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_searching), onClick = { stopLink(context) })
+                    HomeState.CONNECTING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_connecting), onClick = { stopLink(context) })
+                    HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected))
+                    HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, painterResource(R.drawable.ic_touch_app), stringResource(R.string.ring_needs_tap), onClick = { AndroidAutoServer.openSettings(context) })
+                    HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_not_found), onClick = {
+                        if (AppSettings.isLanReady(context)) retryLan(context) else hotspotHint = true
+                    })
+                    HomeState.WIFI_OFF -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_wifi_off))
+                }
             }
             Spacer(Modifier.height(22.dp))
             val title = when (displayState) {
@@ -357,14 +360,14 @@ private fun ConnectivityToggles(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ConnectivityTile(
-                label = if (hotspotEnabled) stringResource(R.string.home_turn_off_hotspot) else stringResource(R.string.home_turn_on_hotspot),
+                label = stringResource(R.string.tile_hotspot),
                 iconRes = R.drawable.ic_hotspot,
                 on = hotspotEnabled,
                 onClick = { AppSettings.openHotspotSettings(context) },
                 modifier = Modifier.weight(1f),
             )
             ConnectivityTile(
-                label = if (bluetoothEnabled) stringResource(R.string.home_turn_off_bluetooth) else stringResource(R.string.home_turn_on_bluetooth),
+                label = stringResource(R.string.tile_bluetooth),
                 iconRes = R.drawable.ic_bluetooth,
                 on = bluetoothEnabled,
                 onClick = { AppSettings.openBluetoothSettings(context) },
@@ -373,7 +376,7 @@ private fun ConnectivityToggles(
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ConnectivityTile(
-                label = if (wifiEnabled) stringResource(R.string.home_turn_off_wifi) else stringResource(R.string.home_turn_on_wifi),
+                label = stringResource(R.string.tile_wifi),
                 iconRes = R.drawable.ic_wifi,
                 on = wifiEnabled,
                 onClick = { AppSettings.openWifiSettings(context) },
@@ -416,6 +419,15 @@ private fun ConnectivityTile(
             Spacer(Modifier.height(4.dp))
             Text(label, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
         }
+        // Status dot
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .padding(6.dp)
+                .size(8.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(if (on) Color(0xFF22C55E) else Color(0xFF9A9388)),
+        )
     }
 }
 

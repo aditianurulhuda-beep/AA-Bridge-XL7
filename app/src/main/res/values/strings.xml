@@ -26,7 +26,7 @@
     <string name="home_turn_on_bluetooth">Turn on Bluetooth</string>
     <string name="home_turn_off_bluetooth">Turn off Bluetooth</string>
     <string name="home_turn_on_wifi">Turn on Wi-Fi</string>
-    <string name="home_turn_off_wifi">Turn off Wi-Fi</string>\n    <string name="home_aa_server">AA Server</string>
+    <string name="home_turn_off_wifi">Turn off Wi-Fi</string>\n    <string name="home_aa_server">AA Server</string>\n    <string name="tile_hotspot">Hotspot</string>\n    <string name="tile_bluetooth">Bluetooth</string>\n    <string name="tile_wifi">Wi-Fi</string>
     <string name="home_searching_body">Looking for your car… Keep the car screen on.</string>
     <string name="home_use_another_car">Use another car</string>
     <string name="home_connecting_title">Connecting…</string>
