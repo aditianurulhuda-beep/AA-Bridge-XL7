@@ -6,7 +6,7 @@ import android.hardware.usb.UsbManager
 import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -30,7 +30,7 @@ import dev.caraalink.ui.theme.AaBridgeTheme
 enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT, CHANGELOG }
 
 /** The phone app: one Compose activity; also where Android sends the car's USB attach. */
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val TAG = "MainActivity"
