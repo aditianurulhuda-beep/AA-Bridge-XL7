@@ -23,8 +23,8 @@ fun ChangelogScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val notes = ChangelogRepository.loadAll(context)
     SubScreen(stringResource(R.string.changelog_title), onBack) {
-        LazyColumn(Modifier.padding(horizontal = 16.dp)) {
-            items(notes) { note ->
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            notes.forEach { note ->
                 Column(Modifier.padding(vertical = 12.dp)) {
                     Text(
                         note.version + (note.date?.let { "  •  $it" } ?: ""),
@@ -43,12 +43,10 @@ fun ChangelogScreen(onBack: () -> Unit) {
                 }
             }
             if (notes.isEmpty()) {
-                item {
-                    Text(
-                        stringResource(R.string.changelog_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
+                Text(
+                    stringResource(R.string.changelog_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
         }
     }
