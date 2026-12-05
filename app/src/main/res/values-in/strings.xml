@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">AA-Bridge XL7</string>
+    <string name="car_waiting_title">Mulai Android Auto di ponsel Anda</string>
+    <string name="car_waiting_body">Buka Android Auto, ketuk ⋮, lalu Mulai server head unit.</string>
+    <string name="car_starting">Memulai Android Auto…</string>
+    <string name="car_not_responding_title">Android Auto tidak merespons</string>
+    <string name="car_not_responding_body">Di ponsel Anda, buka Android Auto, ketuk ⋮, Hentikan server head unit, lalu Mulai server head unit.</string>
+    <string name="car_closed_title">Android Auto ditutup</string>
+    <string name="car_open_aa">Buka Android Auto</string>
+    <string name="menu_start_server" translatable="false">Start head unit server</string>
+    <string name="menu_stop_server" translatable="false">Stop head unit server</string>
+    <string name="notif_channel" translatable="false">Android Auto</string>
+    <string name="notif_needs_tap_title">Android Auto butuh ketukan</string>
+    <string name="notif_needs_tap_text">Mobil Anda terhubung. Ketuk, lalu ⋮ → Mulai server head unit.</string>
+    <string name="notif_not_responding_title">Android Auto tidak merespons</string>
+    <string name="notif_not_responding_text">Ketuk, lalu ⋮ → Hentikan server head unit, lalu Mulai server head unit.</string>
+    <string name="notif_open_aa">Buka Android Auto</string>
+    <string name="home_ready_title">Siap berkendara</string>
+    <string name="home_ready_body">Colokkan ke mobil, atau gunakan nirkabel.</string>
+    <string name="home_connect_wireless">Hubungkan tanpa kabel</string>
+    <string name="home_connect_lan">Hubungkan lewat jaringan Wi-Fi yang sama</string>
+    <string name="home_turn_on_hotspot">Nyalakan hotspot ponsel</string>
+    <string name="home_searching_body">Mencari mobil Anda… Biarkan layar mobil menyala.</string>
+    <string name="home_use_another_car">Gunakan mobil lain</string>
+    <string name="home_connecting_title">Menghubungkan…</string>
+    <string name="home_connecting_body">Android Auto akan muncul di layar mobil Anda.</string>
+    <string name="home_not_found_title">Tidak dapat menemukan mobil Anda</string>
+    <string name="home_failed_title">Tidak dapat terhubung ke %1$s</string>
+    <string name="home_not_found_body">Pastikan layar mobil menyala dan menampilkan halaman tautan ponsel, serta ponsel Anda dekat.</string>
+    <string name="home_try_again">Cari mobil lagi</string>
+    <string name="home_headunit_wifi_restarted">Wi-Fi head unit dimulai ulang</string>
+    <string name="home_still_failing_hint">Masih gagal? Tunggu 60–120 detik, atau mulai ulang head unit, lalu coba lagi.</string>
+    <string name="home_choose_car">Pilih mobil lain</string>
+    <string name="home_found_nearby">Ditemukan %1$s di dekat</string>
+    <string name="home_wifi_off_title">Nyalakan Wi-Fi</string>
+    <string name="home_wifi_off_body">AA-Bridge XL7 membutuhkan Wi-Fi aktif untuk menjangkau mobil Anda. Anda tidak perlu bergabung ke jaringan.</string>
+    <string name="home_wifi_settings">Pengaturan Wi-Fi</string>
+    <string name="home_disconnect">Putuskan</string>
+    <string name="home_send_logs">Kirim log</string>
+    <string name="home_hotspot_required_title">Nyalakan hotspot atau Wi-Fi</string>
+    <string name="home_hotspot_required_body">AA-Bridge XL7 membutuhkan Wi-Fi atau hotspot ponsel untuk menjangkau mobil Anda secara nirkabel. Nyalakan salah satunya, lalu ketuk Hubungkan tanpa kabel.</string>
+    <string name="home_open_hotspot">Buka pengaturan hotspot</string>
+    <string name="home_reconnect_title">Koneksi terputus</string>
+    <string name="home_reconnect_body">Koneksi nirkabel ke mobil Anda terputus. Hubungkan ulang?</string>
+    <string name="home_reconnect">Hubungkan ulang ke mobil</string>
+    <string name="home_needs_tap_title">Mulai Android Auto</string>
+    <string name="home_needs_tap_body">Servernya mati. Satu ketukan memperbaikinya.</string>
+    <string name="home_connected_title">Terhubung</string>
+    <string name="home_connected_body">Android Auto ada di layar mobil Anda.</string>
+    <string name="row_server">Server Android Auto</string>
+    <string name="row_car">Mobil</string>
+    <string name="state_running">Berjalan</string>
+    <string name="state_off">Mati</string>
+    <string name="state_not_connected">Tidak terhubung</string>
+    <string name="state_connected">Terhubung</string>
+    <string name="open_aa">Buka Android Auto</string>
+    <string name="settings">Pengaturan</string>
+    <string name="help">Bantuan</string>
+    <string name="setup_title">Mari atur</string>
+    <string name="setup_subtitle">Sekali, sekitar 2 menit.</string>
+    <string name="setup_perm_title">Izinkan notifikasi, lokasi, dan mikrofon</string>
+    <string name="setup_perm_body">Notifikasi memberi tahu saat Android Auto butuh ketukan. Lokasi mengatur mode malam. Mikrofon untuk suara.</string>
+    <string name="setup_perm_button">Izinkan</string>
+    <string name="setup_dev_title">Aktifkan mode pengembang Android Auto</string>
+    <string name="setup_dev_body">Di pengaturan Android Auto, ketuk Versi 10 kali.</string>
+    <string name="setup_dev_done">Saya sudah</string>
+    <string name="setup_server_title">Mulai server Android Auto</string>
+    <string name="setup_server_body">Ketuk ⋮, lalu Mulai server head unit.</string>
+    <string name="setup_car_title">Hubungkan ke mobil Anda</string>
+    <string name="setup_car_body">Colokkan, lalu pilih AA-Bridge XL7 dan Selalu. Atau hubungkan tanpa kabel.</string>
+    <string name="setup_skip">Lewati setup (lanjut ke aplikasi)</string>
+    <string name="changelog_title">Changelog</string>
+    <string name="changelog_empty">Tidak ada entri changelog.</string>
+    <string name="changelog_whats_new_title">Apa yang baru</string>
+    <string name="changelog_ok">OK</string>
+    <string name="changelog_view_all">Lihat semua</string>
+    <string name="nearby_title">Mobil terdekat</string>
+    <string name="nearby_looking">Mencari mobil Anda…</string>
+    <string name="nearby_tap">Ketuk untuk terhubung</string>
+    <string name="nearby_your_car">Mobil Anda</string>
+    <string name="nearby_hint">Tidak ada di daftar? Pastikan layar mobil menyala dan menampilkan halaman tautan ponsel.</string>
+    <string name="nearby_use_lan">Gunakan jaringan Wi-Fi yang sama saja</string>
+    <string name="nearby_permission_title">Izinkan Perangkat Terdekat</string>
+    <string name="nearby_permission_body">AA-Bridge XL7 membutuhkan Perangkat Terdekat untuk menemukan mobil Anda.</string>
+    <string name="settings_wireless_car">Mobil nirkabel</string>
+    <string name="settings_forget">Lupakan</string>
+    <string name="settings_updates">Cek pembaruan</string>
+    <string name="settings_about">Tentang</string>
+    <string name="settings_advanced">Lanjutan</string>
+    <string name="help_blank_q">Layar mobil kosong</string>
+    <string name="help_blank_a">Periksa kabel USB, lalu pastikan server Android Auto berjalan: buka Android Auto, ketuk ⋮, Mulai server head unit.</string>
+    <string name="help_tap_q">Android Auto butuh ketukan</string>
+    <string name="help_tap_a">Server Android Auto berhenti saat ponsel dimulai ulang. Ketuk notifikasi, lalu ⋮ → Mulai server head unit.</string>
+    <string name="help_ask_q">Ponsel saya menanyakan aplikasi yang dibuka</string>
+    <string name="help_ask_a">Pilih AA-Bridge XL7, lalu Selalu. Tidak akan ditanya lagi.</string>
+    <string name="help_setup_again">Jalankan pengaturan ulang</string>
+    <string name="made_by">Oleh Adit elHuda</string>
+    <string name="about_based_on">Berdasarkan AA Bridge oleh alimorgaan (GPL-3.0)</string>
+    <string name="about_credit">Awalnya CarAALink oleh JObersi10</string>
+    <string name="about_modified">Build modifikasi untuk Suzuki XL7 (Indonesia), head unit Juni 2023–Juni 2026</string>
+    <string name="about_license">Gratis dan open source, GPL-3.0</string>
+    <string name="about_source">Kode sumber</string>
+    <string name="about_ai_assist">Bantuan pengembangan oleh Hy4 Flash (model AI)</string>
+    <string name="about_build">Versi %1$s · build %2$s</string>
+    <string name="fgs_channel">Koneksi mobil</string>
+    <string name="fgs_connecting">Menghubungkan ke mobil Anda…</string>
+    <string name="fgs_connected">Terhubung ke mobil Anda</string>
+    <string name="fgs_problem">Masalah koneksi, mencoba lagi…</string>
+    <string name="fgs_stop">Berhenti</string>
+    <string name="fgs_connected_wireless">Terhubung nirkabel ke %1$s</string>
+    <string name="fgs_reconnecting_wireless">Menghubungkan ulang ke %1$s…</string>
+    <string name="wireless_open_to_reconnect">Buka AA-Bridge XL7 untuk menghubungkan ulang ke %1$s</string>
+    <string name="ring_ready">Siap</string>
+    <string name="ring_searching">Mencari</string>
+    <string name="ring_connecting">Menghubungkan</string>
+    <string name="ring_connected">Terhubung</string>
+    <string name="ring_needs_tap">Butuh ketukan</string>
+    <string name="ring_not_found">Tidak ditemukan</string>
+    <string name="ring_wifi_off">Wi-Fi mati</string>
+    <string name="tile_server">Server</string>
+    <string name="tile_car">Mobil</string>
+    <string name="tile_link">Tautan</string>
+    <string name="link_wireless_short">Nirkabel</string>
+    <string name="link_cable_short">Kabel</string>
+    <!-- Support ask: Arabic on every phone, so these have no translations. -->
+    <string name="support_if_helped" translatable="false">لو الابلكيشن ساعدك واستفدت بيه</string>
+    <string name="support_popup_body" translatable="false">أنا علي، اللي عامل AA Bridge، وهيفضل مجاني. تقدر تدعمه بتمن فنجان قهوة، مثلاً 50 أو 100 جنيه، أو بأي مبلغ يريحك. ومفيش أي إلزام، ودعوة حلوة منك تفرق معايا زيها زي أي مبلغ.</string>
+    <string name="support_action" translatable="false">ادعم AA Bridge</string>
+    <string name="support_not_now" translatable="false">مش دلوقتي</string>
+    <string name="support_already" translatable="false">دعمت قبل كده</string>
+    <string name="support_thanks" translatable="false">شكرًا إنك دعمت AA Bridge.</string>
+    <string name="support_banner" translatable="false">لو الابلكيشن ساعدك، ادعمه بتمن فنجان قهوة</string>
+    <string name="support_instapay" translatable="false">InstaPay (داخل مصر)</string>
+    <string name="support_paypal" translatable="false">PayPal (خارج مصر)</string>
+    <string name="support_not_in_egypt" translatable="false">مش في مصر؟</string>
+    <string name="support_in_egypt" translatable="false">في مصر؟</string>
+    <string name="car_support_line" translatable="false">ادعمه بتمن فنجان قهوة، مثلاً 50 أو 100 جنيه</string>
+    <string name="car_support_open_aa" translatable="false">افتح Android Auto</string>
+</resources>
