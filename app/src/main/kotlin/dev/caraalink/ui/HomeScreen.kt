@@ -384,7 +384,7 @@ private fun ConnectivityToggles(
             )
             ConnectivityTile(
                 label = stringResource(R.string.home_aa_server),
-                iconRes = R.drawable.ic_car,
+                iconRes = R.drawable.ic_aa_server,
                 on = AndroidAutoServer.isRunning(),
                 onClick = { AndroidAutoServer.openSettings(context) },
                 modifier = Modifier.weight(1f),
