@@ -70,6 +70,10 @@
     <string name="setup_car_title">Hubungkan ke mobil Anda</string>
     <string name="setup_car_body">Colokkan, lalu pilih AA-Bridge XL7 dan Selalu. Atau hubungkan tanpa kabel.</string>
     <string name="setup_skip">Lewati setup (lanjut ke aplikasi)</string>
+    <string name="home_turn_on_bluetooth">Nyalakan Bluetooth</string>
+    <string name="home_turn_off_bluetooth">Matikan Bluetooth</string>
+    <string name="home_turn_on_wifi">Nyalakan Wi-Fi</string>
+    <string name="home_turn_off_wifi">Matikan Wi-Fi</string>
     <string name="changelog_title">Changelog</string>
     <string name="changelog_empty">Tidak ada entri changelog.</string>
     <string name="changelog_whats_new_title">Apa yang baru</string>
