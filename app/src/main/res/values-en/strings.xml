@@ -133,4 +133,19 @@
     <string name="support_in_egypt" translatable="false">في مصر؟</string>
     <string name="car_support_line" translatable="false">ادعمه بتمن فنجان قهوة، مثلاً 50 أو 100 جنيه</string>
     <string name="car_support_open_aa" translatable="false">افتح Android Auto</string>
+    <string name="changelog_empty">No changelog entries.</string>
+    <string name="changelog_ok">OK</string>
+    <string name="changelog_title">Changelog</string>
+    <string name="changelog_view_all">View all</string>
+    <string name="changelog_whats_new_title">What\'s new</string>
+    <string name="home_aa_server">AA Server</string>
+    <string name="home_turn_off_bluetooth">Turn off Bluetooth</string>
+    <string name="home_turn_off_hotspot">Turn off phone hotspot</string>
+    <string name="home_turn_off_wifi">Turn off Wi-Fi</string>
+    <string name="home_turn_on_bluetooth">Turn on Bluetooth</string>
+    <string name="home_turn_on_wifi">Turn on Wi-Fi</string>
+    <string name="setup_skip">Skip setup (continue to app)</string>
+    <string name="tile_bluetooth">Bluetooth</string>
+    <string name="tile_hotspot">Hotspot</string>
+    <string name="tile_wifi">Wi-Fi</string>
 </resources>
