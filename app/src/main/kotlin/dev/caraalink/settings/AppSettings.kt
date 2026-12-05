@@ -274,6 +274,18 @@ object AppSettings {
     /** True when either Wi-Fi is on or the phone is acting as a hotspot. Either is enough for LAN mode. */
     fun isLanReady(context: Context): Boolean = isWifiEnabled(context) || isHotspotEnabled(context)
 
+    /** Heuristic: low-end device (<=4GB RAM or <=4 cores). */
+    fun isLowEndDevice(context: Context): Boolean {
+        val cores = Runtime.getRuntime().availableProcessors()
+        val ramGb = runCatching {
+            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+            val info = android.app.ActivityManager.MemoryInfo()
+            am?.getMemoryInfo(info)
+            info.totalMem / (1024.0 * 1024 * 1024)
+        }.getOrNull() ?: 4.0
+        return ramGb < 4.0 || cores <= 4
+    }
+
     /** Persisted app language: "en", "id", or "" (follow system). */
     fun appLanguage(context: Context): String =
         prefs(context).getString("app_language", "") ?: ""

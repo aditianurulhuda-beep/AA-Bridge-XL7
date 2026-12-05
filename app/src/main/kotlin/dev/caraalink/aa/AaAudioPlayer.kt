@@ -85,7 +85,7 @@ class AaAudioPlayer(
                     .setChannelMask(channelMask)
                     .build(),
             )
-            .setBufferSizeInBytes(minBuf.coerceAtLeast(4096) * 2)
+            .setBufferSizeInBytes(minBuf.coerceAtLeast(4096) * if (AppSettings.isLowEndDevice(context)) 4 else 2)
             .setTransferMode(AudioTrack.MODE_STREAM)
             .build()
         // CarbitLink's own wire protocol doesn't carry audio to the car at
