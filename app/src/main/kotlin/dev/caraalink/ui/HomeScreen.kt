@@ -333,7 +333,7 @@ private fun HomeActions(
                 })
             } else {
                 Spacer(Modifier.height(4.dp))
-                DashLink(stringResource(R.string.home_turn_off_hotspot), {
+                GlowButton(stringResource(R.string.home_turn_off_hotspot), {
                     AppSettings.openHotspotSettings(context)
                 })
             }
