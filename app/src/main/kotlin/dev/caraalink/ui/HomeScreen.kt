@@ -331,6 +331,11 @@ private fun HomeActions(
                 GlowButton(stringResource(R.string.home_turn_on_hotspot), {
                     AppSettings.openHotspotSettings(context)
                 })
+            } else {
+                Spacer(Modifier.height(4.dp))
+                DashLink(stringResource(R.string.home_turn_off_hotspot), {
+                    AppSettings.openHotspotSettings(context)
+                })
             }
         }
         HomeState.SEARCHING, HomeState.CONNECTING -> {}
