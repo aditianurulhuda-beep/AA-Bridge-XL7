@@ -70,6 +70,7 @@
     <string name="setup_server_body">Tap ⋮, then Start head unit server.</string>
     <string name="setup_car_title">Connect to your car</string>
     <string name="setup_car_body">Plug in, then choose AA-Bridge XL7 and Always. Or connect without a cable.</string>
+    <string name="setup_skip">Skip setup (continue to app)</string>
     <string name="nearby_title">Nearby cars</string>
     <string name="nearby_looking">Looking for your car…</string>
     <string name="nearby_tap">Tap to connect</string>

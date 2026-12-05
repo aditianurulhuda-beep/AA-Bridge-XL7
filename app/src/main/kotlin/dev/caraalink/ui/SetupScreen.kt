@@ -157,6 +157,11 @@ fun SetupScreen(onDone: () -> Unit) {
                 if (BuildConfig.DEBUG) {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { SendLogsLink() }
                 }
+                Spacer(Modifier.height(12.dp))
+                DashLink(stringResource(R.string.setup_skip), {
+                    AppSettings.setSetupComplete(context, true)
+                    onDone()
+                })
                 Spacer(Modifier.height(24.dp))
             }
         }
