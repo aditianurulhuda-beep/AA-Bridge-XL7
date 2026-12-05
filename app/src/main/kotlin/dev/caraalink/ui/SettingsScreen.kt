@@ -2,6 +2,7 @@ package dev.caraalink.ui
 
 import android.content.Intent
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -108,18 +109,38 @@ private fun LanguageRow() {
             headlineContent = { Text("Bahasa / Language", style = MaterialTheme.typography.bodyLarge) },
             supportingContent = { Text(if (isEnglish) "English" else "Indonesia") },
             trailingContent = {
-                Switch(checked = isEnglish, onCheckedChange = { checked ->
-                    isEnglish = checked
-                    val lang = if (checked) "en" else "in"
-                    dev.caraalink.settings.AppSettings.setAppLanguage(context, lang)
-                    var a: android.app.Activity? = context as? android.app.Activity
-                    var c: android.content.Context = context
-                    while (a == null && c is android.content.ContextWrapper) {
-                        c = c.baseContext
-                        a = c as? android.app.Activity
-                    }
-                    a?.runOnUiThread { a.recreate() }
-                })
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = {
+                        if (!isEnglish) {
+                            isEnglish = true
+                            dev.caraalink.settings.AppSettings.setAppLanguage(context, "en")
+                            var a: android.app.Activity? = context as? android.app.Activity
+                            var c: android.content.Context = context
+                            while (a == null) {
+                                val w = c as? android.content.ContextWrapper ?: break
+                                c = w.baseContext
+                                a = c as? android.app.Activity
+                            }
+                            val act = a
+                            act?.runOnUiThread { act.recreate() }
+                        }
+                    }) { Text("EN", fontWeight = if (isEnglish) FontWeight.Bold else FontWeight.Normal) }
+                    TextButton(onClick = {
+                        if (isEnglish) {
+                            isEnglish = false
+                            dev.caraalink.settings.AppSettings.setAppLanguage(context, "in")
+                            var a: android.app.Activity? = context as? android.app.Activity
+                            var c: android.content.Context = context
+                            while (a == null) {
+                                val w = c as? android.content.ContextWrapper ?: break
+                                c = w.baseContext
+                                a = c as? android.app.Activity
+                            }
+                            val act = a
+                            act?.runOnUiThread { act.recreate() }
+                        }
+                    }) { Text("ID", fontWeight = if (!isEnglish) FontWeight.Bold else FontWeight.Normal) }
+                }
             },
         )
     }
