@@ -113,7 +113,13 @@ private fun LanguageRow() {
                     AppCompatDelegate.setApplicationLocales(
                         LocaleListCompat.forLanguageTags(if (checked) "en" else "id")
                     )
-                    (context as? android.app.Activity)?.recreate()
+                    var a: android.app.Activity? = context as? android.app.Activity
+                    var c: android.content.Context = context
+                    while (a == null && c is android.content.ContextWrapper) {
+                        c = c.baseContext
+                        a = c as? android.app.Activity
+                    }
+                    a?.recreate()
                 })
             },
         )
