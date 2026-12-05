@@ -69,6 +69,12 @@
     <string name="setup_server_body">Ketuk ⋮, lalu Mulai server head unit.</string>
     <string name="setup_car_title">Hubungkan ke mobil Anda</string>
     <string name="setup_car_body">Colokkan, lalu pilih AA-Bridge XL7 dan Selalu. Atau hubungkan tanpa kabel.</string>
+    <string name="setup_skip">Lewati setup (lanjut ke aplikasi)</string>
+    <string name="changelog_title">Changelog</string>
+    <string name="changelog_empty">Tidak ada entri changelog.</string>
+    <string name="changelog_whats_new_title">Apa yang baru</string>
+    <string name="changelog_ok">OK</string>
+    <string name="changelog_view_all">Lihat semua</string>
     <string name="nearby_title">Mobil terdekat</string>
     <string name="nearby_looking">Mencari mobil Anda…</string>
     <string name="nearby_tap">Ketuk untuk terhubung</string>
