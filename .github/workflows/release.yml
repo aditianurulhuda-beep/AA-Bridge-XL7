@@ -1,6 +1,9 @@
 name: Build Release APK
 
 on:
+  push:
+    tags:
+      - 'v*'
   release:
     types: [published]
   workflow_dispatch:
@@ -46,8 +49,16 @@ jobs:
       - name: Stage APK with fixed name for stable download URL
         run: cp app/build/outputs/apk/release/app-release.apk AA-Bridge-XL7.apk
 
+      - name: Create release if missing (tag push)
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          gh release view "${{ github.ref_name }}" >/dev/null 2>&1 || \
+            gh release create "${{ github.ref_name }}" AA-Bridge-XL7.apk --title "${{ github.ref_name }}" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+
       - name: Upload APK to release
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/')
         run: gh release upload "${{ github.ref_name }}" AA-Bridge-XL7.apk --clobber
         env:
           GH_TOKEN: ${{ github.token }}
