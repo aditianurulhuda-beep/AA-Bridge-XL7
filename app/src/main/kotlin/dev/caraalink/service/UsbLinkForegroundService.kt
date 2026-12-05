@@ -94,6 +94,7 @@ class UsbLinkForegroundService : Service() {
     /** The port the car advertised over mDNS; the Wi-Fi Direct path uses CarHello.PORT. */
     private var carPort: Int = CarHello.PORT
     private var wirelessStreamed = false
+    private var tieredCachedAttempt = false
     private var wirelessTimeout: Runnable? = null
 
     private val stateListener: (ConnectionSnapshot) -> Unit = {
@@ -530,6 +531,19 @@ class UsbLinkForegroundService : Service() {
     /** Connect or hello timed out — give up and let the user tap Connect again. */
     private fun onAttemptFailed() {
         wirelessLog.log("attempt failed")
+        // Tiered reconnect: cached IP missed -> fall back to a full LAN scan.
+        if (tieredCachedAttempt) {
+            tieredCachedAttempt = false
+            wirelessLog.log("tier2: full LAN scan")
+            if (lanMode) {
+                lanLink?.close()
+                lanLink = LanLink(this, wirelessLog, lanListener).also { it.scan() }
+            } else {
+                wirelessLink?.scan()
+            }
+            armWirelessTimeout(CONNECT_TIMEOUT_MS) { onAttemptFailed() }
+            return
+        }
         endWireless(phaseAfterFailedAttempt())
     }
 
@@ -597,7 +611,16 @@ class UsbLinkForegroundService : Service() {
             }
             startWirelessSession()
             if (lanMode) {
-                lanLink = LanLink(this, wirelessLog, lanListener).also { it.scan() }
+                // Tiered reconnect: try the last known car IP first (fast path),
+                // fall back to a full LAN scan only if that misses.
+                val cached = SocketTransport.lastCarAddress
+                if (cached != null) {
+                    wirelessLog.log("tier1: trying cached car IP $cached")
+                    tieredCachedAttempt = true
+                    onCarFound(cached, null, CarHello.PORT)
+                } else {
+                    lanLink = LanLink(this, wirelessLog, lanListener).also { it.scan() }
+                }
             } else {
                 wirelessLink = WirelessLink(this, wirelessLog, wirelessListener).also { it.scan() }
             }
@@ -638,6 +661,7 @@ class UsbLinkForegroundService : Service() {
         carHost = null
         wirelessStreamed = false
         wirelessReconnectAttempts = 0
+        tieredCachedAttempt = false
         SocketTransport.accepted = 0
         SocketTransport.lastCarAddress = null
     }
