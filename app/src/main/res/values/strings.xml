@@ -33,7 +33,7 @@
     <string name="home_connecting_body">Android Auto will appear on your car screen.</string>
     <string name="home_not_found_title">Can\'t find your car</string>
     <string name="home_failed_title">Couldn\'t connect to %1$s</string>
-    <string name="home_not_found_body">Make sure the car screen is on and showing the phone-link page, and your phone is close by.</string>
+    <string name="home_not_found_body">Make sure the car screen is on and showing the CarbitLink page, and your phone is close by.</string>
     <string name="home_try_again">Search car again</string>
     <string name="home_headunit_wifi_restarted">Wi-Fi head unit restarted</string>
     <string name="home_still_failing_hint">Still failing? Wait 60–120s, or restart the head unit, then try again.</string>
@@ -80,7 +80,7 @@
     <string name="nearby_looking">Looking for your car…</string>
     <string name="nearby_tap">Tap to connect</string>
     <string name="nearby_your_car">Your car</string>
-    <string name="nearby_hint">Not listed? Make sure the car screen is on and showing the phone-link page.</string>
+    <string name="nearby_hint">Not listed? Make sure the car screen is on and showing the CarbitLink page.</string>
     <string name="nearby_use_lan">Use the same Wi-Fi network instead</string>
     <string name="nearby_permission_title">Allow Nearby devices</string>
     <string name="nearby_permission_body">AA-Bridge XL7 needs Nearby devices to find your car.</string>
