@@ -28,6 +28,8 @@ class CarAALinkApplication : Application() {
         runCatching { startSelfLogcatCapture() }.onFailure { Log.w(TAG, "startSelfLogcatCapture failed", it) }
         runCatching { dev.caraalink.settings.AppSettings.applyFastVideoDefaults(this) }
             .onFailure { Log.w(TAG, "applyFastVideoDefaults failed", it) }
+        runCatching { dev.caraalink.settings.AppSettings.applyXl7VideoDefaults(this) }
+            .onFailure { Log.w(TAG, "applyXl7VideoDefaults failed", it) }
         // Carry a previous crash's full trace into THIS launch's own log
         // file (a new file per launch -- see DiagnosticLogger.currentFile())
         // rather than leaving it stuck in whatever old file was open when it

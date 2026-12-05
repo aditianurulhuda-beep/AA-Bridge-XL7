@@ -180,6 +180,14 @@ object AppSettings {
             .putBoolean("fast_video_defaults", true).apply()
     }
 
+    /** XL7 head unit is 800x480 (WVGA); prefer native 800x480 at 30 fps over 720p. */
+    fun applyXl7VideoDefaults(context: Context) {
+        val p = prefs(context)
+        if (p.getBoolean("xl7_video_defaults", false)) return
+        p.edit().putBoolean("video_downscale_720p", false).putString("video_frame_rate", "30")
+            .putBoolean("xl7_video_defaults", true).apply()
+    }
+
     /**
      * AA only offers 9 fixed resolutions (see AaServiceDiscovery), none of
      * which matches CarbitLink's own 2.67:1 panel (confirmed: 1920x720) --

@@ -185,7 +185,7 @@ object AaServiceDiscovery {
         // still wins outright below when it's set.
         val defaultRes = if (AppSettings.videoDownscale720p(context)) {
             if (portrait) AaResolution.R720X1280 else AaResolution.R1280X720
-        } else if (portrait) AaResolution.R1080X1920 else AaResolution.R1920X1080
+        } else if (portrait) AaResolution.R720X1280 else AaResolution.R800X480
         val resolution = if (customWh != null) {
             val (w, h) = customWh
             candidates.minByOrNull { kotlin.math.abs(it.width * it.height - w * h) } ?: defaultRes
