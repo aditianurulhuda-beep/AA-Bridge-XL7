@@ -328,16 +328,6 @@ private fun HomeActions(
     val context = LocalContext.current
     when (state) {
         HomeState.READY -> {
-            // "Connect without a cable" opens the LAN/hotspot link — the only
-            // wireless mode this fork supports (XL7 head units have no Wi-Fi Direct).
-            // Require that Wi-Fi or the phone hotspot is on before starting LAN.
-            GlowButton(stringResource(R.string.home_connect_wireless), {
-                if (AppSettings.isLanReady(context)) {
-                    startLan(context)
-                } else {
-                    onShowHotspotRequired(true)
-                }
-            })
             if (!hotspotEnabled) {
                 Spacer(Modifier.height(4.dp))
                 GlowButton(stringResource(R.string.home_turn_on_hotspot), {
@@ -370,31 +360,7 @@ private fun HomeActions(
                 })
             }
         }
-        HomeState.SEARCHING, HomeState.CONNECTING -> {
-            // Primary button morphs into a spinner while searching/connecting.
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(54.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Dash.Teal.copy(alpha = 0.07f))
-                    .border(BorderStroke(1.5.dp, Dash.Teal.copy(alpha = 0.85f)), RoundedCornerShape(16.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = Dash.Teal,
-                        strokeWidth = 2.dp,
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        if (state == HomeState.SEARCHING) stringResource(R.string.ring_searching) else stringResource(R.string.ring_connecting),
-                        color = Dash.Teal, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold,
-                    )
-                }
-            }
-        }
+        HomeState.SEARCHING, HomeState.CONNECTING -> {}
         HomeState.CONNECTED -> if (connection.link == CarLink.WIRELESS) {
             GlowButton(stringResource(R.string.home_disconnect), { stopLink(context) })
         }
