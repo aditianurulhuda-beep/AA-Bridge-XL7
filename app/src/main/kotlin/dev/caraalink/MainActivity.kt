@@ -31,6 +31,10 @@ enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT, CHANGELOG }
 
 /** The phone app: one Compose activity; also where Android sends the car's USB attach. */
 class MainActivity : AppCompatActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(dev.caraalink.settings.AppSettings.applyLocale(newBase))
+    }
+
     companion object {
         private const val TAG = "MainActivity"
     }
