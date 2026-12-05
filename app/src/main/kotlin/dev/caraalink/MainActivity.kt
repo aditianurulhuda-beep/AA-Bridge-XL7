@@ -31,10 +31,6 @@ enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT, CHANGELOG }
 
 /** The phone app: one Compose activity; also where Android sends the car's USB attach. */
 class MainActivity : AppCompatActivity() {
-    override fun attachBaseContext(newBase: android.content.Context) {
-        super.attachBaseContext(dev.caraalink.settings.AppSettings.applyLocale(newBase))
-    }
-
     companion object {
         private const val TAG = "MainActivity"
     }
@@ -44,18 +40,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Apply persisted language before loading UI.
-        runCatching {
-            val lang = dev.caraalink.settings.AppSettings.appLanguage(this)
-            if (lang.isNotBlank()) {
-                val locale = java.util.Locale(lang)
-                java.util.Locale.setDefault(locale)
-                val config = resources.configuration
-                config.setLocale(locale)
-                @Suppress("DEPRECATION")
-                resources.updateConfiguration(config, resources.displayMetrics)
-            }
-        }
         // Edge-to-edge may not be supported on all OEM skins / API levels -- don't let it crash launch.
         runCatching {
             enableEdgeToEdge(
