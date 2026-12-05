@@ -237,7 +237,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             val title = when (displayState) {
                 HomeState.READY -> stringResource(R.string.home_ready_title)
                 HomeState.NEEDS_TAP -> stringResource(R.string.home_needs_tap_title)
-                HomeState.CONNECTED -> carName
+                HomeState.CONNECTED -> "Suzuki XL7"
                 HomeState.SEARCHING, HomeState.CONNECTING -> searchName ?: stringResource(R.string.nearby_your_car)
                 HomeState.NOT_FOUND -> if (connection.wireless == WirelessPhase.FAILED) {
                     stringResource(R.string.home_failed_title, searchName ?: "")
