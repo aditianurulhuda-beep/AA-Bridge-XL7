@@ -29,10 +29,15 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -105,6 +110,10 @@ fun Telltale(icon: Painter, label: String, lamp: Lamp) {
         Lamp.ALERT -> Dash.Amber
         Lamp.OFF -> Color(0xFF34444A)
     }
+    val pulse = if (lamp == Lamp.ON) {
+        val t = rememberInfiniteTransition(label = "telltale")
+        t.animateFloat(1f, 1.12f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pulse").value
+    } else 1f
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier.size(48.dp).drawBehind {
@@ -112,7 +121,7 @@ fun Telltale(icon: Painter, label: String, lamp: Lamp) {
             },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
+            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp).scale(pulse))
         }
         Text(label.uppercase(), color = if (lamp == Lamp.OFF) Color(0xFF56656B) else Dash.Muted, fontSize = 10.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Bold)
     }

@@ -17,7 +17,7 @@
     <string name="notif_not_responding_text">Ketuk, lalu ⋮ → Hentikan server head unit, lalu Mulai server head unit.</string>
     <string name="notif_open_aa">Buka Android Auto</string>
     <string name="home_ready_title">Siap berkendara</string>
-    <string name="home_ready_body">Colokkan ke mobil, atau gunakan nirkabel.</string>
+    <string name="home_ready_body">Ketuk ring untuk hubungkan nirkabel.</string>
     <string name="home_connect_wireless">Hubungkan tanpa kabel</string>
     <string name="home_connect_lan">Hubungkan lewat jaringan Wi-Fi yang sama</string>
     <string name="home_turn_on_hotspot">Nyalakan hotspot ponsel</string>

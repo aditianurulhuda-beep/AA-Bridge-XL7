@@ -18,7 +18,7 @@
     <string name="notif_not_responding_text">Tap, then ⋮ → Stop head unit server, then Start head unit server.</string>
     <string name="notif_open_aa">Open Android Auto</string>
     <string name="home_ready_title">Ready to drive</string>
-    <string name="home_ready_body">Plug into the car, or go wireless.</string>
+    <string name="home_ready_body">Tap the ring to connect wirelessly.</string>
     <string name="home_connect_wireless">Connect without a cable</string>
     <string name="home_connect_lan">Connect over same Wi-Fi network</string>
     <string name="home_turn_on_hotspot">Turn on phone hotspot</string>
