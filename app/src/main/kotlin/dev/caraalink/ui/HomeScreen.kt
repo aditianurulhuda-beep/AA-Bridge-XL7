@@ -236,7 +236,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                 HomeState.READY -> StatusRing(RingMode.IDLE, car, stringResource(R.string.ring_ready), onClick = {
                     if (AppSettings.isLanReady(context)) startLan(context) else showHotspotRequired = true
                 })
-                HomeState.SEARCHING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_searching))
+                HomeState.SEARCHING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_searching), onClick = { stopLink(context) })
                 HomeState.CONNECTING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_connecting))
                 HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected))
                 HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, painterResource(R.drawable.ic_touch_app), stringResource(R.string.ring_needs_tap))
