@@ -288,6 +288,14 @@ object AppSettings {
         context.startActivity(intent)
     }
 
+    /** Opens system Wi-Fi settings. */
+    fun openWifiSettings(context: Context) {
+        val intent = Intent(android.provider.Settings.ACTION_WIFI_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    }
+
     /** Heuristic: low-end device (<=4GB RAM or <=4 cores). */
     fun isLowEndDevice(context: Context): Boolean {
         val cores = Runtime.getRuntime().availableProcessors()

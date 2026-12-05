@@ -160,10 +160,12 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
     // Poll hotspot status so the "turn on hotspot" hint can appear/disappear.
     var hotspotEnabled by remember { mutableStateOf(AppSettings.isHotspotEnabled(context)) }
     var bluetoothEnabled by remember { mutableStateOf(AppSettings.isBluetoothEnabled(context)) }
+    var wifiEnabled by remember { mutableStateOf(AppSettings.isWifiEnabled(context)) }
     LaunchedEffect(Unit) {
         while (true) {
             hotspotEnabled = AppSettings.isHotspotEnabled(context)
             bluetoothEnabled = AppSettings.isBluetoothEnabled(context)
+            wifiEnabled = AppSettings.isWifiEnabled(context)
             delay(5_000)
         }
     }
@@ -290,7 +292,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             }
             Spacer(Modifier.height(16.dp))
             HomeActions(
-                displayState, connection, hotspotEnabled, bluetoothEnabled, needsHotspotRestart,
+                displayState, connection, hotspotEnabled, bluetoothEnabled, wifiEnabled, needsHotspotRestart,
                 showHotspotRequired, { showHotspotRequired = it },
                 showReconnect, { showReconnect = it },
             )
@@ -310,6 +312,7 @@ private fun HomeActions(
     connection: ConnectionSnapshot,
     hotspotEnabled: Boolean,
     bluetoothEnabled: Boolean,
+    wifiEnabled: Boolean,
     needsHotspotRestart: Boolean,
     showHotspotRequired: Boolean,
     onShowHotspotRequired: (Boolean) -> Unit,
@@ -348,6 +351,16 @@ private fun HomeActions(
             } else {
                 GlowButton(stringResource(R.string.home_turn_off_bluetooth), {
                     AppSettings.openBluetoothSettings(context)
+                })
+            }
+            Spacer(Modifier.height(4.dp))
+            if (!wifiEnabled) {
+                GlowButton(stringResource(R.string.home_turn_on_wifi), {
+                    AppSettings.openWifiSettings(context)
+                })
+            } else {
+                GlowButton(stringResource(R.string.home_turn_off_wifi), {
+                    AppSettings.openWifiSettings(context)
                 })
             }
         }
