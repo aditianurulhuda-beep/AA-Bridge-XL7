@@ -176,15 +176,9 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
     val carName = connection.carName ?: searchName ?: stringResource(R.string.state_connected)
     val alert = displayState == HomeState.NEEDS_TAP || displayState == HomeState.NOT_FOUND || displayState == HomeState.WIFI_OFF
 
-    // Dialog state: hotspot/Wi-Fi required before starting LAN, and reconnect after a drop.
-    var showHotspotRequired by remember { mutableStateOf(false) }
-    var showReconnect by remember { mutableStateOf(false) }
+    // Inline hint state: shown when user taps connect but LAN is not ready.
+    var hotspotHint by remember { mutableStateOf(false) }
 
-    // Show reconnect dialog only when the hotspot/Wi-Fi is actually up; otherwise
-    // the "turn on hotspot" action stays reachable instead of being covered.
-    if (displayState == HomeState.NOT_FOUND && connection.wireless == WirelessPhase.FAILED && hotspotEnabled) {
-        showReconnect = true
-    }
     // State machine: if a reconnect attempt fails while hotspot is still on,
     // the head unit likely still holds the old session -> ask the user to
     // restart (toggle) the hotspot before trying again.
@@ -204,11 +198,9 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
         }
         prevHotspot = hotspotEnabled
     }
-    // Auto-dismiss dialogs once the link is (re)connected.
-    if (displayState == HomeState.CONNECTED) {
-        showReconnect = false
-        showHotspotRequired = false
-        needsHotspotRestart = false
+    // Auto-dismiss inline hint once the link is (re)connected or hotspot turns on.
+    if (displayState == HomeState.CONNECTED || hotspotEnabled) {
+        hotspotHint = false
     }
 
     Column(
@@ -234,7 +226,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             val warning = rememberVectorPainter(Icons.Rounded.Warning)
             when (displayState) {
                 HomeState.READY -> StatusRing(RingMode.IDLE, car, stringResource(R.string.ring_ready), onClick = {
-                    if (AppSettings.isLanReady(context)) startLan(context) else showHotspotRequired = true
+                    if (AppSettings.isLanReady(context)) startLan(context) else hotspotHint = true
                 })
                 HomeState.SEARCHING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_searching), onClick = { stopLink(context) })
                 HomeState.CONNECTING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_connecting), onClick = { stopLink(context) })
@@ -268,6 +260,10 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             Text(title, style = MaterialTheme.typography.headlineMedium, color = Dash.Text, textAlign = TextAlign.Center)
             Spacer(Modifier.height(6.dp))
             Text(stringResource(body), style = MaterialTheme.typography.bodyLarge, color = Dash.Muted, textAlign = TextAlign.Center)
+            if (hotspotHint && !AppSettings.isLanReady(context)) {
+                Spacer(Modifier.height(12.dp))
+                Text(stringResource(R.string.home_hotspot_required_body), style = MaterialTheme.typography.bodyMedium, color = Dash.Amber, textAlign = TextAlign.Center)
+            }
             if (displayState == HomeState.NEEDS_TAP) {
                 Spacer(Modifier.height(20.dp))
                 MenuHint(stringResource(R.string.menu_start_server))
@@ -301,8 +297,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             HomeActions(
                 displayState, connection, hotspotEnabled, bluetoothEnabled, wifiEnabled, needsHotspotRestart,
-                showHotspotRequired, { showHotspotRequired = it },
-                showReconnect, { showReconnect = it },
+                { hotspotHint = true },
             )
             // Debug builds keep the log export on the home screen for testers.
             // Release builds tuck it away in Settings → About instead.
@@ -322,10 +317,7 @@ private fun HomeActions(
     bluetoothEnabled: Boolean,
     wifiEnabled: Boolean,
     needsHotspotRestart: Boolean,
-    showHotspotRequired: Boolean,
-    onShowHotspotRequired: (Boolean) -> Unit,
-    showReconnect: Boolean,
-    onShowReconnect: (Boolean) -> Unit,
+    onHotspotHint: () -> Unit,
 ) {
     val context = LocalContext.current
     when (state) {
@@ -351,7 +343,7 @@ private fun HomeActions(
                     if (AppSettings.isLanReady(context)) {
                         retryLan(context)
                     } else {
-                        onShowHotspotRequired(true)
+                        onHotspotHint()
                     }
                 })
             }
@@ -363,51 +355,6 @@ private fun HomeActions(
         }
     }
 
-    // Dialogs overlay on the home screen.
-    if (showHotspotRequired) {
-        AlertDialog(
-            onDismissRequest = { onShowHotspotRequired(false) },
-            title = { Text(stringResource(R.string.home_hotspot_required_title)) },
-            text = { Text(stringResource(R.string.home_hotspot_required_body)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onShowHotspotRequired(false)
-                        AppSettings.openHotspotSettings(context)
-                    }
-                ) {
-                    Text(stringResource(R.string.home_open_hotspot))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { onShowHotspotRequired(false) }) {
-                    Text(stringResource(R.string.home_try_again))
-                }
-            }
-        )
-    }
-    if (showReconnect) {
-        AlertDialog(
-            onDismissRequest = { onShowReconnect(false) },
-            title = { Text(stringResource(R.string.home_reconnect_title)) },
-            text = { Text(stringResource(R.string.home_reconnect_body)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onShowReconnect(false)
-                        if (AppSettings.isLanReady(context)) {
-                            retryLan(context)
-                        } else {
-                            onShowHotspotRequired(true)
-                        }
-                    }
-                ) {
-                    Text(stringResource(R.string.home_reconnect))
-                }
-            },
-
-        )
-    }
 }
 
 /** Always-visible connectivity toggles (hotspot / Bluetooth / Wi-Fi). */
