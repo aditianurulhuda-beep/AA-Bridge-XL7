@@ -331,7 +331,7 @@ private fun HomeActions(
         HomeState.CONNECTED -> if (connection.link == CarLink.WIRELESS) {
             GlowButton(stringResource(R.string.home_disconnect), { stopLink(context) })
         }
-        HomeState.NEEDS_TAP -> AmberButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
+        HomeState.NEEDS_TAP -> {}
         HomeState.NOT_FOUND -> {
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.home_still_failing_hint), style = MaterialTheme.typography.bodySmall, color = Dash.Muted, textAlign = TextAlign.Center)
