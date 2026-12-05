@@ -122,7 +122,7 @@
     <string name="ring_connecting">Connecting</string>
     <string name="ring_connected">Connected</string>
     <string name="ring_needs_tap">Needs a tap</string>
-    <string name="ring_not_found">Not found</string>
+    <string name="ring_not_found">Tap to retry</string>
     <string name="ring_wifi_off">Wi-Fi off</string>
     <string name="tile_server">Server</string>
     <string name="tile_car">Car</string>

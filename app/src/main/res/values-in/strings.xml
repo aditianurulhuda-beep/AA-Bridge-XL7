@@ -120,7 +120,7 @@
     <string name="ring_connecting">Menghubungkan</string>
     <string name="ring_connected">Terhubung</string>
     <string name="ring_needs_tap">Butuh ketukan</string>
-    <string name="ring_not_found">Tidak ditemukan</string>
+    <string name="ring_not_found">Coba lagi</string>
     <string name="ring_wifi_off">Wi-Fi mati</string>
     <string name="tile_server">Server</string>
     <string name="tile_car">Mobil</string>

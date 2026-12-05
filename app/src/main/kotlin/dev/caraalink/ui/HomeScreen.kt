@@ -232,7 +232,9 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                 HomeState.CONNECTING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_connecting), onClick = { stopLink(context) })
                 HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected))
                 HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, painterResource(R.drawable.ic_touch_app), stringResource(R.string.ring_needs_tap))
-                HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_not_found))
+                HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_not_found), onClick = {
+                    if (AppSettings.isLanReady(context)) retryLan(context) else hotspotHint = true
+                })
                 HomeState.WIFI_OFF -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_wifi_off))
             }
             Spacer(Modifier.height(22.dp))
@@ -330,15 +332,6 @@ private fun HomeActions(
         }
         HomeState.NEEDS_TAP -> AmberButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
         HomeState.NOT_FOUND -> {
-            // Inline recovery (no popup). Toggles above already let the user fix
-            // hotspot/Wi-Fi/Bluetooth, so here only a single retry action.
-            GlowButton(stringResource(R.string.home_try_again), {
-                if (AppSettings.isLanReady(context)) {
-                    retryLan(context)
-                } else {
-                    onHotspotHint()
-                }
-            })
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.home_still_failing_hint), style = MaterialTheme.typography.bodySmall, color = Dash.Muted, textAlign = TextAlign.Center)
         }
