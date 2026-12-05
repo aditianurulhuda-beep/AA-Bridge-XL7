@@ -100,7 +100,7 @@ fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit) 
 private fun LanguageRow() {
     val context = LocalContext.current
     var isEnglish by remember {
-        mutableStateOf(AppCompatDelegate.getApplicationLocales().toLanguageTags().contains("en"))
+        mutableStateOf(dev.caraalink.settings.AppSettings.appLanguage(context) == "en")
     }
     DashGroup {
         ListItem(
