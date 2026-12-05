@@ -67,11 +67,39 @@ object UpdateChecker {
      * failure -- treated as up to date, no error surfaced.
      */
     private fun checkLatestRelease(): UpdateInfo? {
+        return runCatching { checkViaApi() }.getOrElse {
+            // API can 403 (rate limit / blocked). Fall back to the release
+            // redirect, which is not rate-limited and still gives the tag.
+            checkViaRedirect()
+        }
+    }
+
+    private fun checkViaApi(): UpdateInfo? {
         val body = get("https://api.github.com/repos/$OWNER/$REPO/releases/latest") ?: return null
         val json = JSONObject(body)
         val tag = json.getString("tag_name").removePrefix("v")
         if (tag == BuildConfig.VERSION_NAME) return null
         return UpdateInfo("Update available: v$tag", json.getString("html_url"), apkAssetUrl(json))
+    }
+
+    private fun checkViaRedirect(): UpdateInfo? {
+        val conn = (URL("https://github.com/$OWNER/$REPO/releases/latest").openConnection() as HttpURLConnection).apply {
+            connectTimeout = 5000
+            readTimeout = 5000
+            instanceFollowRedirects = true
+            setRequestProperty("User-Agent", "AA-Bridge")
+        }
+        return try {
+            conn.responseCode
+            val finalUrl = conn.url.toString()
+            // final URL looks like .../releases/tag/vX.Y.Z
+            val tag = Regex("/releases/tag/v?([^/?#]+)").find(finalUrl)?.groupValues?.get(1)?.removePrefix("v")
+                ?: return null
+            if (tag == BuildConfig.VERSION_NAME) return null
+            UpdateInfo("Update available: v$tag", finalUrl, "https://github.com/$OWNER/$REPO/releases/latest/download/AA-Bridge-XL7.apk")
+        } finally {
+            conn.disconnect()
+        }
     }
 
     /** First `.apk` asset's direct download URL, or null if the release has none attached. */
