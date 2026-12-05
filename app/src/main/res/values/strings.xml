@@ -117,7 +117,7 @@
     <string name="fgs_connected_wireless">Connected wirelessly to %1$s</string>
     <string name="fgs_reconnecting_wireless">Reconnecting to %1$s…</string>
     <string name="wireless_open_to_reconnect">Open AA-Bridge XL7 to reconnect to %1$s</string>
-    <string name="ring_ready">Ready</string>
+    <string name="ring_ready">Tap to connect</string>
     <string name="ring_searching">Searching</string>
     <string name="ring_connecting">Connecting</string>
     <string name="ring_connected">Connected</string>
