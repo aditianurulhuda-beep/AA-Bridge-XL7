@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -344,7 +345,7 @@ private fun HomeActions(
 
 }
 
-/** Always-visible connectivity toggles (hotspot / Bluetooth / Wi-Fi). */
+/** Always-visible connectivity toggles (hotspot / Bluetooth / Wi-Fi) as a compact 3-column row. */
 @Composable
 private fun ConnectivityToggles(
     hotspotEnabled: Boolean,
@@ -352,22 +353,54 @@ private fun ConnectivityToggles(
     wifiEnabled: Boolean,
     context: Context,
 ) {
-    if (!hotspotEnabled) {
-        GlowButton(stringResource(R.string.home_turn_on_hotspot), { AppSettings.openHotspotSettings(context) })
-    } else {
-        GlowButton(stringResource(R.string.home_turn_off_hotspot), { AppSettings.openHotspotSettings(context) })
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ConnectivityTile(
+            label = if (hotspotEnabled) stringResource(R.string.home_turn_off_hotspot) else stringResource(R.string.home_turn_on_hotspot),
+            iconRes = R.drawable.ic_hotspot,
+            on = hotspotEnabled,
+            onClick = { AppSettings.openHotspotSettings(context) },
+            modifier = Modifier.weight(1f),
+        )
+        ConnectivityTile(
+            label = if (bluetoothEnabled) stringResource(R.string.home_turn_off_bluetooth) else stringResource(R.string.home_turn_on_bluetooth),
+            iconRes = R.drawable.ic_bluetooth,
+            on = bluetoothEnabled,
+            onClick = { AppSettings.openBluetoothSettings(context) },
+            modifier = Modifier.weight(1f),
+        )
+        ConnectivityTile(
+            label = if (wifiEnabled) stringResource(R.string.home_turn_off_wifi) else stringResource(R.string.home_turn_on_wifi),
+            iconRes = R.drawable.ic_wifi,
+            on = wifiEnabled,
+            onClick = { AppSettings.openWifiSettings(context) },
+            modifier = Modifier.weight(1f),
+        )
     }
-    Spacer(Modifier.height(4.dp))
-    if (!bluetoothEnabled) {
-        GlowButton(stringResource(R.string.home_turn_on_bluetooth), { AppSettings.openBluetoothSettings(context) })
-    } else {
-        GlowButton(stringResource(R.string.home_turn_off_bluetooth), { AppSettings.openBluetoothSettings(context) })
-    }
-    Spacer(Modifier.height(4.dp))
-    if (!wifiEnabled) {
-        GlowButton(stringResource(R.string.home_turn_on_wifi), { AppSettings.openWifiSettings(context) })
-    } else {
-        GlowButton(stringResource(R.string.home_turn_off_wifi), { AppSettings.openWifiSettings(context) })
+}
+
+@Composable
+private fun ConnectivityTile(
+    label: String,
+    iconRes: Int,
+    on: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val color = if (on) Dash.Teal else Dash.Muted
+    Box(
+        modifier
+            .height(64.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Dash.Tile)
+            .border(1.dp, color.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(painterResource(iconRes), contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.height(4.dp))
+            Text(label, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
+        }
     }
 }
 
