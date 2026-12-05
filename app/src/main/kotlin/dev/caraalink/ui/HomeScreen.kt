@@ -353,28 +353,39 @@ private fun ConnectivityToggles(
     wifiEnabled: Boolean,
     context: Context,
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ConnectivityTile(
-            label = if (hotspotEnabled) stringResource(R.string.home_turn_off_hotspot) else stringResource(R.string.home_turn_on_hotspot),
-            iconRes = R.drawable.ic_hotspot,
-            on = hotspotEnabled,
-            onClick = { AppSettings.openHotspotSettings(context) },
-            modifier = Modifier.weight(1f),
-        )
-        ConnectivityTile(
-            label = if (bluetoothEnabled) stringResource(R.string.home_turn_off_bluetooth) else stringResource(R.string.home_turn_on_bluetooth),
-            iconRes = R.drawable.ic_bluetooth,
-            on = bluetoothEnabled,
-            onClick = { AppSettings.openBluetoothSettings(context) },
-            modifier = Modifier.weight(1f),
-        )
-        ConnectivityTile(
-            label = if (wifiEnabled) stringResource(R.string.home_turn_off_wifi) else stringResource(R.string.home_turn_on_wifi),
-            iconRes = R.drawable.ic_wifi,
-            on = wifiEnabled,
-            onClick = { AppSettings.openWifiSettings(context) },
-            modifier = Modifier.weight(1f),
-        )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ConnectivityTile(
+                label = if (hotspotEnabled) stringResource(R.string.home_turn_off_hotspot) else stringResource(R.string.home_turn_on_hotspot),
+                iconRes = R.drawable.ic_hotspot,
+                on = hotspotEnabled,
+                onClick = { AppSettings.openHotspotSettings(context) },
+                modifier = Modifier.weight(1f),
+            )
+            ConnectivityTile(
+                label = if (bluetoothEnabled) stringResource(R.string.home_turn_off_bluetooth) else stringResource(R.string.home_turn_on_bluetooth),
+                iconRes = R.drawable.ic_bluetooth,
+                on = bluetoothEnabled,
+                onClick = { AppSettings.openBluetoothSettings(context) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ConnectivityTile(
+                label = if (wifiEnabled) stringResource(R.string.home_turn_off_wifi) else stringResource(R.string.home_turn_on_wifi),
+                iconRes = R.drawable.ic_wifi,
+                on = wifiEnabled,
+                onClick = { AppSettings.openWifiSettings(context) },
+                modifier = Modifier.weight(1f),
+            )
+            ConnectivityTile(
+                label = stringResource(R.string.home_aa_server),
+                iconRes = R.drawable.ic_car,
+                on = AndroidAutoServer.isRunning(),
+                onClick = { AndroidAutoServer.openSettings(context) },
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 
