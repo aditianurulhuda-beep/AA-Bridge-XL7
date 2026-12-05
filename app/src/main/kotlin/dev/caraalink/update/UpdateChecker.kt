@@ -90,6 +90,7 @@ object UpdateChecker {
             connectTimeout = 5000
             readTimeout = 5000
             setRequestProperty("Accept", "application/vnd.github+json")
+            setRequestProperty("User-Agent", "AA-Bridge")
         }
         return try {
             when (conn.responseCode) {
