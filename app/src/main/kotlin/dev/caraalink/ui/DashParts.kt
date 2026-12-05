@@ -23,16 +23,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -59,7 +65,7 @@ fun Modifier.dashGlow(glow: Color): Modifier = background(Dash.Background).drawB
 
 /** The status ring: spins while searching, fills and breathes when connected, turns amber when it needs the driver. */
 @Composable
-fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier = Modifier) {
+fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val motion = rememberInfiniteTransition(label = "ring")
     val angle by motion.animateFloat(0f, 360f, infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "spin")
     val breath by motion.animateFloat(0.55f, 1f, infiniteRepeatable(tween(1800), RepeatMode.Reverse), label = "breath")
@@ -69,7 +75,7 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
         RingMode.ALERT -> Dash.Amber
         else -> Dash.Teal
     }
-    Box(modifier.size(176.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.size(176.dp).clip(CircleShape).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val width = 11.dp.toPx()
             val inset = 14.dp.toPx()
@@ -88,9 +94,9 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(icon, contentDescription = null, tint = if (mode == RingMode.IDLE) Dash.Muted else Dash.Text, modifier = Modifier.size(46.dp))
+            Icon(icon, contentDescription = label, tint = if (mode == RingMode.IDLE) Dash.Muted else Dash.Text, modifier = Modifier.size(46.dp))
             Spacer(Modifier.height(6.dp))
-            Text(label.uppercase(), color = labelColor, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
+            Text(label.uppercase(), color = labelColor, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
         }
     }
 }
@@ -105,6 +111,10 @@ fun Telltale(icon: Painter, label: String, lamp: Lamp) {
         Lamp.ALERT -> Dash.Amber
         Lamp.OFF -> Color(0xFF34444A)
     }
+    val pulse = if (lamp == Lamp.ON) {
+        val t = rememberInfiniteTransition(label = "telltale")
+        t.animateFloat(1f, 1.12f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pulse").value
+    } else 1f
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier.size(48.dp).drawBehind {
@@ -112,7 +122,7 @@ fun Telltale(icon: Painter, label: String, lamp: Lamp) {
             },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
+            Icon(icon, contentDescription = label, tint = color, modifier = Modifier.size(24.dp).scale(pulse))
         }
         Text(label.uppercase(), color = if (lamp == Lamp.OFF) Color(0xFF56656B) else Dash.Muted, fontSize = 10.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Bold)
     }

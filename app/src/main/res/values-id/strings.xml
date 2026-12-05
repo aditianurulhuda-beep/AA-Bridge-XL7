@@ -17,7 +17,7 @@
     <string name="notif_not_responding_text">Ketuk, lalu ⋮ → Hentikan server head unit, lalu Mulai server head unit.</string>
     <string name="notif_open_aa">Buka Android Auto</string>
     <string name="home_ready_title">Siap berkendara</string>
-    <string name="home_ready_body">Colokkan ke mobil, atau gunakan nirkabel.</string>
+    <string name="home_ready_body">Ketuk ring untuk hubungkan nirkabel.</string>
     <string name="home_connect_wireless">Hubungkan tanpa kabel</string>
     <string name="home_connect_lan">Hubungkan lewat jaringan Wi-Fi yang sama</string>
     <string name="home_turn_on_hotspot">Nyalakan hotspot ponsel</string>
@@ -73,7 +73,7 @@
     <string name="home_turn_on_bluetooth">Nyalakan Bluetooth</string>
     <string name="home_turn_off_bluetooth">Matikan Bluetooth</string>
     <string name="home_turn_on_wifi">Nyalakan Wi-Fi</string>
-    <string name="home_turn_off_wifi">Matikan Wi-Fi</string>
+    <string name="home_turn_off_wifi">Matikan Wi-Fi</string>\n    <string name="home_aa_server">Server AA</string>\n    <string name="tile_hotspot">Hotspot</string>\n    <string name="tile_bluetooth">Bluetooth</string>\n    <string name="tile_wifi">Wi-Fi</string>
     <string name="changelog_title">Changelog</string>
     <string name="changelog_empty">Tidak ada entri changelog.</string>
     <string name="changelog_whats_new_title">Apa yang baru</string>
@@ -115,12 +115,12 @@
     <string name="fgs_connected_wireless">Terhubung nirkabel ke %1$s</string>
     <string name="fgs_reconnecting_wireless">Menghubungkan ulang ke %1$s…</string>
     <string name="wireless_open_to_reconnect">Buka AA-Bridge XL7 untuk menghubungkan ulang ke %1$s</string>
-    <string name="ring_ready">Siap</string>
+    <string name="ring_ready">Hubungkan</string>
     <string name="ring_searching">Mencari</string>
     <string name="ring_connecting">Menghubungkan</string>
     <string name="ring_connected">Terhubung</string>
     <string name="ring_needs_tap">Butuh ketukan</string>
-    <string name="ring_not_found">Tidak ditemukan</string>
+    <string name="ring_not_found">Coba lagi</string>
     <string name="ring_wifi_off">Wi-Fi mati</string>
     <string name="tile_server">Server</string>
     <string name="tile_car">Mobil</string>
@@ -141,4 +141,5 @@
     <string name="support_in_egypt" translatable="false">في مصر؟</string>
     <string name="car_support_line" translatable="false">ادعمه بتمن فنجان قهوة، مثلاً 50 أو 100 جنيه</string>
     <string name="car_support_open_aa" translatable="false">افتح Android Auto</string>
+    <string name="home_turn_off_hotspot">Matikan hotspot HP</string>
 </resources>

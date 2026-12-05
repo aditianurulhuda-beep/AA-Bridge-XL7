@@ -7,7 +7,9 @@ import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,13 +21,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -172,15 +179,9 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
     val carName = connection.carName ?: searchName ?: stringResource(R.string.state_connected)
     val alert = displayState == HomeState.NEEDS_TAP || displayState == HomeState.NOT_FOUND || displayState == HomeState.WIFI_OFF
 
-    // Dialog state: hotspot/Wi-Fi required before starting LAN, and reconnect after a drop.
-    var showHotspotRequired by remember { mutableStateOf(false) }
-    var showReconnect by remember { mutableStateOf(false) }
+    // Inline hint state: shown when user taps connect but LAN is not ready.
+    var hotspotHint by remember { mutableStateOf(false) }
 
-    // Show reconnect dialog only when the hotspot/Wi-Fi is actually up; otherwise
-    // the "turn on hotspot" action stays reachable instead of being covered.
-    if (displayState == HomeState.NOT_FOUND && connection.wireless == WirelessPhase.FAILED && hotspotEnabled) {
-        showReconnect = true
-    }
     // State machine: if a reconnect attempt fails while hotspot is still on,
     // the head unit likely still holds the old session -> ask the user to
     // restart (toggle) the hotspot before trying again.
@@ -200,11 +201,9 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
         }
         prevHotspot = hotspotEnabled
     }
-    // Auto-dismiss dialogs once the link is (re)connected.
-    if (displayState == HomeState.CONNECTED) {
-        showReconnect = false
-        showHotspotRequired = false
-        needsHotspotRestart = false
+    // Auto-dismiss inline hint once the link is (re)connected or hotspot turns on.
+    if (displayState == HomeState.CONNECTED || hotspotEnabled) {
+        hotspotHint = false
     }
 
     Column(
@@ -226,16 +225,22 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(20.dp))
-            val car = painterResource(R.drawable.ic_car)
+            val car = painterResource(R.drawable.ic_start_stop)
             val warning = rememberVectorPainter(Icons.Rounded.Warning)
-            when (displayState) {
-                HomeState.READY -> StatusRing(RingMode.IDLE, car, stringResource(R.string.ring_ready))
-                HomeState.SEARCHING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_searching))
-                HomeState.CONNECTING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_connecting))
-                HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected))
-                HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, painterResource(R.drawable.ic_touch_app), stringResource(R.string.ring_needs_tap))
-                HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_not_found))
-                HomeState.WIFI_OFF -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_wifi_off))
+            AnimatedContent(targetState = displayState, label = "ring") { state ->
+                when (state) {
+                    HomeState.READY -> StatusRing(RingMode.IDLE, car, stringResource(R.string.ring_ready), onClick = {
+                        if (AppSettings.isLanReady(context)) startLan(context) else hotspotHint = true
+                    })
+                    HomeState.SEARCHING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_searching), onClick = { stopLink(context) })
+                    HomeState.CONNECTING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_connecting), onClick = { stopLink(context) })
+                    HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected))
+                    HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, painterResource(R.drawable.ic_touch_app), stringResource(R.string.ring_needs_tap), onClick = { AndroidAutoServer.openSettings(context) })
+                    HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_not_found), onClick = {
+                        if (AppSettings.isLanReady(context)) retryLan(context) else hotspotHint = true
+                    })
+                    HomeState.WIFI_OFF -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_wifi_off))
+                }
             }
             Spacer(Modifier.height(22.dp))
             val title = when (displayState) {
@@ -262,6 +267,10 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             Text(title, style = MaterialTheme.typography.headlineMedium, color = Dash.Text, textAlign = TextAlign.Center)
             Spacer(Modifier.height(6.dp))
             Text(stringResource(body), style = MaterialTheme.typography.bodyLarge, color = Dash.Muted, textAlign = TextAlign.Center)
+            if (hotspotHint && !AppSettings.isLanReady(context)) {
+                Spacer(Modifier.height(12.dp))
+                Text(stringResource(R.string.home_hotspot_required_body), style = MaterialTheme.typography.bodyMedium, color = Dash.Amber, textAlign = TextAlign.Center)
+            }
             if (displayState == HomeState.NEEDS_TAP) {
                 Spacer(Modifier.height(20.dp))
                 MenuHint(stringResource(R.string.menu_start_server))
@@ -270,6 +279,8 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             Spacer(Modifier.height(24.dp))
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, context)
+            Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(36.dp, Alignment.CenterHorizontally)) {
                 Telltale(painterResource(R.drawable.ic_server), stringResource(R.string.tile_server), if (serverRunning) Lamp.ON else Lamp.ALERT)
                 val cable = carConnected && connection.link == CarLink.CABLE
@@ -293,8 +304,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             Spacer(Modifier.height(16.dp))
             HomeActions(
                 displayState, connection, hotspotEnabled, bluetoothEnabled, wifiEnabled, needsHotspotRestart,
-                showHotspotRequired, { showHotspotRequired = it },
-                showReconnect, { showReconnect = it },
+                { hotspotHint = true },
             )
             // Debug builds keep the log export on the home screen for testers.
             // Release builds tuck it away in Settings → About instead.
@@ -314,77 +324,21 @@ private fun HomeActions(
     bluetoothEnabled: Boolean,
     wifiEnabled: Boolean,
     needsHotspotRestart: Boolean,
-    showHotspotRequired: Boolean,
-    onShowHotspotRequired: (Boolean) -> Unit,
-    showReconnect: Boolean,
-    onShowReconnect: (Boolean) -> Unit,
+    onHotspotHint: () -> Unit,
 ) {
     val context = LocalContext.current
     when (state) {
         HomeState.READY -> {
-            // "Connect without a cable" opens the LAN/hotspot link — the only
-            // wireless mode this fork supports (XL7 head units have no Wi-Fi Direct).
-            // Require that Wi-Fi or the phone hotspot is on before starting LAN.
-            GlowButton(stringResource(R.string.home_connect_wireless), {
-                if (AppSettings.isLanReady(context)) {
-                    startLan(context)
-                } else {
-                    onShowHotspotRequired(true)
-                }
-            })
-            if (!hotspotEnabled) {
-                Spacer(Modifier.height(4.dp))
-                GlowButton(stringResource(R.string.home_turn_on_hotspot), {
-                    AppSettings.openHotspotSettings(context)
-                })
-            } else {
-                Spacer(Modifier.height(4.dp))
-                GlowButton(stringResource(R.string.home_turn_off_hotspot), {
-                    AppSettings.openHotspotSettings(context)
-                })
-            }
-            Spacer(Modifier.height(4.dp))
-            if (!bluetoothEnabled) {
-                GlowButton(stringResource(R.string.home_turn_on_bluetooth), {
-                    AppSettings.openBluetoothSettings(context)
-                })
-            } else {
-                GlowButton(stringResource(R.string.home_turn_off_bluetooth), {
-                    AppSettings.openBluetoothSettings(context)
-                })
-            }
-            Spacer(Modifier.height(4.dp))
-            if (!wifiEnabled) {
-                GlowButton(stringResource(R.string.home_turn_on_wifi), {
-                    AppSettings.openWifiSettings(context)
-                })
-            } else {
-                GlowButton(stringResource(R.string.home_turn_off_wifi), {
-                    AppSettings.openWifiSettings(context)
-                })
-            }
+            // (toggles moved to always-visible ConnectivityToggles above)
         }
         HomeState.SEARCHING, HomeState.CONNECTING -> {}
-        HomeState.CONNECTED -> if (connection.link == CarLink.WIRELESS) DashLink(stringResource(R.string.home_disconnect), { stopLink(context) })
-        HomeState.NEEDS_TAP -> AmberButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
+        HomeState.CONNECTED -> if (connection.link == CarLink.WIRELESS) {
+            GlowButton(stringResource(R.string.home_disconnect), { stopLink(context) })
+        }
+        HomeState.NEEDS_TAP -> {}
         HomeState.NOT_FOUND -> {
-            if (needsHotspotRestart) {
-                GlowButton(stringResource(R.string.home_turn_on_hotspot), {
-                    AppSettings.openHotspotSettings(context)
-                })
-                Spacer(Modifier.height(4.dp))
-                DashLink(stringResource(R.string.home_headunit_wifi_restarted)) { retryLan(context) }
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.home_still_failing_hint), style = MaterialTheme.typography.bodySmall, color = Dash.Muted, textAlign = TextAlign.Center)
-            } else {
-                GlowButton(stringResource(R.string.home_try_again), {
-                    if (AppSettings.isLanReady(context)) {
-                        retryLan(context)
-                    } else {
-                        onShowHotspotRequired(true)
-                    }
-                })
-            }
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.home_still_failing_hint), style = MaterialTheme.typography.bodySmall, color = Dash.Muted, textAlign = TextAlign.Center)
         }
         HomeState.WIFI_OFF -> {
             AmberButton(stringResource(R.string.home_wifi_settings), { context.startActivity(Intent(Settings.Panel.ACTION_WIFI)) })
@@ -393,49 +347,86 @@ private fun HomeActions(
         }
     }
 
-    // Dialogs overlay on the home screen.
-    if (showHotspotRequired) {
-        AlertDialog(
-            onDismissRequest = { onShowHotspotRequired(false) },
-            title = { Text(stringResource(R.string.home_hotspot_required_title)) },
-            text = { Text(stringResource(R.string.home_hotspot_required_body)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onShowHotspotRequired(false)
-                        AppSettings.openHotspotSettings(context)
-                    }
-                ) {
-                    Text(stringResource(R.string.home_open_hotspot))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { onShowHotspotRequired(false) }) {
-                    Text(stringResource(R.string.home_try_again))
-                }
-            }
-        )
-    }
-    if (showReconnect) {
-        AlertDialog(
-            onDismissRequest = { onShowReconnect(false) },
-            title = { Text(stringResource(R.string.home_reconnect_title)) },
-            text = { Text(stringResource(R.string.home_reconnect_body)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onShowReconnect(false)
-                        if (AppSettings.isLanReady(context)) {
-                            retryLan(context)
-                        } else {
-                            onShowHotspotRequired(true)
-                        }
-                    }
-                ) {
-                    Text(stringResource(R.string.home_reconnect))
-                }
-            },
+}
 
+/** Always-visible connectivity toggles (hotspot / Bluetooth / Wi-Fi) as a compact 3-column row. */
+@Composable
+private fun ConnectivityToggles(
+    hotspotEnabled: Boolean,
+    bluetoothEnabled: Boolean,
+    wifiEnabled: Boolean,
+    context: Context,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ConnectivityTile(
+                label = stringResource(R.string.tile_hotspot),
+                iconRes = R.drawable.ic_hotspot,
+                on = hotspotEnabled,
+                onClick = { AppSettings.openHotspotSettings(context) },
+                modifier = Modifier.weight(1f),
+            )
+            ConnectivityTile(
+                label = stringResource(R.string.tile_bluetooth),
+                iconRes = R.drawable.ic_bluetooth,
+                on = bluetoothEnabled,
+                onClick = { AppSettings.openBluetoothSettings(context) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ConnectivityTile(
+                label = stringResource(R.string.tile_wifi),
+                iconRes = R.drawable.ic_wifi,
+                on = wifiEnabled,
+                onClick = { AppSettings.openWifiSettings(context) },
+                modifier = Modifier.weight(1f),
+            )
+            ConnectivityTile(
+                label = stringResource(R.string.home_aa_server),
+                iconRes = R.drawable.ic_aa_server,
+                on = AndroidAutoServer.isRunning(),
+                onClick = { AndroidAutoServer.openSettings(context) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ConnectivityTile(
+    label: String,
+    iconRes: Int,
+    on: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val onColor = Dash.Teal
+    val offColor = Color(0xFF9A9388)
+    val color = if (on) onColor else offColor
+    val bg = if (on) Dash.Teal.copy(alpha = 0.12f) else Dash.Tile
+    Box(
+        modifier
+            .height(64.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(bg)
+            .border(1.5.dp, color.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(painterResource(iconRes), contentDescription = label, tint = color, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.height(4.dp))
+            Text(label, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
+        }
+        // Status dot
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .padding(6.dp)
+                .size(8.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(if (on) Color(0xFF22C55E) else Color(0xFF9A9388)),
         )
     }
 }
