@@ -330,23 +330,25 @@ private fun HomeActions(
         }
         HomeState.NEEDS_TAP -> AmberButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
         HomeState.NOT_FOUND -> {
-            if (needsHotspotRestart) {
-                GlowButton(stringResource(R.string.home_turn_on_hotspot), {
-                    AppSettings.openHotspotSettings(context)
-                })
-                Spacer(Modifier.height(4.dp))
-                DashLink(stringResource(R.string.home_headunit_wifi_restarted)) { retryLan(context) }
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.home_still_failing_hint), style = MaterialTheme.typography.bodySmall, color = Dash.Muted, textAlign = TextAlign.Center)
-            } else {
-                GlowButton(stringResource(R.string.home_try_again), {
-                    if (AppSettings.isLanReady(context)) {
-                        retryLan(context)
-                    } else {
-                        onHotspotHint()
-                    }
-                })
-            }
+            // Inline recovery (no popup): restart hotspot on phone, then tell the
+            // head unit to reconnect its Wi-Fi, then retry.
+            GlowButton(stringResource(R.string.home_turn_on_hotspot), {
+                AppSettings.openHotspotSettings(context)
+            })
+            Spacer(Modifier.height(4.dp))
+            GlowButton(stringResource(R.string.home_headunit_wifi_restarted), {
+                retryLan(context)
+            })
+            Spacer(Modifier.height(4.dp))
+            GlowButton(stringResource(R.string.home_try_again), {
+                if (AppSettings.isLanReady(context)) {
+                    retryLan(context)
+                } else {
+                    onHotspotHint()
+                }
+            })
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.home_still_failing_hint), style = MaterialTheme.typography.bodySmall, color = Dash.Muted, textAlign = TextAlign.Center)
         }
         HomeState.WIFI_OFF -> {
             AmberButton(stringResource(R.string.home_wifi_settings), { context.startActivity(Intent(Settings.Panel.ACTION_WIFI)) })
