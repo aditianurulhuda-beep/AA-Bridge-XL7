@@ -115,7 +115,7 @@
     <string name="fgs_connected_wireless">Terhubung nirkabel ke %1$s</string>
     <string name="fgs_reconnecting_wireless">Menghubungkan ulang ke %1$s…</string>
     <string name="wireless_open_to_reconnect">Buka AA-Bridge XL7 untuk menghubungkan ulang ke %1$s</string>
-    <string name="ring_ready">Ketuk untuk hubungkan</string>
+    <string name="ring_ready">Hubungkan</string>
     <string name="ring_searching">Mencari</string>
     <string name="ring_connecting">Menghubungkan</string>
     <string name="ring_connected">Terhubung</string>
