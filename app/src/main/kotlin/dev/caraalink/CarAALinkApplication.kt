@@ -19,6 +19,10 @@ import java.io.InputStreamReader
  */
 class CarAALinkApplication : Application() {
 
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(dev.caraalink.settings.AppSettings.applyLocale(base))
+    }
+
     private val logger by lazy { DiagnosticLogger(this, "app") }
 
     override fun onCreate() {

@@ -274,6 +274,24 @@ object AppSettings {
     /** True when either Wi-Fi is on or the phone is acting as a hotspot. Either is enough for LAN mode. */
     fun isLanReady(context: Context): Boolean = isWifiEnabled(context) || isHotspotEnabled(context)
 
+    /** Persisted app language: "en", "id", or "" (follow system). */
+    fun appLanguage(context: Context): String =
+        prefs(context).getString("app_language", "") ?: ""
+
+    fun setAppLanguage(context: Context, lang: String) =
+        prefs(context).edit().putString("app_language", lang).apply()
+
+    /** Apply persisted language to a base context (for Application.attachBaseContext). */
+    fun applyLocale(context: Context): Context {
+        val lang = appLanguage(context)
+        if (lang.isBlank()) return context
+        val locale = java.util.Locale(lang)
+        java.util.Locale.setDefault(locale)
+        val config = android.content.res.Configuration(context.resources.configuration)
+        config.setLocale(locale)
+        return context.createConfigurationContext(config)
+    }
+
     /** Opens the system hotspot / tethering settings so the user can turn the phone hotspot on manually. */
     fun openHotspotSettings(context: Context) {
         // Settings.Panel has no dedicated hotspot action, so use the tethering

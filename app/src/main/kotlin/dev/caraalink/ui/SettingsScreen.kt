@@ -110,7 +110,9 @@ private fun LanguageRow() {
             trailingContent = {
                 Switch(checked = isEnglish, onCheckedChange = { checked ->
                     isEnglish = checked
-                    val locale = if (checked) java.util.Locale("en") else java.util.Locale("id")
+                    val lang = if (checked) "en" else "id"
+                    dev.caraalink.settings.AppSettings.setAppLanguage(context, lang)
+                    val locale = java.util.Locale(lang)
                     AppCompatDelegate.setApplicationLocales(LocaleListCompat.create(locale))
                     var a: android.app.Activity? = context as? android.app.Activity
                     var c: android.content.Context = context
