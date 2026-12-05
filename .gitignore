@@ -23,3 +23,6 @@ keystore.properties
 # User-submitted diagnostic logs (never commit)
 *.zip
 AABridge-logs-*.zip
+
+# Local head unit spec notes (not for commit)
+docs/headunit_xl7_spec.md
