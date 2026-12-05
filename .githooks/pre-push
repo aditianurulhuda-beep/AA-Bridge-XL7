@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+VERSION=$(grep -oE 'versionName = "[^"]+"' app/build.gradle.kts | head -1 | sed -E 's/.*"([^"]+)".*/\1/')
+if [ -z "$VERSION" ]; then
+  echo "Cannot detect versionName"; exit 1
+fi
+if ! grep -q "\"version\":\"$VERSION\"" app/src/main/assets/changelog.json; then
+  echo "changelog.json missing entry for version $VERSION. Add it before push."
+  exit 1
+fi
+echo "changelog OK for $VERSION"
