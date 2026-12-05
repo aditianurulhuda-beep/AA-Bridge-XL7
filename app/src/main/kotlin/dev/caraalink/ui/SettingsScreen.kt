@@ -110,16 +110,15 @@ private fun LanguageRow() {
             trailingContent = {
                 Switch(checked = isEnglish, onCheckedChange = { checked ->
                     isEnglish = checked
-                    AppCompatDelegate.setApplicationLocales(
-                        LocaleListCompat.forLanguageTags(if (checked) "en" else "id")
-                    )
+                    val locale = if (checked) java.util.Locale("en") else java.util.Locale("id")
+                    AppCompatDelegate.setApplicationLocales(LocaleListCompat.create(locale))
                     var a: android.app.Activity? = context as? android.app.Activity
                     var c: android.content.Context = context
                     while (a == null && c is android.content.ContextWrapper) {
                         c = c.baseContext
                         a = c as? android.app.Activity
                     }
-                    a?.recreate()
+                    a?.runOnUiThread { a.recreate() }
                 })
             },
         )
