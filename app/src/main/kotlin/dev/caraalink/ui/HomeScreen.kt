@@ -222,7 +222,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(20.dp))
-            val car = painterResource(R.drawable.ic_car)
+            val car = painterResource(R.drawable.ic_start_stop)
             val warning = rememberVectorPainter(Icons.Rounded.Warning)
             when (displayState) {
                 HomeState.READY -> StatusRing(RingMode.IDLE, car, stringResource(R.string.ring_ready), onClick = {
