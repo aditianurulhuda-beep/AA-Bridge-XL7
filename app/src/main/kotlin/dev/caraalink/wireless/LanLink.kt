@@ -65,7 +65,14 @@ class LanLink(
         val gw = gateway(local)
         logger.log("LAN: phone=$local, gateway=$gw${if (isHotspot()) " (phone is hotspot)" else ""}")
         startMdns(local)
-        scanThread = Thread({ probeSubnet(local, gw) }, "LanLink-probe").also { it.isDaemon = true; it.start() }
+        // Give mDNS a short head start so a candidate advertised over
+        // _EasyConn._tcp. wins before the (noisier) subnet probe floods the
+        // network. Probe still runs as a fallback for head units that don't
+        // advertise mDNS.
+        scanThread = Thread({
+            try { Thread.sleep(MDNS_HEAD_START_MS) } catch (_: InterruptedException) { return@Thread }
+            probeSubnet(local, gw)
+        }, "LanLink-probe").also { it.isDaemon = true; it.start() }
     }
 
     fun close() {
@@ -126,7 +133,7 @@ class LanLink(
      */
     private fun probeSubnet(local: Inet4Address, gateway: Inet4Address?) {
         val hosts = subnetHosts(local, gateway)
-        val pool = Executors.newFixedThreadPool(16)
+        val pool = Executors.newFixedThreadPool(8)
         val done = CountDownLatch(hosts.size)
         logger.log("LAN: probing ${hosts.size} addresses on port ${CarHello.PORT}")
         hosts.forEach { host ->
@@ -206,6 +213,8 @@ class LanLink(
     }
 
     companion object {
+        private const val MDNS_HEAD_START_MS = 1500L
+
         /** All /24 hosts except the phone itself and the gateway. */
         internal fun subnetHosts(local: Inet4Address, gateway: Inet4Address?): List<String> {
             val base = (gateway ?: local).address.copyOf()
