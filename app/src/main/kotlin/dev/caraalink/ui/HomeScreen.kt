@@ -297,6 +297,8 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                 Telltale(painterResource(R.drawable.ic_car), stringResource(R.string.tile_car), if (carConnected) Lamp.ON else Lamp.OFF)
             }
             Spacer(Modifier.height(16.dp))
+            ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, context)
+            Spacer(Modifier.height(8.dp))
             HomeActions(
                 displayState, connection, hotspotEnabled, bluetoothEnabled, wifiEnabled, needsHotspotRestart,
                 showHotspotRequired, { showHotspotRequired = it },
@@ -328,37 +330,7 @@ private fun HomeActions(
     val context = LocalContext.current
     when (state) {
         HomeState.READY -> {
-            if (!hotspotEnabled) {
-                Spacer(Modifier.height(4.dp))
-                GlowButton(stringResource(R.string.home_turn_on_hotspot), {
-                    AppSettings.openHotspotSettings(context)
-                })
-            } else {
-                Spacer(Modifier.height(4.dp))
-                GlowButton(stringResource(R.string.home_turn_off_hotspot), {
-                    AppSettings.openHotspotSettings(context)
-                })
-            }
-            Spacer(Modifier.height(4.dp))
-            if (!bluetoothEnabled) {
-                GlowButton(stringResource(R.string.home_turn_on_bluetooth), {
-                    AppSettings.openBluetoothSettings(context)
-                })
-            } else {
-                GlowButton(stringResource(R.string.home_turn_off_bluetooth), {
-                    AppSettings.openBluetoothSettings(context)
-                })
-            }
-            Spacer(Modifier.height(4.dp))
-            if (!wifiEnabled) {
-                GlowButton(stringResource(R.string.home_turn_on_wifi), {
-                    AppSettings.openWifiSettings(context)
-                })
-            } else {
-                GlowButton(stringResource(R.string.home_turn_off_wifi), {
-                    AppSettings.openWifiSettings(context)
-                })
-            }
+            // (toggles moved to always-visible ConnectivityToggles above)
         }
         HomeState.SEARCHING, HomeState.CONNECTING -> {}
         HomeState.CONNECTED -> if (connection.link == CarLink.WIRELESS) {
@@ -435,6 +407,33 @@ private fun HomeActions(
             },
 
         )
+    }
+}
+
+/** Always-visible connectivity toggles (hotspot / Bluetooth / Wi-Fi). */
+@Composable
+private fun ConnectivityToggles(
+    hotspotEnabled: Boolean,
+    bluetoothEnabled: Boolean,
+    wifiEnabled: Boolean,
+    context: Context,
+) {
+    if (!hotspotEnabled) {
+        GlowButton(stringResource(R.string.home_turn_on_hotspot), { AppSettings.openHotspotSettings(context) })
+    } else {
+        GlowButton(stringResource(R.string.home_turn_off_hotspot), { AppSettings.openHotspotSettings(context) })
+    }
+    Spacer(Modifier.height(4.dp))
+    if (!bluetoothEnabled) {
+        GlowButton(stringResource(R.string.home_turn_on_bluetooth), { AppSettings.openBluetoothSettings(context) })
+    } else {
+        GlowButton(stringResource(R.string.home_turn_off_bluetooth), { AppSettings.openBluetoothSettings(context) })
+    }
+    Spacer(Modifier.height(4.dp))
+    if (!wifiEnabled) {
+        GlowButton(stringResource(R.string.home_turn_on_wifi), { AppSettings.openWifiSettings(context) })
+    } else {
+        GlowButton(stringResource(R.string.home_turn_off_wifi), { AppSettings.openWifiSettings(context) })
     }
 }
 
