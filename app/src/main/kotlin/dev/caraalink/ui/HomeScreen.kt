@@ -330,16 +330,8 @@ private fun HomeActions(
         }
         HomeState.NEEDS_TAP -> AmberButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
         HomeState.NOT_FOUND -> {
-            // Inline recovery (no popup): restart hotspot on phone, then tell the
-            // head unit to reconnect its Wi-Fi, then retry.
-            GlowButton(stringResource(R.string.home_turn_on_hotspot), {
-                AppSettings.openHotspotSettings(context)
-            })
-            Spacer(Modifier.height(4.dp))
-            GlowButton(stringResource(R.string.home_headunit_wifi_restarted), {
-                retryLan(context)
-            })
-            Spacer(Modifier.height(4.dp))
+            // Inline recovery (no popup). Toggles above already let the user fix
+            // hotspot/Wi-Fi/Bluetooth, so here only a single retry action.
             GlowButton(stringResource(R.string.home_try_again), {
                 if (AppSettings.isLanReady(context)) {
                     retryLan(context)
