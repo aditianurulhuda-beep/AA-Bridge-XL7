@@ -93,7 +93,7 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(icon, contentDescription = null, tint = if (mode == RingMode.IDLE) Dash.Muted else Dash.Text, modifier = Modifier.size(46.dp))
+            Icon(icon, contentDescription = label, tint = if (mode == RingMode.IDLE) Dash.Muted else Dash.Text, modifier = Modifier.size(46.dp))
             Spacer(Modifier.height(6.dp))
             Text(label.uppercase(), color = labelColor, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
         }
@@ -121,7 +121,7 @@ fun Telltale(icon: Painter, label: String, lamp: Lamp) {
             },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp).scale(pulse))
+            Icon(icon, contentDescription = label, tint = color, modifier = Modifier.size(24.dp).scale(pulse))
         }
         Text(label.uppercase(), color = if (lamp == Lamp.OFF) Color(0xFF56656B) else Dash.Muted, fontSize = 10.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Bold)
     }

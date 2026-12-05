@@ -415,7 +415,7 @@ private fun ConnectivityTile(
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(painterResource(iconRes), contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
+            Icon(painterResource(iconRes), contentDescription = label, tint = color, modifier = Modifier.size(22.dp))
             Spacer(Modifier.height(4.dp))
             Text(label, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
         }
