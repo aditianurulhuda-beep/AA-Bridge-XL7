@@ -275,6 +275,8 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             Spacer(Modifier.height(24.dp))
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, context)
+            Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(36.dp, Alignment.CenterHorizontally)) {
                 Telltale(painterResource(R.drawable.ic_server), stringResource(R.string.tile_server), if (serverRunning) Lamp.ON else Lamp.ALERT)
                 val cable = carConnected && connection.link == CarLink.CABLE
@@ -296,8 +298,6 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                 Telltale(painterResource(R.drawable.ic_car), stringResource(R.string.tile_car), if (carConnected) Lamp.ON else Lamp.OFF)
             }
             Spacer(Modifier.height(16.dp))
-            ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, context)
-            Spacer(Modifier.height(8.dp))
             HomeActions(
                 displayState, connection, hotspotEnabled, bluetoothEnabled, wifiEnabled, needsHotspotRestart,
                 { hotspotHint = true },
