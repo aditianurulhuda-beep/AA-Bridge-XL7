@@ -98,6 +98,7 @@ fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit) 
 /** Toggle app language between Indonesian and English. */
 @Composable
 private fun LanguageRow() {
+    val context = LocalContext.current
     var isEnglish by remember {
         mutableStateOf(AppCompatDelegate.getApplicationLocales().toLanguageTags().contains("en"))
     }
@@ -112,6 +113,7 @@ private fun LanguageRow() {
                     AppCompatDelegate.setApplicationLocales(
                         LocaleListCompat.forLanguageTags(if (checked) "en" else "id")
                     )
+                    (context as? android.app.Activity)?.recreate()
                 })
             },
         )
