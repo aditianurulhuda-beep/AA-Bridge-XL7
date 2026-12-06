@@ -74,14 +74,21 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
     val motion = rememberInfiniteTransition(label = "ring")
     val angle by motion.animateFloat(0f, 360f, infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "spin")
     val breath by motion.animateFloat(0.55f, 1f, infiniteRepeatable(tween(1800), RepeatMode.Reverse), label = "breath")
-    val ringColor = when (mode) {
+    // Ring (arc) color: red for idle/alert, khaki for searching/connecting, green for connected.
+    val arcColor = when (mode) {
         RingMode.IDLE -> Color(0xFFEF4444)
         RingMode.ALERT -> Color(0xFFEF4444)
         RingMode.SPIN -> Color(0xFF8B7355)
         RingMode.FULL -> Color(0xFF22C55E)
     }
-    val colors = if (mode == RingMode.ALERT) listOf(Color(0xFFEF4444), Color(0xFFDC2626), Color(0xFFEF4444)) else listOf(ringColor, ringColor, ringColor)
-    val labelColor = ringColor
+    // Label & icon color: green for ready/connected, khaki for searching/connecting, red for alert.
+    val labelColor = when (mode) {
+        RingMode.IDLE -> Color(0xFF22C55E)
+        RingMode.ALERT -> Color(0xFFEF4444)
+        RingMode.SPIN -> Color(0xFF8B7355)
+        RingMode.FULL -> Color(0xFF22C55E)
+    }
+    val colors = if (mode == RingMode.ALERT) listOf(Color(0xFFEF4444), Color(0xFFDC2626), Color(0xFFEF4444)) else listOf(arcColor, arcColor, arcColor)
     Box(modifier.size(176.dp).clip(CircleShape).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val width = 11.dp.toPx()
@@ -101,7 +108,7 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(icon, contentDescription = label, tint = ringColor, modifier = Modifier.size(46.dp))
+            Icon(icon, contentDescription = label, tint = labelColor, modifier = Modifier.size(46.dp))
             Spacer(Modifier.height(6.dp))
             Text(label.uppercase(), color = labelColor, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
         }
