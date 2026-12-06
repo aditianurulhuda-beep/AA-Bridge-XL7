@@ -161,10 +161,20 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
     val connection = rememberConnection()
     val carConnected = connection.phase.isCarConnected()
     val state = homeState(serverRunning, carConnected, connection.wireless)
+    val mockMode = dev.caraalink.settings.AppSettings.mockMode(context)
+    var mockState by remember { mutableStateOf(HomeState.READY) }
+    LaunchedEffect(mockState, mockMode) {
+        if (!mockMode) return@LaunchedEffect
+        when (mockState) {
+            HomeState.SEARCHING -> { delay(2000); mockState = HomeState.CONNECTING }
+            HomeState.CONNECTING -> { delay(1000); mockState = HomeState.CONNECTED }
+            else -> {}
+        }
+    }
     // LAN mode works over a phone hotspot: the phone doesn't need to be
     // connected to any Wi-Fi network, it can be the access point itself.
     // Don't let WIFI_OFF hide the LAN button.
-    val displayState = if (state == HomeState.WIFI_OFF) HomeState.READY else state
+    val displayState = if (mockMode) mockState else (if (state == HomeState.WIFI_OFF) HomeState.READY else state)
     val searchName = stringResource(R.string.nearby_your_car)
     // Poll hotspot status so the "turn on hotspot" hint can appear/disappear.
     var hotspotEnabled by remember { mutableStateOf(AppSettings.isHotspotEnabled(context)) }
@@ -230,14 +240,14 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                     AnimatedContent(targetState = displayState, label = "ring") { state ->
                         when (state) {
                             HomeState.READY -> StatusRing(RingMode.IDLE, car, stringResource(R.string.ring_ready), onClick = {
-                                if (AppSettings.isLanReady(context)) startLan(context) else hotspotHint = true
+                                if (mockMode) mockState = HomeState.SEARCHING else if (AppSettings.isLanReady(context)) startLan(context) else hotspotHint = true
                             })
-                            HomeState.SEARCHING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_searching), onClick = { stopLink(context) })
-                            HomeState.CONNECTING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_connecting), onClick = { stopLink(context) })
-                            HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected), onClick = { stopLink(context) })
+                            HomeState.SEARCHING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_searching), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
+                            HomeState.CONNECTING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_connecting), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
+                            HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
                             HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, painterResource(R.drawable.ic_touch_app), stringResource(R.string.ring_needs_tap), onClick = { AndroidAutoServer.openSettings(context) })
                             HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_not_found), onClick = {
-                                if (AppSettings.isLanReady(context)) retryLan(context) else hotspotHint = true
+                                if (mockMode) mockState = HomeState.READY else if (AppSettings.isLanReady(context)) retryLan(context) else hotspotHint = true
                             })
                             HomeState.WIFI_OFF -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_wifi_off))
                         }
@@ -289,14 +299,14 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             AnimatedContent(targetState = displayState, label = "ring") { state ->
                 when (state) {
                     HomeState.READY -> StatusRing(RingMode.IDLE, car, stringResource(R.string.ring_ready), onClick = {
-                        if (AppSettings.isLanReady(context)) startLan(context) else hotspotHint = true
+                        if (mockMode) mockState = HomeState.SEARCHING else if (AppSettings.isLanReady(context)) startLan(context) else hotspotHint = true
                     })
-                    HomeState.SEARCHING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_searching), onClick = { stopLink(context) })
-                    HomeState.CONNECTING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_connecting), onClick = { stopLink(context) })
-                    HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected), onClick = { stopLink(context) })
+                    HomeState.SEARCHING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_searching), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
+                    HomeState.CONNECTING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_connecting), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
+                    HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
                     HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, painterResource(R.drawable.ic_touch_app), stringResource(R.string.ring_needs_tap), onClick = { AndroidAutoServer.openSettings(context) })
                     HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_not_found), onClick = {
-                        if (AppSettings.isLanReady(context)) retryLan(context) else hotspotHint = true
+                        if (mockMode) mockState = HomeState.READY else if (AppSettings.isLanReady(context)) retryLan(context) else hotspotHint = true
                     })
                     HomeState.WIFI_OFF -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_wifi_off))
                 }

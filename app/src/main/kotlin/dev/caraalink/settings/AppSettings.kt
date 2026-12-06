@@ -1,5 +1,6 @@
 package dev.caraalink.settings
 
+import dev.aditixl7.BuildConfig
 import dev.caraalink.wireless.RememberedCar
 import android.content.Context
 import android.content.Intent
@@ -273,6 +274,13 @@ object AppSettings {
 
     /** True when either Wi-Fi is on or the phone is acting as a hotspot. Either is enough for LAN mode. */
     fun isLanReady(context: Context): Boolean = isWifiEnabled(context) || isHotspotEnabled(context)
+
+    /** Debug-only mock mode: simulate connection without a head unit. */
+    fun mockMode(context: Context): Boolean =
+        BuildConfig.DEBUG && prefs(context).getBoolean("mock_mode", false)
+
+    fun setMockMode(context: Context, on: Boolean) =
+        prefs(context).edit().putBoolean("mock_mode", on).apply()
 
     /** True when Bluetooth is turned on. */
     fun isBluetoothEnabled(context: Context): Boolean {

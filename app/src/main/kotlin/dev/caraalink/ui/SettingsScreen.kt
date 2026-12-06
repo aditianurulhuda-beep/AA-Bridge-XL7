@@ -40,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import dev.aditixl7.BuildConfig
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.theme.Dash
 import androidx.compose.ui.graphics.Color
@@ -84,6 +85,7 @@ fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit) 
     SubScreen(stringResource(R.string.settings), onBack) {
         LanguageRow()
         WirelessCarRow()
+        if (BuildConfig.DEBUG) { MockModeRow() }
         DashGroup {
             SettingsRow(rememberVectorPainter(Icons.Rounded.Refresh), stringResource(R.string.settings_updates)) {
                 UpdateChecker.checkNow(context, manual = true)
@@ -143,6 +145,26 @@ private fun LanguageRow() {
                         }
                     }, colors = ButtonDefaults.outlinedButtonColors(containerColor = if (!isEnglish) Dash.Teal.copy(alpha = 0.15f) else Color.Transparent)) { Text("ID", fontWeight = if (!isEnglish) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) }
                 }
+            },
+        )
+    }
+}
+
+/** Debug-only mock mode toggle. */
+@Composable
+private fun MockModeRow() {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(AppSettings.mockMode(context)) }
+    DashGroup {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = { Text("Mock mode (debug)", style = MaterialTheme.typography.bodyLarge) },
+            supportingContent = { Text(if (on) "Simulating connection" else "Off") },
+            trailingContent = {
+                Switch(checked = on, onCheckedChange = { v ->
+                    on = v
+                    AppSettings.setMockMode(context, v)
+                })
             },
         )
     }
