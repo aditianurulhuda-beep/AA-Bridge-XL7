@@ -83,9 +83,15 @@ fun SubScreen(title: String, onBack: () -> Unit, content: @Composable ColumnScop
 fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit) {
     val context = LocalContext.current
     SubScreen(stringResource(R.string.settings), onBack) {
+        SectionHeader(stringResource(R.string.settings_section_language))
         LanguageRow()
+        SectionHeader(stringResource(R.string.settings_section_connection))
         WirelessCarRow()
-        if (BuildConfig.DEBUG) { MockModeRow() }
+        if (BuildConfig.DEBUG) {
+            SectionHeader(stringResource(R.string.settings_section_tools))
+            MockModeRow()
+        }
+        SectionHeader(stringResource(R.string.settings_section_about))
         DashGroup {
             SettingsRow(rememberVectorPainter(Icons.Rounded.Refresh), stringResource(R.string.settings_updates)) {
                 UpdateChecker.checkNow(context, manual = true)
@@ -190,6 +196,18 @@ private fun WirelessCarRow() {
             },
         )
     }
+}
+
+@Composable
+private fun SectionHeader(text: String) {
+    Text(
+        text.uppercase(),
+        color = Dash.Muted,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.ExtraBold,
+        letterSpacing = 1.5.sp,
+        modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 4.dp),
+    )
 }
 
 /** A dashboard tile holding a few rows. */
