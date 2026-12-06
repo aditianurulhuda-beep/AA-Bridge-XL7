@@ -30,7 +30,7 @@ import dev.caraalink.ui.theme.Dash
 
 /** 3-stage workflow: Server -> Link -> Android Auto. Progress bars between icons fill as stages complete. */
 @Composable
-fun WorkflowStepper(serverRunning: Boolean, connection: ConnectionSnapshot, displayState: HomeState) {
+fun WorkflowStepper(serverRunning: Boolean, connection: ConnectionSnapshot) {
     val s1 = serverRunning
     val s2 = connection.link != CarLink.NONE
     val s3 = connection.phase == ConnectionPhase.STREAMING
