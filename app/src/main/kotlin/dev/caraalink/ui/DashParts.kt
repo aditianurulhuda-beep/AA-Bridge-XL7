@@ -96,7 +96,10 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
             val arcSize = androidx.compose.ui.geometry.Size(size.width - inset * 2, size.height - inset * 2)
             val topLeft = Offset(inset, inset)
             drawArc(Dash.Track, 0f, 360f, false, topLeft, arcSize, style = Stroke(width))
-            if (mode == RingMode.IDLE) return@Canvas
+            if (mode == RingMode.IDLE) {
+                drawArc(Brush.sweepGradient(listOf(Color(0xFFEF4444), Color(0xFFEF4444))), 0f, 360f, false, topLeft, arcSize, style = Stroke(width, cap = StrokeCap.Round))
+                return@Canvas
+            }
             val brush = Brush.sweepGradient(colors)
             val sweep = if (mode == RingMode.SPIN) 95f else 360f
             val glowAlpha = if (mode == RingMode.SPIN) 0.35f else 0.3f * breath
