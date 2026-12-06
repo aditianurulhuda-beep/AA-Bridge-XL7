@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,12 +27,11 @@ import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.ui.theme.Dash
 
-/** 3-stage workflow: Server -> Link -> Android Auto. Progress bars between icons fill as stages complete. */
 @Composable
-fun WorkflowStepper(serverRunning: Boolean, connection: ConnectionSnapshot) {
-    val s1 = serverRunning
-    val s2 = connection.link != CarLink.NONE
-    val s3 = connection.phase == ConnectionPhase.STREAMING
+fun WorkflowStepper(serverRunning: Boolean, connection: ConnectionSnapshot, hotspotEnabled: Boolean, bluetoothEnabled: Boolean) {
+    val s1 = hotspotEnabled
+    val s2 = bluetoothEnabled
+    val s3 = connection.link != CarLink.NONE
     val active = when {
         !s1 -> 0
         !s2 -> 1
@@ -45,11 +43,11 @@ fun WorkflowStepper(serverRunning: Boolean, connection: ConnectionSnapshot) {
     val p2 by animateFloatAsState(if (s2) 1f else 0f, tween(600), label = "p2")
 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        StageIcon(R.drawable.ic_server, s1, active == 0)
+        StageIcon(R.drawable.ic_hotspot, s1, active == 0)
         ProgressBar(p1)
-        StageIcon(R.drawable.ic_wifi, s2, active == 1)
+        StageIcon(R.drawable.ic_bluetooth, s2, active == 1)
         ProgressBar(p2)
-        StageIcon(R.drawable.ic_car, s3, active == 2)
+        StageIcon(R.drawable.ic_wifi, s3, active == 2)
     }
 }
 
@@ -72,10 +70,15 @@ private fun ProgressBar(progress: Float) {
     }
 }
 
-fun workflowHint(state: HomeState): String = when (state) {
-    HomeState.SEARCHING, HomeState.CONNECTING -> "Mencari/menghubungkan ke head unit…"
-    HomeState.NEEDS_TAP -> "Buka notifikasi Android Auto, lalu ⋮ → Start head unit server"
-    HomeState.NOT_FOUND -> "Cek Wi-Fi/hotspot & pastikan car screen di halaman phone-link"
-    HomeState.WIFI_OFF -> "Nyalakan Wi-Fi atau hotspot"
-    else -> ""
+fun workflowHint(state: HomeState, hotspotEnabled: Boolean, bluetoothEnabled: Boolean, connection: ConnectionSnapshot): String = when {
+    !hotspotEnabled -> "Nyalakan hotspot di phone"
+    !bluetoothEnabled -> "Nyalakan Bluetooth di phone"
+    connection.link == CarLink.NONE -> "Di head unit, hubungkan Wi-Fi ke hotspot phone, lalu tap ring"
+    else -> when (state) {
+        HomeState.SEARCHING, HomeState.CONNECTING -> "Mencari/menghubungkan ke head unit…"
+        HomeState.NEEDS_TAP -> "Buka notifikasi Android Auto, lalu ⋮ → Start head unit server"
+        HomeState.NOT_FOUND -> "Cek Wi-Fi/hotspot & pastikan car screen di halaman phone-link"
+        HomeState.WIFI_OFF -> "Nyalakan Wi-Fi atau hotspot"
+        else -> ""
+    }
 }

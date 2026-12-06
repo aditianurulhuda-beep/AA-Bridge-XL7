@@ -269,9 +269,9 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly) {
                     ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, context)
                     Spacer(Modifier.height(8.dp))
-                    WorkflowStepper(serverRunning, connection)
+                    WorkflowStepper(serverRunning, connection, hotspotEnabled, bluetoothEnabled)
                     if (displayState != HomeState.READY && displayState != HomeState.CONNECTED) {
-                        Text(workflowHint(displayState), style = MaterialTheme.typography.bodySmall, color = Dash.Amber, textAlign = TextAlign.Center)
+                        Text(workflowHint(displayState, hotspotEnabled, bluetoothEnabled, connection), style = MaterialTheme.typography.bodySmall, color = Dash.Amber, textAlign = TextAlign.Center)
                     }
                     if (displayState == HomeState.CONNECTED && connection.link == CarLink.WIRELESS) {
                         GlowButton(stringResource(R.string.home_disconnect), { stopLink(context) })
@@ -342,11 +342,11 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, context)
             Spacer(Modifier.height(12.dp))
-            WorkflowStepper(serverRunning, connection)
+            WorkflowStepper(serverRunning, connection, hotspotEnabled, bluetoothEnabled)
             if (displayState != HomeState.READY && displayState != HomeState.CONNECTED) {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    workflowHint(displayState),
+                    workflowHint(displayState, hotspotEnabled, bluetoothEnabled, connection),
                     style = MaterialTheme.typography.bodySmall,
                     color = Dash.Amber,
                     textAlign = TextAlign.Center,
