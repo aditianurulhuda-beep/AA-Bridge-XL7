@@ -234,7 +234,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                             })
                             HomeState.SEARCHING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_searching), onClick = { stopLink(context) })
                             HomeState.CONNECTING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_connecting), onClick = { stopLink(context) })
-                            HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected))
+                            HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected), onClick = { stopLink(context) })
                             HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, painterResource(R.drawable.ic_touch_app), stringResource(R.string.ring_needs_tap), onClick = { AndroidAutoServer.openSettings(context) })
                             HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_not_found), onClick = {
                                 if (AppSettings.isLanReady(context)) retryLan(context) else hotspotHint = true
@@ -273,9 +273,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                     if (!(serverRunning && hotspotEnabled && bluetoothEnabled && connection.link != CarLink.NONE)) {
                         Text(stringResource(workflowHint(displayState, serverRunning, hotspotEnabled, bluetoothEnabled, connection)), style = MaterialTheme.typography.bodySmall, color = Dash.Amber, textAlign = TextAlign.Center)
                     }
-                    if (displayState == HomeState.CONNECTED && connection.link == CarLink.WIRELESS) {
-                        GlowButton(stringResource(R.string.home_disconnect), { stopLink(context) })
-                    }
+                    // Disconnect is handled by tapping the status ring (primary button).
                     if (BuildConfig.DEBUG) { SendLogsLink() }
                 }
             }
@@ -295,7 +293,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                     })
                     HomeState.SEARCHING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_searching), onClick = { stopLink(context) })
                     HomeState.CONNECTING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_connecting), onClick = { stopLink(context) })
-                    HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected))
+                    HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected), onClick = { stopLink(context) })
                     HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, painterResource(R.drawable.ic_touch_app), stringResource(R.string.ring_needs_tap), onClick = { AndroidAutoServer.openSettings(context) })
                     HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_not_found), onClick = {
                         if (AppSettings.isLanReady(context)) retryLan(context) else hotspotHint = true
@@ -376,9 +374,7 @@ private fun HomeActions(
             // (toggles moved to always-visible ConnectivityToggles above)
         }
         HomeState.SEARCHING, HomeState.CONNECTING -> {}
-        HomeState.CONNECTED -> if (connection.link == CarLink.WIRELESS) {
-            GlowButton(stringResource(R.string.home_disconnect), { stopLink(context) })
-        }
+        HomeState.CONNECTED -> {} // Disconnect handled by tapping the status ring.
         HomeState.NEEDS_TAP -> {}
         HomeState.NOT_FOUND -> {
             Spacer(Modifier.height(8.dp))
