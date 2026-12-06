@@ -32,6 +32,7 @@ class SettingsActivity : AppCompatActivity() {
         private val prefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key in videoSettingKeys) {
                 updateDpiSummary()
+            updateVideoSummary()
                 val reconnect = dev.caraalink.aa.AaReconnectBus.onVideoSettingsChanged
                 if (reconnect != null) {
                     Toast.makeText(requireContext(), "Reconnecting Android Auto with the new setting…", Toast.LENGTH_SHORT).show()
@@ -53,6 +54,7 @@ class SettingsActivity : AppCompatActivity() {
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             setPreferencesFromResource(dev.aditixl7.R.xml.root_preferences, rootKey)
             updateDpiSummary()
+            updateVideoSummary()
 
             findPreference<Preference>("developer_tools")?.setOnPreferenceClickListener {
                 startActivity(Intent(requireContext(), dev.caraalink.diagnostics.DeveloperToolsActivity::class.java))
@@ -128,6 +130,17 @@ class SettingsActivity : AppCompatActivity() {
          * yet, so this doesn't change the formula, just makes the current
          * number visible instead of hidden.
          */
+        private fun updateVideoSummary() {
+            val context = requireContext()
+            val prefs = preferenceManager.sharedPreferences
+            findPreference<androidx.preference.ListPreference>("video_resolution_mode")?.summary =
+                "Mode: ${prefs?.getString("video_resolution_mode", "auto") ?: "auto"}"
+            findPreference<androidx.preference.ListPreference>("video_frame_rate")?.summary =
+                "Target: ${prefs?.getString("video_frame_rate", "30") ?: "30"} fps"
+            findPreference<androidx.preference.ListPreference>("car_orientation")?.summary =
+                "Shape: ${prefs?.getString("car_orientation", "auto") ?: "auto"}"
+        }
+
         private fun updateDpiSummary() {
             val context = requireContext()
             val config = dev.caraalink.aa.AaServiceDiscovery.configFromSettings(context)
