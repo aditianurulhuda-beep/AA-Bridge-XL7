@@ -271,7 +271,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                     Spacer(Modifier.height(8.dp))
                     WorkflowStepper(serverRunning, connection, hotspotEnabled, bluetoothEnabled)
                     if (displayState != HomeState.READY && displayState != HomeState.CONNECTED) {
-                        Text(workflowHint(displayState, hotspotEnabled, bluetoothEnabled, connection), style = MaterialTheme.typography.bodySmall, color = Dash.Amber, textAlign = TextAlign.Center)
+                        Text(workflowHint(displayState, serverRunning, hotspotEnabled, bluetoothEnabled, connection), style = MaterialTheme.typography.bodySmall, color = Dash.Amber, textAlign = TextAlign.Center)
                     }
                     if (displayState == HomeState.CONNECTED && connection.link == CarLink.WIRELESS) {
                         GlowButton(stringResource(R.string.home_disconnect), { stopLink(context) })
@@ -346,7 +346,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             if (displayState != HomeState.READY && displayState != HomeState.CONNECTED) {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    workflowHint(displayState, hotspotEnabled, bluetoothEnabled, connection),
+                    workflowHint(displayState, serverRunning, hotspotEnabled, bluetoothEnabled, connection),
                     style = MaterialTheme.typography.bodySmall,
                     color = Dash.Amber,
                     textAlign = TextAlign.Center,

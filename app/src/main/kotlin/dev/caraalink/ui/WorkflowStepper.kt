@@ -29,25 +29,30 @@ import dev.caraalink.ui.theme.Dash
 
 @Composable
 fun WorkflowStepper(serverRunning: Boolean, connection: ConnectionSnapshot, hotspotEnabled: Boolean, bluetoothEnabled: Boolean) {
-    val s1 = hotspotEnabled
-    val s2 = bluetoothEnabled
-    val s3 = connection.link != CarLink.NONE
+    val s1 = serverRunning
+    val s2 = hotspotEnabled
+    val s3 = bluetoothEnabled
+    val s4 = connection.link != CarLink.NONE
     val active = when {
         !s1 -> 0
         !s2 -> 1
         !s3 -> 2
-        else -> 3
+        !s4 -> 3
+        else -> 4
     }
 
     val p1 by animateFloatAsState(if (s1) 1f else 0f, tween(600), label = "p1")
     val p2 by animateFloatAsState(if (s2) 1f else 0f, tween(600), label = "p2")
+    val p3 by animateFloatAsState(if (s3) 1f else 0f, tween(600), label = "p3")
 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        StageIcon(R.drawable.ic_hotspot, s1, active == 0)
+        StageIcon(R.drawable.ic_aa_server, s1, active == 0)
         ProgressBar(p1)
-        StageIcon(R.drawable.ic_bluetooth, s2, active == 1)
+        StageIcon(R.drawable.ic_hotspot, s2, active == 1)
         ProgressBar(p2)
-        StageIcon(R.drawable.ic_wifi, s3, active == 2)
+        StageIcon(R.drawable.ic_bluetooth, s3, active == 2)
+        ProgressBar(p3)
+        StageIcon(R.drawable.ic_wifi, s4, active == 3)
     }
 }
 
@@ -70,7 +75,8 @@ private fun ProgressBar(progress: Float) {
     }
 }
 
-fun workflowHint(state: HomeState, hotspotEnabled: Boolean, bluetoothEnabled: Boolean, connection: ConnectionSnapshot): String = when {
+fun workflowHint(state: HomeState, serverRunning: Boolean, hotspotEnabled: Boolean, bluetoothEnabled: Boolean, connection: ConnectionSnapshot): String = when {
+    !serverRunning -> "Nyalakan Android Auto server (Settings → ⋮ → Start head unit server)"
     !hotspotEnabled -> "Nyalakan hotspot di phone"
     !bluetoothEnabled -> "Nyalakan Bluetooth di phone"
     connection.link == CarLink.NONE -> "Di head unit, hubungkan Wi-Fi ke hotspot phone, lalu tap ring"
