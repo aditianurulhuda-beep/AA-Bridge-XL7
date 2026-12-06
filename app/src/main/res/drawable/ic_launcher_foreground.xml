@@ -7,15 +7,15 @@
         android:strokeColor="#FFFFFF"
         android:strokeWidth="8"
         android:strokeLineCap="round"
-        android:pathData="M24,40 L44,68 M24,68 L44,40" />
+        android:pathData="M20,40 L38,68 M20,68 L38,40" />
     <path
         android:strokeColor="#FFFFFF"
         android:strokeWidth="8"
         android:strokeLineCap="round"
-        android:pathData="M52,40 L52,68 L70,68" />
+        android:pathData="M46,40 L46,68 L62,68" />
     <path
         android:strokeColor="#FFFFFF"
         android:strokeWidth="8"
         android:strokeLineCap="round"
-        android:pathData="M76,40 L92,40 L82,68" />
+        android:pathData="M70,40 L84,40 L76,68" />
 </vector>
