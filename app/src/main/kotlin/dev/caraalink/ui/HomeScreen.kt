@@ -270,7 +270,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                     ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, context)
                     Spacer(Modifier.height(8.dp))
                     WorkflowStepper(serverRunning, connection, hotspotEnabled, bluetoothEnabled)
-                    if (displayState != HomeState.READY && displayState != HomeState.CONNECTED) {
+                    if (!(serverRunning && hotspotEnabled && bluetoothEnabled && connection.link != CarLink.NONE)) {
                         Text(workflowHint(displayState, serverRunning, hotspotEnabled, bluetoothEnabled, connection), style = MaterialTheme.typography.bodySmall, color = Dash.Amber, textAlign = TextAlign.Center)
                     }
                     if (displayState == HomeState.CONNECTED && connection.link == CarLink.WIRELESS) {
@@ -343,7 +343,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, context)
             Spacer(Modifier.height(12.dp))
             WorkflowStepper(serverRunning, connection, hotspotEnabled, bluetoothEnabled)
-            if (displayState != HomeState.READY && displayState != HomeState.CONNECTED) {
+            if (!(serverRunning && hotspotEnabled && bluetoothEnabled && connection.link != CarLink.NONE)) {
                 Spacer(Modifier.height(8.dp))
                 Text(
                     workflowHint(displayState, serverRunning, hotspotEnabled, bluetoothEnabled, connection),
