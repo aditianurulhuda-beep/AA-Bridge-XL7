@@ -404,26 +404,26 @@ private fun ConnectivityToggles(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ConnectivityTile(
+                label = stringResource(R.string.home_aa_server),
+                iconRes = R.drawable.ic_aa_server,
+                on = AndroidAutoServer.isRunning(),
+                onClick = { AndroidAutoServer.openSettings(context) },
+                modifier = Modifier.weight(1f),
+            )
+            ConnectivityTile(
                 label = stringResource(R.string.tile_hotspot),
                 iconRes = R.drawable.ic_hotspot,
                 on = hotspotEnabled,
                 onClick = { AppSettings.openHotspotSettings(context) },
                 modifier = Modifier.weight(1f),
             )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ConnectivityTile(
                 label = stringResource(R.string.tile_bluetooth),
                 iconRes = R.drawable.ic_bluetooth,
                 on = bluetoothEnabled,
                 onClick = { AppSettings.openBluetoothSettings(context) },
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ConnectivityTile(
-                label = stringResource(R.string.home_aa_server),
-                iconRes = R.drawable.ic_aa_server,
-                on = AndroidAutoServer.isRunning(),
-                onClick = { AndroidAutoServer.openSettings(context) },
                 modifier = Modifier.weight(1f),
             )
             ConnectivityTile(
