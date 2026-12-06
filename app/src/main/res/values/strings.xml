@@ -118,12 +118,12 @@
     <string name="fgs_reconnecting_wireless">Reconnecting to %1$s…</string>
     <string name="wireless_open_to_reconnect">Open AA-Bridge XL7 to reconnect to %1$s</string>
     <string name="ring_ready">Connect</string>
-    <string name="ring_searching">Searching</string>
-    <string name="ring_connecting">Connecting</string>
-    <string name="ring_connected">Connected</string>
-    <string name="ring_needs_tap">Needs a tap</string>
+    <string name="ring_searching">Stop</string>
+    <string name="ring_connecting">Stop</string>
+    <string name="ring_connected">Disconnect</string>
+    <string name="ring_needs_tap">Open AA</string>
     <string name="ring_not_found">Retry</string>
-    <string name="ring_wifi_off">Wi-Fi off</string>
+    <string name="ring_wifi_off">Wi-Fi settings</string>
     <string name="tile_server">Server</string>
     <string name="tile_car">Car</string>
     <string name="tile_link">Link</string>

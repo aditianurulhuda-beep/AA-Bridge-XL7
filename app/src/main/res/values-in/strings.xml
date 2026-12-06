@@ -116,12 +116,12 @@
     <string name="fgs_reconnecting_wireless">Menghubungkan ulang ke %1$s…</string>
     <string name="wireless_open_to_reconnect">Buka AA-Bridge XL7 untuk menghubungkan ulang ke %1$s</string>
     <string name="ring_ready">Hubungkan</string>
-    <string name="ring_searching">Mencari</string>
-    <string name="ring_connecting">Menghubungkan</string>
-    <string name="ring_connected">Terhubung</string>
-    <string name="ring_needs_tap">Butuh ketukan</string>
+    <string name="ring_searching">Stop</string>
+    <string name="ring_connecting">Stop</string>
+    <string name="ring_connected">Putuskan</string>
+    <string name="ring_needs_tap">Buka AA</string>
     <string name="ring_not_found">Coba lagi</string>
-    <string name="ring_wifi_off">Wi-Fi mati</string>
+    <string name="ring_wifi_off">Setelan Wi-Fi</string>
     <string name="tile_server">Server</string>
     <string name="tile_car">Mobil</string>
     <string name="tile_link">Tautan</string>
