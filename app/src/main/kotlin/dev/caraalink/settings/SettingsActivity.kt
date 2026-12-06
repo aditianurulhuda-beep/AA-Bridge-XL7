@@ -35,7 +35,7 @@ class SettingsActivity : AppCompatActivity() {
             updateVideoSummary()
                 val reconnect = dev.caraalink.aa.AaReconnectBus.onVideoSettingsChanged
                 if (reconnect != null) {
-                    Toast.makeText(requireContext(), "Reconnecting Android Auto with the new setting…", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), requireContext().getString(dev.aditixl7.R.string.reconnecting_aa), Toast.LENGTH_SHORT).show()
                     reconnect()
                 }
             }
@@ -75,7 +75,7 @@ class SettingsActivity : AppCompatActivity() {
             val profiles = CarProfiles.listProfiles(context)
             val items = (profiles + "+ Save current settings as...").toTypedArray()
             android.app.AlertDialog.Builder(context)
-                .setTitle("Car profiles")
+                .setTitle(dev.aditixl7.R.string.car_profiles_title)
                 .setItems(items) { _, index ->
                     if (index == profiles.size) {
                         promptSaveProfile()
@@ -89,15 +89,15 @@ class SettingsActivity : AppCompatActivity() {
 
         private fun promptSaveProfile() {
             val context = requireContext()
-            val input = android.widget.EditText(context).apply { hint = "e.g. My Car" }
+            val input = android.widget.EditText(context).apply { hint = context.getString(dev.aditixl7.R.string.profile_name_hint) }
             android.app.AlertDialog.Builder(context)
-                .setTitle("Save current settings as")
+                .setTitle(dev.aditixl7.R.string.save_profile_title)
                 .setView(input)
                 .setPositiveButton("Save") { _, _ ->
                     val name = input.text.toString().trim()
                     if (name.isNotEmpty()) {
                         CarProfiles.saveProfile(context, name)
-                        Toast.makeText(context, "Saved \"$name\"", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(dev.aditixl7.R.string.profile_saved, name), Toast.LENGTH_SHORT).show()
                     }
                 }
                 .setNegativeButton("Cancel", null)
@@ -108,13 +108,13 @@ class SettingsActivity : AppCompatActivity() {
             val context = requireContext()
             android.app.AlertDialog.Builder(context)
                 .setTitle(name)
-                .setItems(arrayOf("Load", "Delete")) { _, which ->
+                .setItems(arrayOf(context.getString(dev.aditixl7.R.string.profile_load), context.getString(dev.aditixl7.R.string.profile_delete))) { _, which ->
                     if (which == 0) {
                         CarProfiles.loadProfile(context, name)
-                        Toast.makeText(context, "Loaded \"$name\" -- reconnecting if AA is active", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(dev.aditixl7.R.string.profile_loaded, name), Toast.LENGTH_SHORT).show()
                     } else {
                         CarProfiles.deleteProfile(context, name)
-                        Toast.makeText(context, "Deleted \"$name\"", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(dev.aditixl7.R.string.profile_deleted, name), Toast.LENGTH_SHORT).show()
                     }
                 }
                 .setNegativeButton("Cancel", null)

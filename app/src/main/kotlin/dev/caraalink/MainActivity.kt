@@ -53,7 +53,7 @@ class MainActivity : AppCompatActivity() {
         }.onFailure { Log.w(TAG, "enableEdgeToEdge failed", it) }
         Log.i(TAG, "onCreate: launch intent action=${intent?.action} extras=${intent?.extras}")
         dev.caraalink.diagnostics.CrashMarker.consumeLastCrash(this)?.let { summary ->
-            Toast.makeText(this, "Restarted after a crash: $summary", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(dev.aditixl7.R.string.crash_restart, summary), Toast.LENGTH_LONG).show()
         }
         dev.caraalink.update.UpdateChecker.checkIfDue(this)
         maybeAutoStartOnAttach(intent, recreated = savedInstanceState != null)
@@ -167,13 +167,13 @@ class MainActivity : AppCompatActivity() {
         if (op == "stop") {
             Log.i(TAG, "aa_tls: stopping receiver")
             AaTlsReceiver.active?.stop()
-            Toast.makeText(this, "AA TLS receiver stopped", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(dev.aditixl7.R.string.aa_tls_stopped), Toast.LENGTH_SHORT).show()
             return
         }
 
         if (AaTlsReceiver.active != null) {
             Log.w(TAG, "aa_tls: receiver already running, ignoring '$op'")
-            Toast.makeText(this, "AA TLS receiver already running", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(dev.aditixl7.R.string.aa_tls_already_running), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -194,7 +194,7 @@ class MainActivity : AppCompatActivity() {
         )
         Log.i(TAG, "aa_tls: starting receiver $config")
         AaTlsReceiver(this, config).start()
-        Toast.makeText(this, "AA TLS receiver: ${mode.name}/${role.name}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(dev.aditixl7.R.string.aa_tls_started, mode.name, role.name), Toast.LENGTH_SHORT).show()
     }
 
     private fun maybeAutoStartOnAttach(intent: Intent?, recreated: Boolean = false) {

@@ -117,7 +117,7 @@ private fun LanguageRow() {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             headlineContent = { Text(stringResource(R.string.language_label), style = MaterialTheme.typography.bodyLarge) },
-            supportingContent = { Text(if (isEnglish) "English" else "Indonesia") },
+            supportingContent = { Text(if (isEnglish) stringResource(R.string.language_english) else stringResource(R.string.language_indonesian)) },
             trailingContent = {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     OutlinedButton(onClick = {

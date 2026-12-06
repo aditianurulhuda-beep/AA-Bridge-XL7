@@ -52,9 +52,9 @@ object UpdateChecker {
             logger(context).log("update check: ${result.exceptionOrNull() ?: outcome ?: "up to date"}")
             android.os.Handler(android.os.Looper.getMainLooper()).post {
                 when {
-                    result.isFailure -> if (manual) toast(context, "Update check failed: ${result.exceptionOrNull()?.message}")
+                    result.isFailure -> if (manual) toast(context, context.getString(dev.aditixl7.R.string.update_check_failed, result.exceptionOrNull()?.message ?: ""))
                     outcome != null -> promptUpdate(context, outcome)
-                    manual -> toast(context, "Already on the latest release")
+                    manual -> toast(context, context.getString(dev.aditixl7.R.string.update_latest))
                 }
             }
         }, "UpdateChecker").start()
@@ -185,7 +185,7 @@ object UpdateChecker {
                 if (intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1) != id) return
                 context.unregisterReceiver(this)
                 if (!dest.exists()) {
-                    toast(context, "Update download failed")
+                    toast(context, context.getString(dev.aditixl7.R.string.update_download_failed))
                     return
                 }
                 val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", dest)
