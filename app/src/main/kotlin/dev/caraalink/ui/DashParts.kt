@@ -75,11 +75,12 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
     val angle by motion.animateFloat(0f, 360f, infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "spin")
     val breath by motion.animateFloat(0.55f, 1f, infiniteRepeatable(tween(1800), RepeatMode.Reverse), label = "breath")
     val ringColor = when (mode) {
-        RingMode.IDLE -> Dash.Muted
-        RingMode.ALERT -> Dash.Amber
-        else -> Color(0xFF22C55E)
+        RingMode.IDLE -> Color(0xFFEF4444)
+        RingMode.ALERT -> Color(0xFFEF4444)
+        RingMode.SPIN -> Color(0xFF8B7355)
+        RingMode.FULL -> Color(0xFF22C55E)
     }
-    val colors = if (mode == RingMode.ALERT) listOf(Dash.Amber, Dash.Orange, Dash.Amber) else listOf(ringColor, ringColor, ringColor)
+    val colors = if (mode == RingMode.ALERT) listOf(Color(0xFFEF4444), Color(0xFFDC2626), Color(0xFFEF4444)) else listOf(ringColor, ringColor, ringColor)
     val labelColor = ringColor
     Box(modifier.size(176.dp).clip(CircleShape).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
@@ -100,7 +101,7 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(icon, contentDescription = label, tint = if (mode == RingMode.IDLE) Dash.Muted else if (mode == RingMode.ALERT) Dash.Amber else Color(0xFF22C55E), modifier = Modifier.size(46.dp))
+            Icon(icon, contentDescription = label, tint = ringColor, modifier = Modifier.size(46.dp))
             Spacer(Modifier.height(6.dp))
             Text(label.uppercase(), color = labelColor, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
         }
