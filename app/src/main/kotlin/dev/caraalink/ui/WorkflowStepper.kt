@@ -33,17 +33,20 @@ fun WorkflowStepper(serverRunning: Boolean, connection: ConnectionSnapshot, hots
     val s2 = hotspotEnabled
     val s3 = bluetoothEnabled
     val s4 = connection.link != CarLink.NONE
+    val s5 = connection.phase.isCarConnected()
     val active = when {
         !s1 -> 0
         !s2 -> 1
         !s3 -> 2
         !s4 -> 3
-        else -> 4
+        !s5 -> 4
+        else -> 5
     }
 
     val p1 by animateFloatAsState(if (s1) 1f else 0f, tween(600), label = "p1")
     val p2 by animateFloatAsState(if (s2) 1f else 0f, tween(600), label = "p2")
     val p3 by animateFloatAsState(if (s3) 1f else 0f, tween(600), label = "p3")
+    val p4 by animateFloatAsState(if (s4) 1f else 0f, tween(600), label = "p4")
 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         StageIcon(R.drawable.ic_aa_server, s1, active == 0)
@@ -53,6 +56,8 @@ fun WorkflowStepper(serverRunning: Boolean, connection: ConnectionSnapshot, hots
         StageIcon(R.drawable.ic_bluetooth, s3, active == 2)
         ProgressBar(p3)
         StageIcon(R.drawable.ic_wifi, s4, active == 3)
+        ProgressBar(p4)
+        StageIcon(R.drawable.ic_car, s5, active == 4)
     }
 }
 
