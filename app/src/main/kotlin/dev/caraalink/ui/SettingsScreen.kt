@@ -31,6 +31,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import androidx.compose.runtime.Composable
@@ -106,11 +108,11 @@ private fun LanguageRow() {
     DashGroup {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            headlineContent = { Text("Bahasa / Language", style = MaterialTheme.typography.bodyLarge) },
+            headlineContent = { Text(stringResource(R.string.language_label), style = MaterialTheme.typography.bodyLarge) },
             supportingContent = { Text(if (isEnglish) "English" else "Indonesia") },
             trailingContent = {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = {
+                    OutlinedButton(onClick = {
                         if (!isEnglish) {
                             isEnglish = true
                             dev.caraalink.settings.AppSettings.setAppLanguage(context, "en")
@@ -124,8 +126,8 @@ private fun LanguageRow() {
                             val act = a
                             act?.runOnUiThread { act.recreate() }
                         }
-                    }) { Text("EN", fontWeight = if (isEnglish) FontWeight.Bold else FontWeight.Normal) }
-                    TextButton(onClick = {
+                    }, colors = ButtonDefaults.outlinedButtonColors(containerColor = if (isEnglish) Dash.Teal.copy(alpha = 0.15f) else Color.Transparent)) { Text("EN", fontWeight = if (isEnglish) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) }
+                    OutlinedButton(onClick = {
                         if (isEnglish) {
                             isEnglish = false
                             dev.caraalink.settings.AppSettings.setAppLanguage(context, "in")
@@ -139,7 +141,7 @@ private fun LanguageRow() {
                             val act = a
                             act?.runOnUiThread { act.recreate() }
                         }
-                    }) { Text("ID", fontWeight = if (!isEnglish) FontWeight.Bold else FontWeight.Normal) }
+                    }, colors = ButtonDefaults.outlinedButtonColors(containerColor = if (!isEnglish) Dash.Teal.copy(alpha = 0.15f) else Color.Transparent)) { Text("ID", fontWeight = if (!isEnglish) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) }
                 }
             },
         )

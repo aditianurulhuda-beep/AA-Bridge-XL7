@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">AA-Bridge XL7</string>
+    <string name="app_name" translatable="false">AA XL7</string>
     <string name="car_waiting_title">Mulai Android Auto di ponsel Anda</string>
     <string name="car_waiting_body">Buka Android Auto, ketuk ⋮, lalu Mulai server head unit.</string>
     <string name="car_starting">Memulai Android Auto…</string>
@@ -142,4 +142,6 @@
     <string name="car_support_line" translatable="false">ادعمه بتمن فنجان قهوة، مثلاً 50 أو 100 جنيه</string>
     <string name="car_support_open_aa" translatable="false">افتح Android Auto</string>
     <string name="home_turn_off_hotspot">Matikan hotspot HP</string>
+    <string name="language_label">Bahasa / Language</string>
+    <string name="update_tap_to_install">Ketuk untuk unduh dan pasang</string>
 </resources>

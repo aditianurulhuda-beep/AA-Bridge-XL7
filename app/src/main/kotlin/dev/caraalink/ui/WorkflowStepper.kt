@@ -1,0 +1,81 @@
+package dev.caraalink.ui
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import dev.aditixl7.R
+import dev.caraalink.connection.CarLink
+import dev.caraalink.connection.ConnectionPhase
+import dev.caraalink.connection.ConnectionSnapshot
+import dev.caraalink.ui.theme.Dash
+
+/** 3-stage workflow: Server -> Link -> Android Auto. Progress bars between icons fill as stages complete. */
+@Composable
+fun WorkflowStepper(serverRunning: Boolean, connection: ConnectionSnapshot, displayState: HomeState) {
+    val s1 = serverRunning
+    val s2 = connection.link != CarLink.NONE
+    val s3 = connection.phase == ConnectionPhase.STREAMING
+    val active = when {
+        !s1 -> 0
+        !s2 -> 1
+        !s3 -> 2
+        else -> 3
+    }
+
+    val p1 by animateFloatAsState(if (s1) 1f else 0f, tween(600), label = "p1")
+    val p2 by animateFloatAsState(if (s2) 1f else 0f, tween(600), label = "p2")
+
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        StageIcon(R.drawable.ic_server, s1, active == 0)
+        ProgressBar(p1)
+        StageIcon(R.drawable.ic_wifi, s2, active == 1)
+        ProgressBar(p2)
+        StageIcon(R.drawable.ic_car, s3, active == 2)
+    }
+}
+
+@Composable
+private fun StageIcon(res: Int, done: Boolean, active: Boolean) {
+    val color = when {
+        done -> Dash.Teal
+        active -> Dash.Amber
+        else -> Color(0xFF34444A)
+    }
+    Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+        androidx.compose.material3.Icon(painterResource(res), contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+    }
+}
+
+@Composable
+private fun ProgressBar(progress: Float) {
+    Box(Modifier.width(40.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF34444A))) {
+        Box(Modifier.fillMaxWidth(progress).height(4.dp).clip(RoundedCornerShape(2.dp)).background(if (progress > 0.99f) Color(0xFF22C55E) else Dash.Teal))
+    }
+}
+
+fun workflowHint(state: HomeState): String = when (state) {
+    HomeState.SEARCHING, HomeState.CONNECTING -> "Mencari/menghubungkan ke head unit…"
+    HomeState.NEEDS_TAP -> "Buka notifikasi Android Auto, lalu ⋮ → Start head unit server"
+    HomeState.NOT_FOUND -> "Cek Wi-Fi/hotspot & pastikan car screen di halaman phone-link"
+    HomeState.WIFI_OFF -> "Nyalakan Wi-Fi atau hotspot"
+    else -> ""
+}

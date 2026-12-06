@@ -50,6 +50,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Configuration
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -206,6 +208,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
         hotspotHint = false
     }
 
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Column(
         Modifier
             .fillMaxSize()
@@ -219,6 +222,64 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             .systemBarsPadding(),
     ) {
         DashTopBar(onOpenSettings)
+        if (isLandscape) {
+            Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    val car = painterResource(R.drawable.ic_start_stop)
+                    val warning = rememberVectorPainter(Icons.Rounded.Warning)
+                    AnimatedContent(targetState = displayState, label = "ring") { state ->
+                        when (state) {
+                            HomeState.READY -> StatusRing(RingMode.IDLE, car, stringResource(R.string.ring_ready), onClick = {
+                                if (AppSettings.isLanReady(context)) startLan(context) else hotspotHint = true
+                            })
+                            HomeState.SEARCHING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_searching), onClick = { stopLink(context) })
+                            HomeState.CONNECTING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_connecting), onClick = { stopLink(context) })
+                            HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected))
+                            HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, painterResource(R.drawable.ic_touch_app), stringResource(R.string.ring_needs_tap), onClick = { AndroidAutoServer.openSettings(context) })
+                            HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_not_found), onClick = {
+                                if (AppSettings.isLanReady(context)) retryLan(context) else hotspotHint = true
+                            })
+                            HomeState.WIFI_OFF -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_wifi_off))
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    val title = when (displayState) {
+                        HomeState.READY -> stringResource(R.string.home_ready_title)
+                        HomeState.NEEDS_TAP -> stringResource(R.string.home_needs_tap_title)
+                        HomeState.CONNECTED -> "Suzuki XL7"
+                        HomeState.SEARCHING, HomeState.CONNECTING -> searchName ?: stringResource(R.string.nearby_your_car)
+                        HomeState.NOT_FOUND -> if (connection.wireless == WirelessPhase.FAILED) {
+                            stringResource(R.string.home_failed_title, searchName ?: "")
+                        } else {
+                            stringResource(R.string.home_not_found_title)
+                        }
+                        HomeState.WIFI_OFF -> stringResource(R.string.home_wifi_off_title)
+                    }
+                    Text(title, style = MaterialTheme.typography.titleLarge, color = Dash.Text, textAlign = TextAlign.Center)
+                    Text(stringResource(when (displayState) {
+                        HomeState.READY -> R.string.home_ready_body
+                        HomeState.NEEDS_TAP -> R.string.home_needs_tap_body
+                        HomeState.CONNECTED -> R.string.home_connected_body
+                        HomeState.SEARCHING -> R.string.home_searching_body
+                        HomeState.CONNECTING -> R.string.home_connecting_body
+                        HomeState.NOT_FOUND -> R.string.home_not_found_body
+                        HomeState.WIFI_OFF -> R.string.home_wifi_off_body
+                    }), style = MaterialTheme.typography.bodyMedium, color = Dash.Muted, textAlign = TextAlign.Center)
+                }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly) {
+                    ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, context)
+                    Spacer(Modifier.height(8.dp))
+                    WorkflowStepper(serverRunning, connection, displayState)
+                    if (displayState != HomeState.READY && displayState != HomeState.CONNECTED) {
+                        Text(workflowHint(displayState), style = MaterialTheme.typography.bodySmall, color = Dash.Amber, textAlign = TextAlign.Center)
+                    }
+                    if (displayState == HomeState.CONNECTED && connection.link == CarLink.WIRELESS) {
+                        GlowButton(stringResource(R.string.home_disconnect), { stopLink(context) })
+                    }
+                    if (BuildConfig.DEBUG) { SendLogsLink() }
+                }
+            }
+        } else {
         // Auto-connect flow will be wired here in a later pass.
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
@@ -281,25 +342,15 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, context)
             Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(36.dp, Alignment.CenterHorizontally)) {
-                Telltale(painterResource(R.drawable.ic_server), stringResource(R.string.tile_server), if (serverRunning) Lamp.ON else Lamp.ALERT)
-                val cable = carConnected && connection.link == CarLink.CABLE
-                Telltale(
-                    painterResource(if (cable) R.drawable.ic_usb else R.drawable.ic_wifi),
-                    stringResource(
-                        when {
-                            !carConnected -> R.string.tile_link
-                            cable -> R.string.link_cable_short
-                            else -> R.string.link_wireless_short
-                        },
-                    ),
-                    when {
-                        carConnected -> Lamp.ON
-                        displayState == HomeState.WIFI_OFF -> Lamp.ALERT
-                        else -> Lamp.OFF
-                    },
+            WorkflowStepper(serverRunning, connection, displayState)
+            if (displayState != HomeState.READY && displayState != HomeState.CONNECTED) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    workflowHint(displayState),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Dash.Amber,
+                    textAlign = TextAlign.Center,
                 )
-                Telltale(painterResource(R.drawable.ic_car), stringResource(R.string.tile_car), if (carConnected) Lamp.ON else Lamp.OFF)
             }
             Spacer(Modifier.height(16.dp))
             HomeActions(
@@ -312,6 +363,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                 SendLogsLink()
             }
         }
+        } // end else landscape
     }
 }
 
@@ -424,8 +476,8 @@ private fun ConnectivityTile(
             Modifier
                 .align(Alignment.TopEnd)
                 .padding(6.dp)
-                .size(8.dp)
-                .clip(RoundedCornerShape(4.dp))
+                .size(12.dp)
+                .clip(RoundedCornerShape(6.dp))
                 .background(if (on) Color(0xFF22C55E) else Color(0xFF9A9388)),
         )
     }

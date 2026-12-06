@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">AA-Bridge XL7</string>
+    <string name="app_name" translatable="false">AA XL7</string>
 
     <string name="car_waiting_title">Start Android Auto on your phone</string>
     <string name="car_waiting_body">Open Android Auto, tap ⋮, then Start head unit server.</string>
@@ -148,4 +148,6 @@
     <string name="tile_bluetooth">Bluetooth</string>
     <string name="tile_hotspot">Hotspot</string>
     <string name="tile_wifi">Wi-Fi</string>
+    <string name="language_label">Language / Bahasa</string>
+    <string name="update_tap_to_install">Tap to download and install</string>
 </resources>

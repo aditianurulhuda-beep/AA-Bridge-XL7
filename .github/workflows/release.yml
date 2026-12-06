@@ -43,6 +43,14 @@ jobs:
             } > keystore.properties
           fi
 
+      - name: Guard release signing on tag push
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          if [ ! -f keystore.properties ]; then
+            echo "keystore.properties missing for tag release — refusing to build unsigned release." >&2
+            exit 1
+          fi
+
       - name: Build release APK
         run: ./gradlew assembleRelease
 

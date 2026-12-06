@@ -222,7 +222,7 @@ object UpdateChecker {
             .setSmallIcon(dev.aditixl7.R.drawable.ic_stat_bridge)
             .setContentTitle(info.title)
             .setSubText(context.getString(dev.aditixl7.R.string.made_by))
-            .setContentText("Tap to download and install")
+            .setContentText(context.getString(dev.aditixl7.R.string.update_tap_to_install))
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .build()

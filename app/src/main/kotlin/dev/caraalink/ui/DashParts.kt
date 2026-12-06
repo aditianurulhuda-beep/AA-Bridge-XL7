@@ -1,6 +1,7 @@
 package dev.caraalink.ui
 
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -55,6 +57,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.aditixl7.R
 import dev.caraalink.ui.theme.Dash
+import dev.caraalink.connection.ConnectionPhase
+import dev.caraalink.connection.ConnectionSnapshot
+import dev.caraalink.connection.CarLink
 
 enum class RingMode { IDLE, SPIN, FULL, ALERT }
 
@@ -195,7 +200,7 @@ fun DashTopBar(onOpenSettings: () -> Unit) {
             Text(stringResource(R.string.app_name).uppercase(), color = Dash.Teal, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
             Byline()
         }
-        IconButton(onClick = onOpenSettings) {
+        OutlinedIconButton(onClick = onOpenSettings, modifier = Modifier.padding(8.dp)) {
             Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings), tint = Dash.Teal)
         }
     }

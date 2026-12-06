@@ -33,9 +33,7 @@ android {
         compose = true
     }
 
-    lint {
-        disable += "MissingTranslation"
-    }
+
 
     composeOptions {
         kotlinCompilerExtensionVersion = "1.5.14"
