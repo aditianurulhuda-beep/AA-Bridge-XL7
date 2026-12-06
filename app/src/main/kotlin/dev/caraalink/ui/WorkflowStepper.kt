@@ -79,7 +79,7 @@ fun workflowHint(state: HomeState, serverRunning: Boolean, hotspotEnabled: Boole
     !serverRunning -> "Nyalakan Android Auto server (Settings → ⋮ → Start head unit server)"
     !hotspotEnabled -> "Nyalakan hotspot di phone"
     !bluetoothEnabled -> "Nyalakan Bluetooth di phone"
-    connection.link == CarLink.NONE -> "Di head unit, hubungkan Wi-Fi ke hotspot phone, lalu tap tombol utama (ikon mobil di tengah)"
+    connection.link == CarLink.NONE -> "Di head unit, hubungkan Wi-Fi ke hotspot phone, lalu tap tombol utama (ikon power di tengah)"
     else -> when (state) {
         HomeState.SEARCHING, HomeState.CONNECTING -> "Mencari/menghubungkan ke head unit…"
         HomeState.NEEDS_TAP -> "Buka notifikasi Android Auto, lalu ⋮ → Start head unit server"
