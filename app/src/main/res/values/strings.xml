@@ -146,4 +146,13 @@
     <string name="car_support_open_aa" translatable="false">افتح Android Auto</string>
     <string name="language_label">Language / Bahasa</string>
     <string name="update_tap_to_install">Tap to download and install</string>
+    <string name="hint_turn_on_aa_server">Turn on Android Auto server (Settings → ⋮ → Start head unit server)</string>
+    <string name="hint_turn_on_hotspot">Turn on phone hotspot</string>
+    <string name="hint_turn_on_bluetooth">Turn on phone Bluetooth</string>
+    <string name="hint_connect_headunit">On head unit, connect Wi-Fi to phone hotspot, then tap main button (power icon in center)</string>
+    <string name="hint_searching">Searching/connecting to head unit…</string>
+    <string name="hint_needs_tap">Open Android Auto notification, then ⋮ → Start head unit server</string>
+    <string name="hint_not_found">Check Wi-Fi/hotspot and ensure car screen is on phone-link page</string>
+    <string name="hint_wifi_off">Turn on Wi-Fi or hotspot</string>
+    <string name="hint_ready"></string>
 </resources>

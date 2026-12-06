@@ -75,16 +75,16 @@ private fun ProgressBar(progress: Float) {
     }
 }
 
-fun workflowHint(state: HomeState, serverRunning: Boolean, hotspotEnabled: Boolean, bluetoothEnabled: Boolean, connection: ConnectionSnapshot): String = when {
-    !serverRunning -> "Nyalakan Android Auto server (Settings → ⋮ → Start head unit server)"
-    !hotspotEnabled -> "Nyalakan hotspot di phone"
-    !bluetoothEnabled -> "Nyalakan Bluetooth di phone"
-    connection.link == CarLink.NONE -> "Di head unit, hubungkan Wi-Fi ke hotspot phone, lalu tap tombol utama (ikon power di tengah)"
+fun workflowHint(state: HomeState, serverRunning: Boolean, hotspotEnabled: Boolean, bluetoothEnabled: Boolean, connection: ConnectionSnapshot): Int = when {
+    !serverRunning -> R.string.hint_turn_on_aa_server
+    !hotspotEnabled -> R.string.hint_turn_on_hotspot
+    !bluetoothEnabled -> R.string.hint_turn_on_bluetooth
+    connection.link == CarLink.NONE -> R.string.hint_connect_headunit
     else -> when (state) {
-        HomeState.SEARCHING, HomeState.CONNECTING -> "Mencari/menghubungkan ke head unit…"
-        HomeState.NEEDS_TAP -> "Buka notifikasi Android Auto, lalu ⋮ → Start head unit server"
-        HomeState.NOT_FOUND -> "Cek Wi-Fi/hotspot & pastikan car screen di halaman phone-link"
-        HomeState.WIFI_OFF -> "Nyalakan Wi-Fi atau hotspot"
-        else -> ""
+        HomeState.SEARCHING, HomeState.CONNECTING -> R.string.hint_searching
+        HomeState.NEEDS_TAP -> R.string.hint_needs_tap
+        HomeState.NOT_FOUND -> R.string.hint_not_found
+        HomeState.WIFI_OFF -> R.string.hint_wifi_off
+        else -> R.string.hint_ready
     }
 }

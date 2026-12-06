@@ -144,4 +144,13 @@
     <string name="home_turn_off_hotspot">Matikan hotspot HP</string>
     <string name="language_label">Bahasa / Language</string>
     <string name="update_tap_to_install">Ketuk untuk unduh dan pasang</string>
+    <string name="hint_turn_on_aa_server">Nyalakan Android Auto server (Settings → ⋮ → Start head unit server)</string>
+    <string name="hint_turn_on_hotspot">Nyalakan hotspot di phone</string>
+    <string name="hint_turn_on_bluetooth">Nyalakan Bluetooth di phone</string>
+    <string name="hint_connect_headunit">Di head unit, hubungkan Wi-Fi ke hotspot phone, lalu tap tombol utama (ikon power di tengah)</string>
+    <string name="hint_searching">Mencari/menghubungkan ke head unit…</string>
+    <string name="hint_needs_tap">Buka notifikasi Android Auto, lalu ⋮ → Start head unit server</string>
+    <string name="hint_not_found">Cek Wi-Fi/hotspot &amp; pastikan car screen di halaman phone-link</string>
+    <string name="hint_wifi_off">Nyalakan Wi-Fi atau hotspot</string>
+    <string name="hint_ready"></string>
 </resources>
