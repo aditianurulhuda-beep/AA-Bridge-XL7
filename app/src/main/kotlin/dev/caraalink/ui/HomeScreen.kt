@@ -420,17 +420,17 @@ private fun ConnectivityToggles(
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ConnectivityTile(
-                label = stringResource(R.string.tile_wifi),
-                iconRes = R.drawable.ic_wifi,
-                on = wifiEnabled,
-                onClick = { AppSettings.openWifiSettings(context) },
-                modifier = Modifier.weight(1f),
-            )
-            ConnectivityTile(
                 label = stringResource(R.string.home_aa_server),
                 iconRes = R.drawable.ic_aa_server,
                 on = AndroidAutoServer.isRunning(),
                 onClick = { AndroidAutoServer.openSettings(context) },
+                modifier = Modifier.weight(1f),
+            )
+            ConnectivityTile(
+                label = stringResource(R.string.tile_wifi),
+                iconRes = R.drawable.ic_wifi,
+                on = wifiEnabled,
+                onClick = { AppSettings.openWifiSettings(context) },
                 modifier = Modifier.weight(1f),
             )
         }
