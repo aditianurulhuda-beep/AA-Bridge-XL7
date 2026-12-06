@@ -120,7 +120,7 @@ class CarStatusPresentation(
             addView(text(R.string.car_support_line, 20f, MUTED))
             addView(openButton(R.string.car_support_open_aa), spaced(top = dp(28)))
         }
-        val codes = if (egypt) instapayCard() else paypalCard()
+        val codes = instapayCard()
         // Portrait car screens are too narrow for text beside the codes, so stack them.
         val portrait = context.resources.displayMetrics.run { heightPixels > widthPixels }
         val row = LinearLayout(context).apply {
@@ -150,26 +150,6 @@ class CarStatusPresentation(
         background = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = dp(14).toFloat() }
         clipToOutline = true
     }
-
-    /** A white card in the same style: PayPal's logo, the paypal.me QR code and the link. */
-    private fun paypalCard() = LinearLayout(context).apply {
-        orientation = LinearLayout.VERTICAL
-        gravity = Gravity.CENTER_HORIZONTAL
-        setPadding(dp(20), dp(18), dp(20), dp(16))
-        background = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = dp(14).toFloat() }
-        addView(ImageView(context).apply { setImageResource(R.drawable.paypal_logo); adjustViewBounds = true },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(30)))
-        addView(ImageView(context).apply { setImageResource(R.drawable.qr_paypal) },
-            LinearLayout.LayoutParams(dp(QR_DP), dp(QR_DP)).apply { topMargin = dp(10) })
-        addView(TextView(context).apply {
-            // Legacy support UI is disabled in the standalone XL7 build (see SupportAsk).
-            text = "Support ask disabled in this build"
-            textSize = 15f
-            setTextColor(Color.parseColor("#1E2A3A"))
-            typeface = Typeface.DEFAULT_BOLD
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
-    }
-
     private fun openButton(label: Int = R.string.car_open_aa) = TextView(context).apply {
         setText(label)
         textSize = 22f
