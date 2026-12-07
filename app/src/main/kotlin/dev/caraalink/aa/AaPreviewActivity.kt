@@ -115,7 +115,7 @@ class AaPreviewActivity : Activity() {
                 // out of the preview disconnects from the phone's own
                 // head-unit-server mode instead of leaving it connected.
                 probe?.stop()
-                probe?.videoSink = null
+                probe?.videoSinkState?.videoSink = null
                 decoder?.stop()
                 decoder = null
             }

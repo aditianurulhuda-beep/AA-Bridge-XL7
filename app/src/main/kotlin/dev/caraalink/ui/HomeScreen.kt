@@ -162,6 +162,8 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
     val carConnected = connection.phase.isCarConnected()
     val state = homeState(serverRunning, carConnected, connection.wireless)
     val mockMode = dev.caraalink.settings.AppSettings.mockMode(context)
+    // Tracks whether the user is in the prerequisite setup flow started from the ring.
+    var flowInProgress by remember { mutableStateOf(false) }
     var mockState by remember { mutableStateOf(HomeState.READY) }
     LaunchedEffect(mockState, mockMode) {
         if (!mockMode) return@LaunchedEffect
@@ -193,6 +195,22 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
 
     // Inline hint state: shown when user taps connect but LAN is not ready.
     var hotspotHint by remember { mutableStateOf(false) }
+
+    // Auto-continue prerequisite setup when returning from system settings.
+    // Only active while flowInProgress is true; never auto-starts the connection.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, flowInProgress) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            if (!flowInProgress || mockMode) return@repeatOnLifecycle
+            when {
+                !AndroidAutoServer.isRunning() -> AndroidAutoServer.openSettings(context)
+                !(AppSettings.isHotspotEnabled(context) || AppSettings.isWifiEnabled(context)) ->
+                    AppSettings.openHotspotSettings(context)
+                !AppSettings.isBluetoothEnabled(context) -> AppSettings.openBluetoothSettings(context)
+                else -> flowInProgress = false // all ready; user taps ring to start
+            }
+        }
+    }
 
     // State machine: if a reconnect attempt fails while hotspot is still on,
     // the head unit likely still holds the old session -> ask the user to
@@ -240,7 +258,17 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                     AnimatedContent(targetState = displayState, label = "ring") { state ->
                         when (state) {
                             HomeState.READY -> StatusRing(RingMode.IDLE, car, stringResource(R.string.ring_ready), onClick = {
-                                if (mockMode) mockState = HomeState.SEARCHING else if (AppSettings.isLanReady(context)) startLan(context) else hotspotHint = true
+                                if (mockMode) mockState = HomeState.SEARCHING
+                                else if (AppSettings.isLanReady(context) && AndroidAutoServer.isRunning() && AppSettings.isBluetoothEnabled(context)) startLan(context)
+                                else {
+                                    flowInProgress = true
+                                    when {
+                                        !AndroidAutoServer.isRunning() -> AndroidAutoServer.openSettings(context)
+                                        !(AppSettings.isHotspotEnabled(context) || AppSettings.isWifiEnabled(context)) -> AppSettings.openHotspotSettings(context)
+                                        !AppSettings.isBluetoothEnabled(context) -> AppSettings.openBluetoothSettings(context)
+                                        else -> { flowInProgress = false; hotspotHint = true }
+                                    }
+                                }
                             })
                             HomeState.SEARCHING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_searching), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
                             HomeState.CONNECTING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_connecting), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
@@ -299,7 +327,17 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             AnimatedContent(targetState = displayState, label = "ring") { state ->
                 when (state) {
                     HomeState.READY -> StatusRing(RingMode.IDLE, car, stringResource(R.string.ring_ready), onClick = {
-                        if (mockMode) mockState = HomeState.SEARCHING else if (AppSettings.isLanReady(context)) startLan(context) else hotspotHint = true
+                        if (mockMode) mockState = HomeState.SEARCHING
+                        else if (AppSettings.isLanReady(context) && AndroidAutoServer.isRunning() && AppSettings.isBluetoothEnabled(context)) startLan(context)
+                        else {
+                            flowInProgress = true
+                            when {
+                                !AndroidAutoServer.isRunning() -> AndroidAutoServer.openSettings(context)
+                                !(AppSettings.isHotspotEnabled(context) || AppSettings.isWifiEnabled(context)) -> AppSettings.openHotspotSettings(context)
+                                !AppSettings.isBluetoothEnabled(context) -> AppSettings.openBluetoothSettings(context)
+                                else -> { flowInProgress = false; hotspotHint = true }
+                            }
+                        }
                     })
                     HomeState.SEARCHING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_searching), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
                     HomeState.CONNECTING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_connecting), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })

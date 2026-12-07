@@ -91,31 +91,8 @@ class AaSessionProbe(
      * each frame with is already stripped). Set before [start]; null means
      * frames are just logged and discarded.
      */
-    @Volatile
-    var videoSink: ((timestampUs: Long, nal: ByteArray) -> Unit)? = null
-
-    // The phone sends SPS/PPS exactly once per session (MEDIA_MESSAGE_CODEC_CONFIG,
-    // right after setup), not on every attach. A fresh MediaCodec decoder needs
-    // it to initialize -- without this, closing and reopening AaPreviewActivity
-    // while the same session is still running attaches a brand-new decoder that
-    // never gets parameter sets and just stays black. Cache it and replay it to
-    // every new sink.
-    @Volatile
-    private var cachedCodecConfig: ByteArray? = null
-
-    // SPS/PPS alone isn't enough to produce a picture: a brand-new decoder
-    // still needs an actual IDR (keyframe) frame to decode from, and the
-    // stream's own next keyframe can be many seconds away (H.264 GOP
-    // interval, not something we control). Confirmed live: codec config was
-    // being replayed correctly on reattach, a new MediaCodec did
-    // initialize, DATA frames kept arriving the whole time, and the
-    // preview still stayed black -- because every frame arriving in that
-    // window was a P-frame referencing a decoder state the new instance
-    // never had. Caching the last IDR and replaying it right after the
-    // codec config gives a fresh attach a self-contained starting point
-    // instead of waiting on the stream's own schedule.
-    @Volatile
-    private var cachedKeyframe: ByteArray? = null
+    /** Video sink + cached codec config / keyframe (extracted to AaVideoSink). */
+    val videoSinkState = AaVideoSink()
 
     /** Wall-clock time of the last video DATA frame actually received. */
     @Volatile
@@ -142,9 +119,7 @@ class AaSessionProbe(
 
     /** Like setting [videoSink] directly, but also replays cached SPS/PPS + last keyframe if we have them. */
     fun attachVideoSink(sink: (timestampUs: Long, nal: ByteArray) -> Unit) {
-        videoSink = sink
-        cachedCodecConfig?.let { sink(0L, it) }
-        cachedKeyframe?.let { sink(0L, it) }
+        videoSinkState.attachSink(sink)
     }
 
     @Volatile
@@ -610,11 +585,11 @@ class AaSessionProbe(
                             var ts = 0L
                             for (i in 0 until 8) ts = (ts shl 8) or (chBody[i].toLong() and 0xFF)
                             val frame = chBody.copyOfRange(8, chBody.size)
-                            if (AaFraming.containsIdr(frame)) cachedKeyframe = frame
+                            if (AaFraming.containsIdr(frame)) videoSinkState.cachedKeyframe = frame
                             lastVideoFrameAt = System.currentTimeMillis()
                             hasReceivedVideo = true
                             videoThisConnection = true
-                            mediaExecutor.execute { videoSink?.invoke(ts, frame) }
+                            mediaExecutor.execute { videoSinkState.videoSink?.invoke(ts, frame) }
                         }
                         // Flow control (AVMediaAckIndication, 0x8004): our own
                         // MEDIA_SETUP response above grants max_unacked=1, so
@@ -629,8 +604,8 @@ class AaSessionProbe(
                         // feed as-is, timestamp 0, ahead of the IDR frame that follows it.
                         logger.log("RX MEDIA_CODEC_CONFIG on MEDIA_SINK_VIDEO (${chBody.size}B)")
                         if (chBody.isNotEmpty()) {
-                            cachedCodecConfig = chBody
-                            mediaExecutor.execute { videoSink?.invoke(0L, chBody) }
+                            videoSinkState.cachedCodecConfig = chBody
+                            mediaExecutor.execute { videoSinkState.videoSink?.invoke(0L, chBody) }
                         }
                         sendAvAck(channel, message.channelId)
                     } else if (message.channelId == AaServiceDiscovery.CHANNEL_MEDIA_SINK_MEDIA_AUDIO &&
@@ -792,8 +767,8 @@ class AaSessionProbe(
         } finally {
             isConnectionActive = false
             activeChannel = null
-            cachedCodecConfig = null
-            cachedKeyframe = null
+            videoSinkState.cachedCodecConfig = null
+            videoSinkState.cachedKeyframe = null
             micCapture?.stop()
             micCapture = null
             audioPlayer?.stop()
