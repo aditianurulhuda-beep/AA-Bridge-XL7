@@ -45,6 +45,24 @@ import dev.caraalink.settings.AppSettings
  */
 object AaServiceDiscovery {
 
+    /** aap_protobuf/service/Service.proto field numbers. */
+    fun serviceName(field: Int): String = when (field) {
+        2 -> "sensor_source"
+        3 -> "media_sink"
+        4 -> "input_source"
+        5 -> "media_source"
+        6 -> "bluetooth"
+        7 -> "radio"
+        8 -> "navigation_status"
+        9 -> "media_playback"
+        10 -> "phone_status"
+        11 -> "media_browser"
+        12 -> "vendor_extension"
+        13 -> "generic_notification"
+        14 -> "wifi_projection"
+        else -> "field$field"
+    }
+
     /**
      * `VideoCodecResolutionType` — only the values AA actually defines
      * (`VideoCodecResolutionType.proto`, confirmed in aasdk). The portrait

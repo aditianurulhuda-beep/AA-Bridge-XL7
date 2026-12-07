@@ -932,31 +932,13 @@ class AaSessionProbe(
                 .getOrNull() ?: continue
             val id = channel.firstOrNull { it.number == 1 }?.varint ?: -1
             val kinds = channel.filter { it.number in 2..14 }
-                .joinToString(",") { serviceName(it.number.toInt()) }
+                .joinToString(",") { AaServiceDiscovery.serviceName(it.number.toInt()) }
             logger.log("  channel id=$id other_fields=[$kinds]")
         }
         val displayName = fields.firstOrNull { it.number == 14 }?.let { AaProtobuf.utf8(it) }
         if (!displayName.isNullOrBlank()) logger.log("  display_name=$displayName")
         logger.log("rung 3 reached -- channel list above")
         Log.i(TAG, "service discovery decoded")
-    }
-
-    /** aap_protobuf/service/Service.proto field numbers. */
-    internal fun serviceName(field: Int): String = when (field) {
-        2 -> "sensor_source"
-        3 -> "media_sink"
-        4 -> "input_source"
-        5 -> "media_source"
-        6 -> "bluetooth"
-        7 -> "radio"
-        8 -> "navigation_status"
-        9 -> "media_playback"
-        10 -> "phone_status"
-        11 -> "media_browser"
-        12 -> "vendor_extension"
-        13 -> "generic_notification"
-        14 -> "wifi_projection"
-        else -> "field$field"
     }
 
     private fun logPeer(engine: SSLEngine) {

@@ -1,43 +1,39 @@
 package dev.caraalink.aa
 
-import android.content.Context
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.mockito.Mockito.mock
 
 /**
- * Pure-JVM tests for [AaSessionProbe]'s helper functions. No Android needed --
- * a mocked Context is enough to construct the probe.
+ * Pure-JVM tests for [AaFraming.containsIdr] and [AaServiceDiscovery.serviceName].
+ * No Android needed -- all functions under test are pure.
  */
 class AaSessionProbeTest {
 
-    private val probe: AaSessionProbe = AaSessionProbe(mock(Context::class.java))
-
     @Test
     fun `serviceName maps every known protobuf field`() {
-        assertEquals("sensor_source", probe.serviceName(2))
-        assertEquals("media_sink", probe.serviceName(3))
-        assertEquals("input_source", probe.serviceName(4))
-        assertEquals("media_source", probe.serviceName(5))
-        assertEquals("bluetooth", probe.serviceName(6))
-        assertEquals("radio", probe.serviceName(7))
-        assertEquals("navigation_status", probe.serviceName(8))
-        assertEquals("media_playback", probe.serviceName(9))
-        assertEquals("phone_status", probe.serviceName(10))
-        assertEquals("media_browser", probe.serviceName(11))
-        assertEquals("vendor_extension", probe.serviceName(12))
-        assertEquals("generic_notification", probe.serviceName(13))
-        assertEquals("wifi_projection", probe.serviceName(14))
+        assertEquals("sensor_source", AaServiceDiscovery.serviceName(2))
+        assertEquals("media_sink", AaServiceDiscovery.serviceName(3))
+        assertEquals("input_source", AaServiceDiscovery.serviceName(4))
+        assertEquals("media_source", AaServiceDiscovery.serviceName(5))
+        assertEquals("bluetooth", AaServiceDiscovery.serviceName(6))
+        assertEquals("radio", AaServiceDiscovery.serviceName(7))
+        assertEquals("navigation_status", AaServiceDiscovery.serviceName(8))
+        assertEquals("media_playback", AaServiceDiscovery.serviceName(9))
+        assertEquals("phone_status", AaServiceDiscovery.serviceName(10))
+        assertEquals("media_browser", AaServiceDiscovery.serviceName(11))
+        assertEquals("vendor_extension", AaServiceDiscovery.serviceName(12))
+        assertEquals("generic_notification", AaServiceDiscovery.serviceName(13))
+        assertEquals("wifi_projection", AaServiceDiscovery.serviceName(14))
     }
 
     @Test
     fun `serviceName falls back to fieldN for unknown fields`() {
-        assertEquals("field1", probe.serviceName(1))
-        assertEquals("field15", probe.serviceName(15))
-        assertEquals("field99", probe.serviceName(99))
-        assertEquals("field0", probe.serviceName(0))
+        assertEquals("field1", AaServiceDiscovery.serviceName(1))
+        assertEquals("field15", AaServiceDiscovery.serviceName(15))
+        assertEquals("field99", AaServiceDiscovery.serviceName(99))
+        assertEquals("field0", AaServiceDiscovery.serviceName(0))
     }
 
     @Test
