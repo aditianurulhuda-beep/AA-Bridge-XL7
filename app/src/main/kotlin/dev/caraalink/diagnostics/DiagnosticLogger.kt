@@ -159,3 +159,11 @@ class DiagnosticLogger(private val context: Context, private val tag: String) {
         }
     }
 }
+
+/** Logs a swallowed [runCatching] failure so silent fallbacks are visible in the diagnostic log. */
+fun <T> Result<T>.logSwallowedFailure(context: Context, tag: String): Result<T> {
+    if (isFailure) {
+        DiagnosticLogger(context, tag).log("swallowed failure: ${exceptionOrNull()}")
+    }
+    return this
+}

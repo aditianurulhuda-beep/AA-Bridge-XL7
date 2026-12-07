@@ -1,6 +1,7 @@
 package dev.caraalink.settings
 
 import dev.aditixl7.BuildConfig
+import dev.caraalink.diagnostics.logSwallowedFailure
 import dev.caraalink.wireless.RememberedCar
 import android.content.Context
 import android.content.Intent
@@ -275,12 +276,15 @@ object AppSettings {
                     // hotspot mode: Wi-Fi interface present but Wi-Fi is not the active transport
                     !wifiTransport
                 }.getOrDefault(true)
-        }.getOrDefault(false)
+        }.logSwallowedFailure(context, "app-settings")
+        .getOrDefault(false)
 
     /** True when Wi-Fi is turned on (regardless of whether connected to a network). */
     fun isWifiEnabled(context: Context): Boolean {
         val wifi = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return false
-        return runCatching { wifi.isWifiEnabled }.getOrDefault(false)
+        return runCatching { wifi.isWifiEnabled }
+            .logSwallowedFailure(context, "app-settings")
+            .getOrDefault(false)
     }
 
     /** True when either Wi-Fi is on or the phone is acting as a hotspot. Either is enough for LAN mode. */
@@ -329,7 +333,8 @@ object AppSettings {
             val info = android.app.ActivityManager.MemoryInfo()
             am?.getMemoryInfo(info)
             info.totalMem / (1024.0 * 1024 * 1024)
-        }.getOrNull() ?: 4.0
+        }.logSwallowedFailure(context, "app-settings")
+        .getOrNull() ?: 4.0
 
     /** Persisted app language: "en", "id", or "" (follow system). */
     fun appLanguage(context: Context): String =

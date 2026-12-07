@@ -11,6 +11,7 @@ import android.net.wifi.WifiManager
 import android.os.Handler
 import android.os.Looper
 import dev.caraalink.diagnostics.DiagnosticLogger
+import dev.caraalink.diagnostics.logSwallowedFailure
 import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -122,7 +123,7 @@ class LanLink(
     }
 
     private fun stopMdns() {
-        nsdListener?.let { l -> runCatching { nsd?.stopServiceDiscovery(l) } }
+        nsdListener?.let { l -> runCatching { nsd?.stopServiceDiscovery(l) }.logSwallowedFailure(context, "lan-link") }
         nsdListener = null
     }
 
@@ -145,7 +146,7 @@ class LanLink(
                 }
             }
         }
-        runCatching { done.await(20, TimeUnit.SECONDS) }
+        runCatching { done.await(20, TimeUnit.SECONDS) }.logSwallowedFailure(context, "lan-link")
         pool.shutdownNow()
     }
 

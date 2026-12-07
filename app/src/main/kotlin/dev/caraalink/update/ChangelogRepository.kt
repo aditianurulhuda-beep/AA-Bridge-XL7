@@ -2,6 +2,8 @@ package dev.caraalink.update
 
 import android.content.Context
 import dev.aditixl7.BuildConfig
+import dev.caraalink.diagnostics.DiagnosticLogger
+import dev.caraalink.diagnostics.logSwallowedFailure
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -12,7 +14,8 @@ object ChangelogRepository {
 
     fun loadAll(context: Context): List<ReleaseNote> = runCatching {
         context.assets.open(ASSET).use { it.readBytes().toString(Charsets.UTF_8) }
-    }.getOrNull()?.let { parse(it) } ?: emptyList()
+    }.logSwallowedFailure(context, "changelog")
+    .getOrNull()?.let { parse(it) } ?: emptyList()
 
     fun forVersion(context: Context, version: String): ReleaseNote? =
         loadAll(context).firstOrNull { it.version == version }
