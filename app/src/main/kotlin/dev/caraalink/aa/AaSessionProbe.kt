@@ -148,7 +148,7 @@ class AaSessionProbe(
     }
 
     /** True if [nal] (one or more Annex-B NAL units) contains an IDR slice (type 5). */
-    private fun containsIdr(nal: ByteArray): Boolean {
+    internal fun containsIdr(nal: ByteArray): Boolean {
         var i = 0
         while (i < nal.size - 4) {
             if (nal[i] == 0.toByte() && nal[i + 1] == 0.toByte() &&
@@ -957,7 +957,7 @@ class AaSessionProbe(
     }
 
     /** aap_protobuf/service/Service.proto field numbers. */
-    private fun serviceName(field: Int): String = when (field) {
+    internal fun serviceName(field: Int): String = when (field) {
         2 -> "sensor_source"
         3 -> "media_sink"
         4 -> "input_source"

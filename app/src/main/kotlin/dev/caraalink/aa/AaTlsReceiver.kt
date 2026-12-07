@@ -318,7 +318,7 @@ class AaTlsReceiver(
         return (usable.ifEmpty { ssl.supportedProtocols.toList() }).toTypedArray()
     }
 
-    private fun describe(e: Exception): String {
+    internal fun describe(e: Exception): String {
         val cause = e.cause?.let { " <- ${it.javaClass.simpleName}: ${it.message}" } ?: ""
         return "${e.javaClass.simpleName}: ${e.message}$cause"
     }
