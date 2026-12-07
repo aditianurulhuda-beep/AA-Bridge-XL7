@@ -9,6 +9,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.Display
 import dev.caraalink.diagnostics.DiagnosticLogger
+import dev.caraalink.settings.VideoConstants
 import android.view.MotionEvent
 import android.view.Surface
 import android.view.WindowManager
@@ -37,7 +38,8 @@ class CarDisplay(
 
     /** Point the car display at a (new) encoder surface of [w]x[h]. */
     fun attach(surface: Surface, w: Int, h: Int) = main.post {
-        val dpi = (minOf(w, h) / 720f * 213).toInt().coerceIn(120, 320)
+        val dpi = (minOf(w, h) / VideoConstants.BASE_WIDTH * VideoConstants.REFERENCE_DPI)
+            .toInt().coerceIn(VideoConstants.DPI_MIN, VideoConstants.DPI_MAX)
         val existing = carDisplay
         if (existing == null) {
             val dm = context.getSystemService(DisplayManager::class.java)

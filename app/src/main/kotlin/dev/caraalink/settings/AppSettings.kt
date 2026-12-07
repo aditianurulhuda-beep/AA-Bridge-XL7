@@ -8,13 +8,17 @@ import android.content.Intent
 import android.net.wifi.WifiManager
 import android.provider.Settings
 import android.util.Log
-import androidx.preference.PreferenceManager
 
 /**
  * Typed reads over the preferences declared in res/xml/root_preferences.xml.
  * Nothing in the capture/protocol pipeline consumes these yet — they're wired
  * up as that code lands (see claude/roadmap.md Phase 2/3). Keys here must
  * stay in sync with root_preferences.xml.
+ *
+ * All key strings live in [PreferenceKeys] so they're declared once and can be
+ * kept in sync with the XML. All video/DPI literals live in [VideoConstants].
+ * Writes use the `edit { }` helper from [PreferenceExtensions] instead of
+ * repeating `prefs(context).edit().putXxx(...).apply()`.
  */
 object AppSettings {
 
@@ -24,38 +28,40 @@ object AppSettings {
     enum class CarOrientation { AUTO, LANDSCAPE, PORTRAIT }
     enum class AaFillMode { FIT, FILL }
 
-    private fun prefs(context: Context) =
-        PreferenceManager.getDefaultSharedPreferences(context)
+    fun setupComplete(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.SETUP_COMPLETE, false)
+    fun setSetupComplete(context: Context, value: Boolean) = prefs(context).edit { putBoolean(PreferenceKeys.SETUP_COMPLETE, value) }
+    fun devModeConfirmed(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.DEV_MODE_CONFIRMED, false)
+    fun setDevModeConfirmed(context: Context, value: Boolean) = prefs(context).edit { putBoolean(PreferenceKeys.DEV_MODE_CONFIRMED, value) }
+    fun carConnectedOnce(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.CAR_CONNECTED_ONCE, false)
+    fun setCarConnectedOnce(context: Context) = prefs(context).edit { putBoolean(PreferenceKeys.CAR_CONNECTED_ONCE, true) }
 
-    fun setupComplete(context: Context): Boolean = prefs(context).getBoolean("setup_complete", false)
-    fun setSetupComplete(context: Context, value: Boolean) = prefs(context).edit().putBoolean("setup_complete", value).apply()
-    fun devModeConfirmed(context: Context): Boolean = prefs(context).getBoolean("dev_mode_confirmed", false)
-    fun setDevModeConfirmed(context: Context, value: Boolean) = prefs(context).edit().putBoolean("dev_mode_confirmed", value).apply()
-    fun carConnectedOnce(context: Context): Boolean = prefs(context).getBoolean("car_connected_once", false)
-    fun setCarConnectedOnce(context: Context) = prefs(context).edit().putBoolean("car_connected_once", true).apply()
-
-    fun supportHelped(context: Context): Boolean = prefs(context).getBoolean("support_helped", false)
-    fun setSupportHelped(context: Context) = prefs(context).edit().putBoolean("support_helped", true).apply()
-    fun supported(context: Context): Boolean = prefs(context).getBoolean("support_supported", false)
-    fun setSupported(context: Context) = prefs(context).edit().putBoolean("support_supported", true).apply()
-    fun supportPopupShownAt(context: Context): Long = prefs(context).getLong("support_popup_shown_at", 0L)
-    fun setSupportPopupShownAt(context: Context, at: Long) = prefs(context).edit().putLong("support_popup_shown_at", at).apply()
-    fun supportCarPageShownAt(context: Context): Long = prefs(context).getLong("support_car_page_shown_at", 0L)
-    fun setSupportCarPageShownAt(context: Context, at: Long) = prefs(context).edit().putLong("support_car_page_shown_at", at).apply()
+    fun supportHelped(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.SUPPORT_HELPED, false)
+    fun setSupportHelped(context: Context) = prefs(context).edit { putBoolean(PreferenceKeys.SUPPORT_HELPED, true) }
+    fun supported(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.SUPPORT_SUPPORTED, false)
+    fun setSupported(context: Context) = prefs(context).edit { putBoolean(PreferenceKeys.SUPPORT_SUPPORTED, true) }
+    fun supportPopupShownAt(context: Context): Long = prefs(context).getLong(PreferenceKeys.SUPPORT_POPUP_SHOWN_AT, 0L)
+    fun setSupportPopupShownAt(context: Context, at: Long) = prefs(context).edit { putLong(PreferenceKeys.SUPPORT_POPUP_SHOWN_AT, at) }
+    fun supportCarPageShownAt(context: Context): Long = prefs(context).getLong(PreferenceKeys.SUPPORT_CAR_PAGE_SHOWN_AT, 0L)
+    fun setSupportCarPageShownAt(context: Context, at: Long) = prefs(context).edit { putLong(PreferenceKeys.SUPPORT_CAR_PAGE_SHOWN_AT, at) }
 
     /** Developer tools: as if Android Auto just worked and no ask was ever shown. */
-    fun resetSupportAsks(context: Context) = prefs(context).edit()
-        .putBoolean("support_helped", true).putBoolean("support_supported", false)
-        .putLong("support_popup_shown_at", 0L).putLong("support_car_page_shown_at", 0L).apply()
+    fun resetSupportAsks(context: Context) = prefs(context).edit {
+        putBoolean(PreferenceKeys.SUPPORT_HELPED, true)
+        putBoolean(PreferenceKeys.SUPPORT_SUPPORTED, false)
+        putLong(PreferenceKeys.SUPPORT_POPUP_SHOWN_AT, 0L)
+        putLong(PreferenceKeys.SUPPORT_CAR_PAGE_SHOWN_AT, 0L)
+    }
 
     fun wirelessCar(context: Context): RememberedCar? {
         val p = prefs(context)
-        val address = p.getString("wireless_car_address", null) ?: return null
-        return RememberedCar(p.getString("wireless_car_name", null) ?: address, address)
+        val address = p.getString(PreferenceKeys.WIRELESS_CAR_ADDRESS, null) ?: return null
+        return RememberedCar(p.getString(PreferenceKeys.WIRELESS_CAR_NAME, null) ?: address, address)
     }
 
-    fun setWirelessCar(context: Context, car: RememberedCar?) = prefs(context).edit()
-        .putString("wireless_car_name", car?.name).putString("wireless_car_address", car?.address).apply()
+    fun setWirelessCar(context: Context, car: RememberedCar?) = prefs(context).edit {
+        putString(PreferenceKeys.WIRELESS_CAR_NAME, car?.name)
+        putString(PreferenceKeys.WIRELESS_CAR_ADDRESS, car?.address)
+    }
 
     /**
      * LAN mode: the head unit and the phone share an ordinary Wi-Fi network
@@ -66,19 +72,19 @@ object AppSettings {
     /** LAN mode is chosen explicitly via the LAN button. Auto-connect on app open
      * stays with Wi-Fi Direct's remembered car to avoid session churn while the
      * driver is still setting up a hotspot. */
-    fun lanMode(context: Context): Boolean = prefs(context).getBoolean("wireless_lan_mode", false)
-    fun setLanMode(context: Context, value: Boolean) = prefs(context).edit().putBoolean("wireless_lan_mode", value).apply()
+    fun lanMode(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.WIRELESS_LAN_MODE, false)
+    fun setLanMode(context: Context, value: Boolean) = prefs(context).edit { putBoolean(PreferenceKeys.WIRELESS_LAN_MODE, value) }
 
     fun resolutionMode(context: Context): ResolutionMode =
-        when (prefs(context).getString("video_resolution_mode", "auto")) {
+        when (prefs(context).getString(PreferenceKeys.VIDEO_RESOLUTION_MODE, "auto")) {
             "custom" -> ResolutionMode.CUSTOM
             else -> ResolutionMode.AUTO
         }
 
     /** Only meaningful when [resolutionMode] is CUSTOM; null falls back to AUTO behavior. */
     fun customResolution(context: Context): Pair<Int, Int>? {
-        val w = prefs(context).getString("video_resolution_custom_width", null)?.toIntOrNull()
-        val h = prefs(context).getString("video_resolution_custom_height", null)?.toIntOrNull()
+        val w = prefs(context).getString(PreferenceKeys.VIDEO_RESOLUTION_CUSTOM_WIDTH, null)?.toIntOrNull()
+        val h = prefs(context).getString(PreferenceKeys.VIDEO_RESOLUTION_CUSTOM_HEIGHT, null)?.toIntOrNull()
         return if (w != null && h != null) w to h else null
     }
 
@@ -91,17 +97,19 @@ object AppSettings {
      * car is wrong/unavailable.
      */
     fun carOrientation(context: Context): CarOrientation =
-        when (prefs(context).getString("car_orientation", "auto")) {
+        when (prefs(context).getString(PreferenceKeys.CAR_ORIENTATION, "auto")) {
             "landscape" -> CarOrientation.LANDSCAPE
             "portrait" -> CarOrientation.PORTRAIT
             else -> CarOrientation.AUTO
         }
 
     fun frameRate(context: Context): Int =
-        prefs(context).getString("video_frame_rate", "30")?.toIntOrNull() ?: 30
+        prefs(context).getString(PreferenceKeys.VIDEO_FRAME_RATE, VideoConstants.DEFAULT_FRAME_RATE.toString())
+            ?.toIntOrNull() ?: VideoConstants.DEFAULT_FRAME_RATE
 
     fun videoBitrateKbps(context: Context): Int =
-        prefs(context).getString("video_bitrate_kbps", "6000")?.toIntOrNull() ?: 6000
+        prefs(context).getString(PreferenceKeys.VIDEO_BITRATE_KBPS, VideoConstants.DEFAULT_BITRATE_KBPS.toString())
+            ?.toIntOrNull() ?: VideoConstants.DEFAULT_BITRATE_KBPS
 
     /**
      * Auto-detect replicates the exact formula CarDisplay.attach() already
@@ -113,42 +121,45 @@ object AppSettings {
      */
     fun videoDpi(context: Context, width: Int, height: Int): Int {
         if (videoDpiAuto(context)) {
-            return (minOf(width, height) / 720f * 213).toInt().coerceIn(120, 320)
+            return (minOf(width, height) / VideoConstants.BASE_WIDTH * VideoConstants.REFERENCE_DPI)
+                .toInt().coerceIn(VideoConstants.DPI_MIN, VideoConstants.DPI_MAX)
         }
         return manualVideoDpi(context)
     }
 
     /** True if the auto-DPI formula is in use; false means a manual value was set. */
-    fun videoDpiAuto(context: Context): Boolean = prefs(context).getBoolean("video_dpi_auto", true)
+    fun videoDpiAuto(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.VIDEO_DPI_AUTO, true)
 
     fun manualVideoDpi(context: Context): Int =
-        prefs(context).getString("video_dpi_manual", "160")?.toIntOrNull() ?: 160
+        prefs(context).getString(PreferenceKeys.VIDEO_DPI_MANUAL, VideoConstants.DEFAULT_MANUAL_DPI.toString())
+            ?.toIntOrNull() ?: VideoConstants.DEFAULT_MANUAL_DPI
 
     fun audioSampleRateHz(context: Context): Int =
-        prefs(context).getString("audio_sample_rate", "48000")?.toIntOrNull() ?: 48000
+        prefs(context).getString(PreferenceKeys.AUDIO_SAMPLE_RATE, VideoConstants.DEFAULT_AUDIO_SAMPLE_RATE_HZ.toString())
+            ?.toIntOrNull() ?: VideoConstants.DEFAULT_AUDIO_SAMPLE_RATE_HZ
 
     fun audioStereo(context: Context): Boolean =
-        prefs(context).getBoolean("audio_stereo", true)
+        prefs(context).getBoolean(PreferenceKeys.AUDIO_STEREO, true)
 
     fun autoReconnectUsb(context: Context): Boolean =
-        prefs(context).getBoolean("auto_reconnect_usb", true)
+        prefs(context).getBoolean(PreferenceKeys.AUTO_RECONNECT_USB, true)
 
     /** Debug-only. USB role is CONFIRMED (phone = accessory) — see claude/roadmap.md. */
     fun usbRoleOverride(context: Context): UsbRoleOverride =
-        when (prefs(context).getString("usb_role_override", "auto")) {
+        when (prefs(context).getString(PreferenceKeys.USB_ROLE_OVERRIDE, "auto")) {
             "accessory" -> UsbRoleOverride.FORCE_ACCESSORY
             "host" -> UsbRoleOverride.FORCE_HOST
             else -> UsbRoleOverride.AUTO
         }
 
     fun verboseLogging(context: Context): Boolean =
-        prefs(context).getBoolean("debug_verbose_logging", false)
+        prefs(context).getBoolean(PreferenceKeys.DEBUG_VERBOSE_LOGGING, false)
 
     fun debugOverlay(context: Context): Boolean =
-        prefs(context).getBoolean("debug_overlay", false)
+        prefs(context).getBoolean(PreferenceKeys.DEBUG_OVERLAY, false)
 
     fun autoSaveCrashLog(context: Context): Boolean =
-        prefs(context).getBoolean("auto_save_crash_log", true)
+        prefs(context).getBoolean(PreferenceKeys.AUTO_SAVE_CRASH_LOG, true)
 
     /**
      * When on (default), `AaServiceDiscovery.configFromSettings()` computes
@@ -160,7 +171,7 @@ object AppSettings {
      * -- turn this off if a live test shows the crop going the wrong way.
      */
     fun aaAutoCrop(context: Context): Boolean =
-        prefs(context).getBoolean("aa_auto_crop", true)
+        prefs(context).getBoolean(PreferenceKeys.AA_AUTO_CROP, true)
 
     /**
      * Separate from Custom resolution (which is an exact owner-typed WxH):
@@ -172,22 +183,28 @@ object AppSettings {
      * Custom resolution still wins outright when it's set.
      */
     fun videoDownscale720p(context: Context): Boolean =
-        prefs(context).getBoolean("video_downscale_720p", true)
+        prefs(context).getBoolean(PreferenceKeys.VIDEO_DOWNSCALE_720P, true)
 
     /** Moves every install once onto 720p at 30 fps, which tested much faster than 1080p at 60. */
     fun applyFastVideoDefaults(context: Context) {
         val p = prefs(context)
-        if (p.getBoolean("fast_video_defaults", false)) return
-        p.edit().putBoolean("video_downscale_720p", true).putString("video_frame_rate", "30")
-            .putBoolean("fast_video_defaults", true).apply()
+        if (p.getBoolean(PreferenceKeys.FAST_VIDEO_DEFAULTS, false)) return
+        p.edit {
+            putBoolean(PreferenceKeys.VIDEO_DOWNSCALE_720P, true)
+            putString(PreferenceKeys.VIDEO_FRAME_RATE, VideoConstants.DEFAULT_FRAME_RATE.toString())
+            putBoolean(PreferenceKeys.FAST_VIDEO_DEFAULTS, true)
+        }
     }
 
     /** XL7 head unit is 800x480 (WVGA); prefer native 800x480 at 30 fps over 720p. */
     fun applyXl7VideoDefaults(context: Context) {
         val p = prefs(context)
-        if (p.getBoolean("xl7_video_defaults", false)) return
-        p.edit().putBoolean("video_downscale_720p", false).putString("video_frame_rate", "30")
-            .putBoolean("xl7_video_defaults", true).apply()
+        if (p.getBoolean(PreferenceKeys.XL7_VIDEO_DEFAULTS, false)) return
+        p.edit {
+            putBoolean(PreferenceKeys.VIDEO_DOWNSCALE_720P, false)
+            putString(PreferenceKeys.VIDEO_FRAME_RATE, VideoConstants.DEFAULT_FRAME_RATE.toString())
+            putBoolean(PreferenceKeys.XL7_VIDEO_DEFAULTS, true)
+        }
     }
 
     /**
@@ -199,13 +216,13 @@ object AppSettings {
      * clipping some of AA's UI off the top/bottom or sides.
      */
     fun aaFillMode(context: Context): AaFillMode =
-        when (prefs(context).getString("aa_fill_mode", "fit")) {
+        when (prefs(context).getString(PreferenceKeys.AA_FILL_MODE, "fit")) {
             "fill" -> AaFillMode.FILL
             else -> AaFillMode.FIT
         }
 
     fun aaAudioRoute(context: Context): AaAudioRoute =
-        when (prefs(context).getString("aa_audio_route", "phone_direct")) {
+        when (prefs(context).getString(PreferenceKeys.AA_AUDIO_ROUTE, "phone_direct")) {
             "device_only" -> AaAudioRoute.DEVICE_ONLY
             "bt_preferred" -> AaAudioRoute.BT_PREFERRED
             else -> AaAudioRoute.PHONE_DIRECT
@@ -218,16 +235,16 @@ object AppSettings {
      * of the music app. Turning this on omits those two services.
      */
     fun keepPhoneMusicControl(context: Context): Boolean =
-        prefs(context).getBoolean("aa_phone_music_control", false)
+        prefs(context).getBoolean(PreferenceKeys.AA_PHONE_MUSIC_CONTROL, false)
 
     fun updateAutoCheck(context: Context): Boolean =
-        prefs(context).getBoolean("update_auto_check", true)
+        prefs(context).getBoolean(PreferenceKeys.UPDATE_AUTO_CHECK, true)
 
     fun changelogLastSeenVersion(context: Context): String =
-        prefs(context).getString("changelog_last_seen_version", "") ?: ""
+        prefs(context).getString(PreferenceKeys.CHANGELOG_LAST_SEEN_VERSION, "") ?: ""
 
     fun setChangelogLastSeenVersion(context: Context, value: String) =
-        prefs(context).edit().putString("changelog_last_seen_version", value).apply()
+        prefs(context).edit { putString(PreferenceKeys.CHANGELOG_LAST_SEEN_VERSION, value) }
     /** True when the phone is acting as a Wi-Fi hotspot / access point. */
     @Suppress("DEPRECATION")
     fun isHotspotEnabled(context: Context): Boolean {

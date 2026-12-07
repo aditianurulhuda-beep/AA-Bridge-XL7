@@ -13,6 +13,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.google.android.material.button.MaterialButton
+import dev.caraalink.settings.VideoConstants
 
 /**
  * What's actually still useful day to day: export logs, and the interactive
@@ -81,7 +82,7 @@ class DeveloperToolsActivity : Activity() {
     /** Renders the car page the way the car gets it (a private virtual display) and saves it to Downloads as a PNG. */
     private fun saveCarSupportPage(w: Int, h: Int, egypt: Boolean, then: () -> Unit = {}) {
         val reader = android.media.ImageReader.newInstance(w, h, android.graphics.PixelFormat.RGBA_8888, 2)
-        val dpi = (minOf(w, h) / 720f * 213).toInt()
+        val dpi = (minOf(w, h) / VideoConstants.BASE_WIDTH * VideoConstants.REFERENCE_DPI).toInt()
         val virtual = getSystemService(android.hardware.display.DisplayManager::class.java)
             .createVirtualDisplay("car-page-preview", w, h, dpi, reader.surface, 0)
         val page = dev.caraalink.video.CarStatusPresentation(this, virtual.display, dev.caraalink.video.CarScreen.SUPPORT, onOpenAa = {}, egypt = egypt)

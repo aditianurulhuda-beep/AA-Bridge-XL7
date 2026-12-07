@@ -36,7 +36,7 @@ object CarProfiles {
 
     fun saveProfile(context: Context, name: String) {
         if (name.isBlank()) return
-        val defaults = PreferenceManagerCompat.default(context)
+        val defaults = prefs(context)
         val snapshot = JSONObject()
         for (key in PROFILE_KEYS) {
             when (val value = defaults.all[key]) {
@@ -46,7 +46,7 @@ object CarProfiles {
                 else -> snapshot.put(key, value.toString())
             }
         }
-        store(context).edit().putString(name.trim(), snapshot.toString()).apply()
+        store(context).edit { putString(name.trim(), snapshot.toString()) }
         logger(context).log("saved profile '${name.trim()}': $snapshot")
     }
 
@@ -54,27 +54,22 @@ object CarProfiles {
     fun loadProfile(context: Context, name: String): Boolean {
         val json = store(context).getString(name, null) ?: return false
         val snapshot = JSONObject(json)
-        val defaults = PreferenceManagerCompat.default(context)
-        val editor = defaults.edit()
-        for (key in PROFILE_KEYS) {
-            if (!snapshot.has(key)) continue
-            when (val value = snapshot.get(key)) {
-                is Boolean -> editor.putBoolean(key, value)
-                else -> editor.putString(key, value.toString())
+        val defaults = prefs(context)
+        defaults.edit {
+            for (key in PROFILE_KEYS) {
+                if (!snapshot.has(key)) continue
+                when (val value = snapshot.get(key)) {
+                    is Boolean -> putBoolean(key, value)
+                    else -> putString(key, value.toString())
+                }
             }
         }
-        editor.apply()
         logger(context).log("loaded profile '$name': $snapshot")
         return true
     }
 
     fun deleteProfile(context: Context, name: String) {
-        store(context).edit().remove(name).apply()
+        store(context).edit { remove(name) }
         logger(context).log("deleted profile '$name'")
     }
-}
-
-/** Thin wrapper so CarProfiles doesn't need an androidx.preference import for one call. */
-private object PreferenceManagerCompat {
-    fun default(context: Context) = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
 }
