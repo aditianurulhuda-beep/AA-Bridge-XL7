@@ -27,37 +27,44 @@ import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.ui.theme.Dash
 
+data class WorkflowStage(val iconRes: Int, val done: Boolean)
+
 @Composable
-fun WorkflowStepper(serverRunning: Boolean, connection: ConnectionSnapshot, hotspotEnabled: Boolean, bluetoothEnabled: Boolean) {
-    val s1 = serverRunning
-    val s2 = hotspotEnabled
-    val s3 = bluetoothEnabled
-    val s4 = connection.link != CarLink.NONE
-    val s5 = connection.phase.isCarConnected()
-    val active = when {
-        !s1 -> 0
-        !s2 -> 1
-        !s3 -> 2
-        !s4 -> 3
-        !s5 -> 4
-        else -> 5
+fun WorkflowStepper(
+    serverRunning: Boolean,
+    connection: ConnectionSnapshot,
+    hotspotEnabled: Boolean,
+    bluetoothEnabled: Boolean,
+    connectionMode: String = "wireless",
+    lanMode: String = "hotspot",
+    wifiEnabled: Boolean = false,
+) {
+    val wireless = connectionMode == "wireless"
+    val networkEnabled = if (lanMode == "wifi") wifiEnabled else hotspotEnabled
+    val networkIcon = if (lanMode == "wifi") R.drawable.ic_wifi else R.drawable.ic_hotspot
+
+    val stages = mutableListOf<WorkflowStage>()
+    stages.add(WorkflowStage(R.drawable.ic_aa_server, serverRunning))
+    if (wireless) {
+        stages.add(WorkflowStage(networkIcon, networkEnabled))
+        stages.add(WorkflowStage(R.drawable.ic_bluetooth, bluetoothEnabled))
+    }
+    stages.add(WorkflowStage(R.drawable.ic_car, connection.link != CarLink.NONE))
+    stages.add(WorkflowStage(R.drawable.ic_car, connection.phase.isCarConnected()))
+
+    val active = stages.indexOfFirst { !it.done }.let { if (it == -1) stages.size else it }
+
+    val progresses = stages.dropLast(1).mapIndexed { i, _ ->
+        animateFloatAsState(if (stages[i].done) 1f else 0f, tween(600), label = "p$i")
     }
 
-    val p1 by animateFloatAsState(if (s1) 1f else 0f, tween(600), label = "p1")
-    val p2 by animateFloatAsState(if (s2) 1f else 0f, tween(600), label = "p2")
-    val p3 by animateFloatAsState(if (s3) 1f else 0f, tween(600), label = "p3")
-    val p4 by animateFloatAsState(if (s4) 1f else 0f, tween(600), label = "p4")
-
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        StageIcon(R.drawable.ic_aa_server, s1, active == 0)
-        ProgressBar(p1)
-        StageIcon(R.drawable.ic_hotspot, s2, active == 1)
-        ProgressBar(p2)
-        StageIcon(R.drawable.ic_bluetooth, s3, active == 2)
-        ProgressBar(p3)
-        StageIcon(R.drawable.ic_wifi, s4, active == 3)
-        ProgressBar(p4)
-        StageIcon(R.drawable.ic_car, s5, active == 4)
+        stages.forEachIndexed { index, stage ->
+            StageIcon(stage.iconRes, stage.done, active == index)
+            if (index < stages.size - 1) {
+                ProgressBar(progresses[index].value)
+            }
+        }
     }
 }
 
@@ -80,10 +87,10 @@ private fun ProgressBar(progress: Float) {
     }
 }
 
-fun workflowHint(state: HomeState, serverRunning: Boolean, hotspotEnabled: Boolean, bluetoothEnabled: Boolean, connection: ConnectionSnapshot): Int = when {
+fun workflowHint(state: HomeState, serverRunning: Boolean, hotspotEnabled: Boolean, bluetoothEnabled: Boolean, connection: ConnectionSnapshot, connectionMode: String = "wireless", lanMode: String = "hotspot", wifiEnabled: Boolean = false): Int = when {
     !serverRunning -> R.string.hint_turn_on_aa_server
-    !hotspotEnabled -> R.string.hint_turn_on_hotspot
-    !bluetoothEnabled -> R.string.hint_turn_on_bluetooth
+    connectionMode == "wireless" && !(if (lanMode == "wifi") wifiEnabled else hotspotEnabled) -> R.string.hint_turn_on_hotspot
+    connectionMode == "wireless" && !bluetoothEnabled -> R.string.hint_turn_on_bluetooth
     connection.link == CarLink.NONE -> R.string.hint_connect_headunit
     else -> when (state) {
         HomeState.SEARCHING, HomeState.CONNECTING -> R.string.hint_searching

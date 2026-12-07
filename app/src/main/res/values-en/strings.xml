@@ -85,6 +85,7 @@
     <string name="home_mode_switch_hint">Tap to switch to %1$s</string>
     <string name="home_mode_hotspot_desc">Head unit connects to the phone hotspot.</string>
     <string name="home_mode_wifi_desc">Phone and head unit share the same Wi-Fi network.</string>
+    <string name="home_turn_off_aa_hint">Turn off AA server if not needed.</string>
     <string name="ring_searching">Stop</string>
     <string name="ring_connecting">Stop</string>
     <string name="ring_connected">Disconnect</string>

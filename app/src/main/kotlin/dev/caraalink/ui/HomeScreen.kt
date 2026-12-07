@@ -8,6 +8,7 @@ import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.border
@@ -168,6 +169,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
     val mockMode = dev.caraalink.settings.AppSettings.mockMode(context)
     // Tracks whether the user is in the prerequisite setup flow started from the ring.
     var flowInProgress by remember { mutableStateOf(false) }
+    var showTurnOffServerPrompt by remember { mutableStateOf(false) }
     var prereqSettingsOpened by remember { mutableStateOf(false) }
     var lanMode by remember { mutableStateOf(AppSettings.linkMode(context)) }
     val connectionMode = when (AppSettings.connectionModeOverride(context)) {
@@ -176,11 +178,18 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
         else -> if (connection.link == CarLink.CABLE) "usb" else "wireless"
     }
     val modeReady = if (lanMode == "wifi") AppSettings.isWifiEnabled(context) else AppSettings.isHotspotEnabled(context)
-    val allPrereqsReady = AndroidAutoServer.isRunning() && modeReady && AppSettings.isBluetoothEnabled(context)
+    val usbMode = connectionMode == "usb"
+    val allPrereqsReady = if (usbMode) {
+        AndroidAutoServer.isRunning()
+    } else {
+        AndroidAutoServer.isRunning() && modeReady && AppSettings.isBluetoothEnabled(context)
+    }
     val missingPrereqs = buildList {
         if (!AndroidAutoServer.isRunning()) add(stringResource(R.string.home_aa_server))
-        if (!modeReady) add(if (lanMode == "wifi") stringResource(R.string.tile_wifi) else stringResource(R.string.tile_hotspot))
-        if (!AppSettings.isBluetoothEnabled(context)) add(stringResource(R.string.tile_bluetooth))
+        if (!usbMode) {
+            if (!modeReady) add(if (lanMode == "wifi") stringResource(R.string.tile_wifi) else stringResource(R.string.tile_hotspot))
+            if (!AppSettings.isBluetoothEnabled(context)) add(stringResource(R.string.tile_bluetooth))
+        }
     }.joinToString(", ")
     var mockState by remember { mutableStateOf(HomeState.READY) }
     LaunchedEffect(mockState, mockMode) {
@@ -310,7 +319,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                             })
                             HomeState.SEARCHING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_searching), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
                             HomeState.CONNECTING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_connecting), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
-                            HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
+                            HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected), onClick = { if (mockMode) { mockState = HomeState.READY; showTurnOffServerPrompt = true } else { stopLink(context); showTurnOffServerPrompt = true } })
                             HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, painterResource(R.drawable.ic_touch_app), stringResource(R.string.ring_needs_tap), onClick = { AndroidAutoServer.openSettings(context) })
                             HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_not_found), onClick = {
                                 if (mockMode) mockState = HomeState.READY else if (AppSettings.isLanReady(context)) retryLan(context) else hotspotHint = true
@@ -345,6 +354,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                         Spacer(Modifier.height(6.dp))
                         Text(stringResource(R.string.home_missing_prereqs, missingPrereqs), style = MaterialTheme.typography.bodySmall, color = Dash.Amber, textAlign = TextAlign.Center)
                     }
+                    // Turn-off reminder is shown via AA server tile (blinking amber) + hint below tiles.
                 }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly) {
                     if (connectionMode == "wireless") {
@@ -398,11 +408,24 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                     }
                     }
                     Spacer(Modifier.height(12.dp))
-            ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, context)
-                    Spacer(Modifier.height(8.dp))
-                    WorkflowStepper(serverRunning, connection, hotspotEnabled, bluetoothEnabled)
+            if (connectionMode == "wireless") {
+                ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, context, showTurnOffServerPrompt, { showTurnOffServerPrompt = false })
+            if (showTurnOffServerPrompt) {
+                Spacer(Modifier.height(6.dp))
+                Text(stringResource(R.string.home_turn_off_aa_hint), style = MaterialTheme.typography.bodySmall, color = Dash.Amber, textAlign = TextAlign.Center)
+            }
+            } else {
+                ConnectivityTile(
+                    label = stringResource(R.string.home_aa_server),
+                    iconRes = R.drawable.ic_aa_server,
+                    on = AndroidAutoServer.isRunning(),
+                    onClick = { AndroidAutoServer.openSettings(context) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+                    HomeActions(displayState)
                     if (!(serverRunning && hotspotEnabled && bluetoothEnabled && connection.link != CarLink.NONE)) {
-                        Text(stringResource(workflowHint(displayState, serverRunning, hotspotEnabled, bluetoothEnabled, connection)), style = MaterialTheme.typography.bodySmall, color = Dash.Amber, textAlign = TextAlign.Center)
+                        Text(stringResource(workflowHint(displayState, serverRunning, hotspotEnabled, bluetoothEnabled, connection, connectionMode, lanMode, wifiEnabled)), style = MaterialTheme.typography.bodySmall, color = Dash.Amber, textAlign = TextAlign.Center)
                     }
                     // Disconnect is handled by tapping the status ring (primary button).
                     if (BuildConfig.DEBUG) { SendLogsLink() }
@@ -435,7 +458,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                     })
                     HomeState.SEARCHING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_searching), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
                     HomeState.CONNECTING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_connecting), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
-                    HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
+                    HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected), onClick = { if (mockMode) { mockState = HomeState.READY; showTurnOffServerPrompt = true } else { stopLink(context); showTurnOffServerPrompt = true } })
                     HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, painterResource(R.drawable.ic_touch_app), stringResource(R.string.ring_needs_tap), onClick = { AndroidAutoServer.openSettings(context) })
                     HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_not_found), onClick = {
                         if (mockMode) mockState = HomeState.READY else if (AppSettings.isLanReady(context)) retryLan(context) else hotspotHint = true
@@ -472,6 +495,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                 Spacer(Modifier.height(6.dp))
                 Text(stringResource(R.string.home_missing_prereqs, missingPrereqs), style = MaterialTheme.typography.bodySmall, color = Dash.Amber, textAlign = TextAlign.Center)
             }
+            // Turn-off reminder is shown via the AA server tile (blinking amber) instead of a button.
             if (hotspotHint && !AppSettings.isLanReady(context)) {
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.home_hotspot_required_body), style = MaterialTheme.typography.bodyMedium, color = Dash.Amber, textAlign = TextAlign.Center)
@@ -535,13 +559,25 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
             }
             }
             Spacer(Modifier.height(12.dp))
-            ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, context)
-            Spacer(Modifier.height(12.dp))
-            WorkflowStepper(serverRunning, connection, hotspotEnabled, bluetoothEnabled)
+            if (connectionMode == "wireless") {
+                ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, context, showTurnOffServerPrompt, { showTurnOffServerPrompt = false })
+            if (showTurnOffServerPrompt) {
+                Spacer(Modifier.height(6.dp))
+                Text(stringResource(R.string.home_turn_off_aa_hint), style = MaterialTheme.typography.bodySmall, color = Dash.Amber, textAlign = TextAlign.Center)
+            }
+            } else {
+                ConnectivityTile(
+                    label = stringResource(R.string.home_aa_server),
+                    iconRes = R.drawable.ic_aa_server,
+                    on = AndroidAutoServer.isRunning(),
+                    onClick = { AndroidAutoServer.openSettings(context) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             if (!(serverRunning && hotspotEnabled && bluetoothEnabled && connection.link != CarLink.NONE)) {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    stringResource(workflowHint(displayState, serverRunning, hotspotEnabled, bluetoothEnabled, connection)),
+                    stringResource(workflowHint(displayState, serverRunning, hotspotEnabled, bluetoothEnabled, connection, connectionMode, lanMode, wifiEnabled)),
                     style = MaterialTheme.typography.bodySmall,
                     color = Dash.Amber,
                     textAlign = TextAlign.Center,
@@ -556,6 +592,9 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
             }
         }
         } // end else landscape
+    }
+    if (showTurnOffServerPrompt) {
+        // Non-popup reminder: button inline on Home
     }
 }
 
@@ -592,6 +631,8 @@ private fun ConnectivityToggles(
     bluetoothEnabled: Boolean,
     wifiEnabled: Boolean,
     context: Context,
+    turnOffServerPrompt: Boolean = false,
+    onDismissTurnOffPrompt: () -> Unit = {},
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -599,7 +640,8 @@ private fun ConnectivityToggles(
                 label = stringResource(R.string.home_aa_server),
                 iconRes = R.drawable.ic_aa_server,
                 on = AndroidAutoServer.isRunning(),
-                onClick = { AndroidAutoServer.openSettings(context) },
+                onClick = { AndroidAutoServer.openSettings(context); onDismissTurnOffPrompt() },
+                warning = turnOffServerPrompt,
                 modifier = Modifier.weight(1f),
             )
             ConnectivityTile(
@@ -635,6 +677,7 @@ private fun ConnectivityTile(
     iconRes: Int,
     on: Boolean,
     onClick: () -> Unit,
+    warning: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val onColor = Dash.Teal
@@ -656,13 +699,23 @@ private fun ConnectivityTile(
             Text(label, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
         }
         // Status dot
+        val infiniteTransition = androidx.compose.animation.core.rememberInfiniteTransition(label = "dot")
+        val dotAlpha by infiniteTransition.animateFloat(
+            initialValue = 1f,
+            targetValue = if (warning) 0.15f else 1f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                animation = androidx.compose.animation.core.tween(250),
+                repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+            ),
+            label = "dotAlpha",
+        )
         Box(
             Modifier
                 .align(Alignment.TopEnd)
                 .padding(6.dp)
-                .size(12.dp)
+                .size(if (warning) 14.dp else 12.dp)
                 .clip(RoundedCornerShape(6.dp))
-                .background(if (on) Color(0xFF22C55E) else Color(0xFF9A9388)),
+                .background((if (warning) Color(0xFFFFD600) else if (on) Color(0xFF22C55E) else Color(0xFFEF4444)).copy(alpha = if (warning) (0.4f + dotAlpha * 0.6f) else 1f)),
         )
     }
 }
