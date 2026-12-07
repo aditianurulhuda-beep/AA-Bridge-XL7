@@ -158,12 +158,8 @@ class AaSessionProbe(
             .onFailure { logger.log("AV_MEDIA_ACK send failed on ch$channelId: $it") }
     }
 
-    // sendTouch() is called from whatever thread owns the preview UI (not
-    // this session's own worker thread) -- a raw socket write there would
-    // throw NetworkOnMainThreadException on the UI thread. One background
-    // thread serializes all touch sends; AaTlsChannel's send/wrap/unwrap are
-    // themselves @Synchronized so this doesn't race the worker thread's reads.
-    private val touchExecutor = Executors.newSingleThreadExecutor { r -> urgentThread(r, "AaSessionProbe-touch") }
+    /** Touch/ping sender (extracted to AaTouchSender). */
+    val touchSender = AaTouchSender(logger) { activeChannel }
 
     // Video/audio decode used to run inline on this probe's single message-
     // receive thread (the same thread doing TLS unwrap and replying to every
@@ -201,43 +197,17 @@ class AaSessionProbe(
      * DOWN=0, UP=1, MOVED=2.
      */
     fun sendTouch(pointers: List<Triple<Int, Int, Int>>, actionIndex: Int, action: Int) {
-        val channel = activeChannel ?: return
-        if (pointers.isEmpty()) return
-        touchExecutor.execute {
-            val touchEventWriter = AaProtobuf.Writer()
-            for ((x, y, pointerId) in pointers) {
-                val pointer = AaProtobuf.Writer().int(1, x).int(2, y).int(3, pointerId).build()
-                touchEventWriter.message(1, pointer)
-            }
-            val touchEvent = touchEventWriter
-                .int(2, actionIndex)
-                .int(3, action)
-                .build()
-            val report = AaProtobuf.Writer()
-                .varint(1, System.nanoTime() / 1000) // timestamp (us)
-                .message(3, touchEvent)
-                .build()
-            runCatching {
-                channel.sendChannelSpecific(AaServiceDiscovery.CHANNEL_INPUT_SOURCE, AaFraming.MSG_INPUT_REPORT, report)
-            }.onFailure { Log.w(TAG, "sendTouch failed", it) }
-        }
+        touchSender.sendTouch(pointers, actionIndex, action)
     }
 
     /** Single-finger convenience overload -- same as `sendTouch(listOf(Triple(x,y,pointerId)), 0, action)`. */
     fun sendTouch(x: Int, y: Int, action: Int, pointerId: Int = 0) {
-        sendTouch(listOf(Triple(x, y, pointerId)), 0, action)
+        touchSender.sendTouch(x, y, action, pointerId)
     }
 
     /** Makes a live phone send something, so the watchdog can tell a still screen from a dead session. */
     fun ping() {
-        val channel = activeChannel ?: return
-        runCatching { touchExecutor.execute { sendPing(channel) } } // Rejected once stop() ran.
-    }
-
-    private fun sendPing(channel: AaTlsChannel) {
-        val ping = AaProtobuf.Writer().varint(1, System.currentTimeMillis() * 1000).int(2, 0).build()
-        runCatching { channel.sendControlEncrypted(AaFraming.MSG_PING_REQUEST, ping) }
-            .onFailure { logger.log("proactive PING_REQUEST send failed: $it") }
+        touchSender.ping()
     }
 
     fun start() {
@@ -306,7 +276,7 @@ class AaSessionProbe(
             // each with its own executors -- without this they'd leak one idle
             // daemon thread pool per reconnect, which during the ~every-minute
             // drop/reconnect cycle this session is still seeing adds up fast.
-            touchExecutor.shutdownNow()
+            touchSender.shutdown()
             mediaExecutor.shutdownNow()
             audioExecutor.shutdownNow()
         }, "AaSessionProbe-stop").apply { isDaemon = true }.start()
@@ -484,7 +454,7 @@ class AaSessionProbe(
                 index++
                 if (System.currentTimeMillis() - lastPingSentAt > 5_000) {
                     lastPingSentAt = System.currentTimeMillis()
-                    sendPing(channel)
+                    touchSender.sendPing(channel)
                     if (nightSensorStarted) sendNightIfChanged()
                 }
                 val message = channel.receiveMessage()
