@@ -33,7 +33,11 @@ android {
         compose = true
     }
 
-
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
 
     composeOptions {
         kotlinCompilerExtensionVersion = "1.5.14"
@@ -108,4 +112,9 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.mockito:mockito-core:5.11.0")
+
+    // Compose UI smoke tests + Robolectric (JVM, no emulator) — Lapisan B
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    testImplementation("org.robolectric:robolectric:4.12.2")
 }
