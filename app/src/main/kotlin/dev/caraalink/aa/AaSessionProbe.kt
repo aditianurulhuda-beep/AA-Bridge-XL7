@@ -148,15 +148,8 @@ class AaSessionProbe(
     // That's exactly the observed symptom: one audio MEDIA_CODEC_CONFIG,
     // then silence forever. `session` comes from each channel's own
     // MEDIA_START (AVChannelStartIndication) and must be echoed back.
-    private val avAckSession = java.util.concurrent.ConcurrentHashMap<Int, Int>()
-
-    private fun sendAvAck(channel: AaTlsChannel, channelId: Int) {
-        val session = avAckSession[channelId] ?: 0
-        // Field 2 is how many frames this ack covers, not a running total. AA drops the session above 4096.
-        val ack = AaProtobuf.Writer().int(1, session).int(2, 1).build()
-        runCatching { channel.sendChannelSpecific(channelId, AaFraming.MSG_AV_MEDIA_ACK, ack) }
-            .onFailure { logger.log("AV_MEDIA_ACK send failed on ch$channelId: $it") }
-    }
+    /** AV media ack manager (extracted to AaAvAckManager). */
+    val avAckManager = AaAvAckManager(logger) { activeChannel }
 
     /** Touch/ping sender (extracted to AaTouchSender). */
     val touchSender = AaTouchSender(logger) { activeChannel }
@@ -545,7 +538,7 @@ class AaSessionProbe(
                         // `session` value must be echoed back in every
                         // AVMediaAckIndication on this channel (see sendAvAck).
                         val session = AaProtobuf.parse(chBody).firstOrNull { it.number == 1 }?.varint?.toInt() ?: 0
-                        avAckSession[message.channelId] = session
+                        avAckManager.recordSession(message.channelId, session)
                         logger.log("RX MEDIA_START on ${AaFraming.channelName(message.channelId)} session=$session")
                     } else if (chId == AaFraming.MSG_MEDIA_DATA && message.channelId == AaServiceDiscovery.CHANNEL_MEDIA_SINK_VIDEO) {
                         // handleMediaWithTimestampIndication(): payload is an
@@ -568,7 +561,7 @@ class AaSessionProbe(
                         // log. Ack immediately on receipt rather than waiting
                         // for decode, so a slow/dropped decode doesn't also
                         // stall the phone's own send side.
-                        sendAvAck(channel, message.channelId)
+                        avAckManager.sendAvAck(message.channelId)
                     } else if (chId == AaFraming.MSG_MEDIA_CODEC_CONFIG && message.channelId == AaServiceDiscovery.CHANNEL_MEDIA_SINK_VIDEO) {
                         // SPS/PPS, no timestamp prefix (unlike MEDIA_MESSAGE_DATA) --
                         // feed as-is, timestamp 0, ahead of the IDR frame that follows it.
@@ -577,7 +570,7 @@ class AaSessionProbe(
                             videoSinkState.cachedCodecConfig = chBody
                             mediaExecutor.execute { videoSinkState.videoSink?.invoke(0L, chBody) }
                         }
-                        sendAvAck(channel, message.channelId)
+                        avAckManager.sendAvAck(message.channelId)
                     } else if (message.channelId == AaServiceDiscovery.CHANNEL_MEDIA_SINK_MEDIA_AUDIO &&
                         (chId == AaFraming.MSG_MEDIA_CODEC_CONFIG || chId == AaFraming.MSG_MEDIA_DATA)
                     ) {
@@ -611,7 +604,7 @@ class AaSessionProbe(
                         // waits forever for this ack, which is the confirmed
                         // root cause of "no music, ever" (not a routing or
                         // AudioTrack-timing bug after all).
-                        sendAvAck(channel, message.channelId)
+                        avAckManager.sendAvAck(message.channelId)
                     } else if (chId == AaFraming.MSG_MEDIA_VIDEO_FOCUS_REQUEST) {
                         // NATIVE(2) is the driver's Exit (as openauto reads it) unless the reason is PHONE_SCREEN_OFF(1). Phones
                         // also send one at startup, so it only counts once video has arrived on this connection.
