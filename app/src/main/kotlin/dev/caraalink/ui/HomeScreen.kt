@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -35,6 +36,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -154,6 +157,7 @@ fun startWirelessAfterRelease(context: Context) {
     )
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(onOpenSettings: () -> Unit) {
     val context = LocalContext.current
@@ -164,10 +168,17 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
     val mockMode = dev.caraalink.settings.AppSettings.mockMode(context)
     // Tracks whether the user is in the prerequisite setup flow started from the ring.
     var flowInProgress by remember { mutableStateOf(false) }
-    val allPrereqsReady = AndroidAutoServer.isRunning() && AppSettings.isLanReady(context) && AppSettings.isBluetoothEnabled(context)
+    var lanMode by remember { mutableStateOf(AppSettings.linkMode(context)) }
+    val connectionMode = when (AppSettings.connectionModeOverride(context)) {
+        "usb" -> "usb"
+        "wireless" -> "wireless"
+        else -> if (connection.link == CarLink.CABLE) "usb" else "wireless"
+    }
+    val modeReady = if (lanMode == "wifi") AppSettings.isWifiEnabled(context) else AppSettings.isHotspotEnabled(context)
+    val allPrereqsReady = AndroidAutoServer.isRunning() && modeReady && AppSettings.isBluetoothEnabled(context)
     val missingPrereqs = buildList {
         if (!AndroidAutoServer.isRunning()) add(stringResource(R.string.home_aa_server))
-        if (!AppSettings.isLanReady(context)) add(stringResource(R.string.tile_hotspot))
+        if (!modeReady) add(if (lanMode == "wifi") stringResource(R.string.tile_wifi) else stringResource(R.string.tile_hotspot))
         if (!AppSettings.isBluetoothEnabled(context)) add(stringResource(R.string.tile_bluetooth))
     }.joinToString(", ")
     var mockState by remember { mutableStateOf(HomeState.READY) }
@@ -210,8 +221,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             if (!flowInProgress || mockMode) return@repeatOnLifecycle
             when {
                 !AndroidAutoServer.isRunning() -> AndroidAutoServer.openSettings(context)
-                !(AppSettings.isHotspotEnabled(context) || AppSettings.isWifiEnabled(context)) ->
-                    AppSettings.openHotspotSettings(context)
+                !modeReady -> if (lanMode == "wifi") AppSettings.openWifiSettings(context) else AppSettings.openHotspotSettings(context)
                 !AppSettings.isBluetoothEnabled(context) -> AppSettings.openBluetoothSettings(context)
                 else -> flowInProgress = false // all ready; user taps ring to start
             }
@@ -265,12 +275,12 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                         when (state) {
                             HomeState.READY -> StatusRing(RingMode.IDLE, car, stringResource(if (allPrereqsReady) R.string.ring_ready else R.string.ring_ready_setup), onClick = {
                                 if (mockMode) mockState = HomeState.SEARCHING
-                                else if (AppSettings.isLanReady(context) && AndroidAutoServer.isRunning() && AppSettings.isBluetoothEnabled(context)) startLan(context)
+                                else if (modeReady && AndroidAutoServer.isRunning() && AppSettings.isBluetoothEnabled(context)) startLan(context)
                                 else {
                                     flowInProgress = true
                                     when {
                                         !AndroidAutoServer.isRunning() -> AndroidAutoServer.openSettings(context)
-                                        !(AppSettings.isHotspotEnabled(context) || AppSettings.isWifiEnabled(context)) -> AppSettings.openHotspotSettings(context)
+                                        !modeReady -> if (lanMode == "wifi") AppSettings.openWifiSettings(context) else AppSettings.openHotspotSettings(context)
                                         !AppSettings.isBluetoothEnabled(context) -> AppSettings.openBluetoothSettings(context)
                                         else -> { flowInProgress = false; hotspotHint = true }
                                     }
@@ -309,9 +319,64 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                         HomeState.NOT_FOUND -> R.string.home_not_found_body
                         HomeState.WIFI_OFF -> R.string.home_wifi_off_body
                     }), style = MaterialTheme.typography.bodyMedium, color = Dash.Muted, textAlign = TextAlign.Center)
+                    if (displayState == HomeState.READY && !allPrereqsReady) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(stringResource(R.string.home_missing_prereqs, missingPrereqs), style = MaterialTheme.typography.bodySmall, color = Dash.Amber, textAlign = TextAlign.Center)
+                    }
                 }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly) {
-                    ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, context)
+                    if (connectionMode == "wireless") {
+                        Box(
+                        Modifier
+                            .wrapContentWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Dash.Tile)
+                            .border(1.5.dp, Dash.Teal.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
+                            .clickable {
+                                val next = if (lanMode == "hotspot") "wifi" else "hotspot"
+                                lanMode = next
+                                AppSettings.setLinkMode(context, next)
+                            }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+                            Icon(
+                                painterResource(if (lanMode == "hotspot") R.drawable.ic_hotspot else R.drawable.ic_wifi),
+                                contentDescription = null,
+                                tint = Dash.Teal,
+                                modifier = Modifier.size(28.dp),
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    stringResource(R.string.home_mode_label, if (lanMode == "hotspot") stringResource(R.string.tile_hotspot) else stringResource(R.string.tile_wifi)),
+                                    color = Dash.Text,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center,
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    stringResource(
+                                        R.string.home_mode_switch_hint,
+                                        if (lanMode == "hotspot") stringResource(R.string.tile_wifi) else stringResource(R.string.tile_hotspot),
+                                    ),
+                                    color = Dash.Muted,
+                                    fontSize = 12.sp,
+                                    textAlign = TextAlign.Center,
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    if (lanMode == "hotspot") stringResource(R.string.home_mode_hotspot_desc) else stringResource(R.string.home_mode_wifi_desc),
+                                    color = Dash.Amber,
+                                    fontSize = 11.sp,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                        }
+                    }
+                    }
+                    Spacer(Modifier.height(12.dp))
+            ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, context)
                     Spacer(Modifier.height(8.dp))
                     WorkflowStepper(serverRunning, connection, hotspotEnabled, bluetoothEnabled)
                     if (!(serverRunning && hotspotEnabled && bluetoothEnabled && connection.link != CarLink.NONE)) {
@@ -396,6 +461,57 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             Spacer(Modifier.height(24.dp))
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (connectionMode == "wireless") {
+                Box(
+                Modifier
+                    .wrapContentWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Dash.Tile)
+                    .border(1.5.dp, Dash.Teal.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
+                    .clickable {
+                        val next = if (lanMode == "hotspot") "wifi" else "hotspot"
+                        lanMode = next
+                        AppSettings.setLinkMode(context, next)
+                    }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+                    Icon(
+                        painterResource(if (lanMode == "hotspot") R.drawable.ic_hotspot else R.drawable.ic_wifi),
+                        contentDescription = null,
+                        tint = Dash.Teal,
+                        modifier = Modifier.size(28.dp),
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            stringResource(R.string.home_mode_label, if (lanMode == "hotspot") stringResource(R.string.tile_hotspot) else stringResource(R.string.tile_wifi)),
+                            color = Dash.Text,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            stringResource(
+                                R.string.home_mode_switch_hint,
+                                if (lanMode == "hotspot") stringResource(R.string.tile_wifi) else stringResource(R.string.tile_hotspot),
+                            ),
+                            color = Dash.Muted,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            if (lanMode == "hotspot") stringResource(R.string.home_mode_hotspot_desc) else stringResource(R.string.home_mode_wifi_desc),
+                            color = Dash.Amber,
+                            fontSize = 11.sp,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
+            }
+            Spacer(Modifier.height(12.dp))
             ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, context)
             Spacer(Modifier.height(12.dp))
             WorkflowStepper(serverRunning, connection, hotspotEnabled, bluetoothEnabled)

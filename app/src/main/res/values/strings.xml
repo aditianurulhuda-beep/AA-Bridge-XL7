@@ -109,6 +109,10 @@
     <string name="fgs_reconnecting_wireless">Reconnecting to %1$s…</string>
     <string name="wireless_open_to_reconnect">Open AA-Bridge XL7 to reconnect to %1$s</string>
     <string name="ring_ready">Connect</string>
+    <string name="home_mode_label">Connection mode: %1$s</string>
+    <string name="home_mode_switch_hint">Tap to switch to %1$s</string>
+    <string name="home_mode_hotspot_desc">Head unit connects to the phone hotspot.</string>
+    <string name="home_mode_wifi_desc">Phone and head unit share the same Wi-Fi network.</string>
     <string name="ring_searching">Stop</string>
     <string name="ring_connecting">Stop</string>
     <string name="ring_connected">Disconnect</string>

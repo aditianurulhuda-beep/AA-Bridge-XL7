@@ -108,6 +108,10 @@
     <string name="fgs_reconnecting_wireless">Menghubungkan ulang ke %1$s…</string>
     <string name="wireless_open_to_reconnect">Buka AA-Bridge XL7 untuk menghubungkan ulang ke %1$s</string>
     <string name="ring_ready">Hubungkan</string>
+    <string name="home_mode_label">Mode koneksi: %1$s</string>
+    <string name="home_mode_switch_hint">Ketuk untuk beralih ke %1$s</string>
+    <string name="home_mode_hotspot_desc">Head unit terhubung ke hotspot HP.</string>
+    <string name="home_mode_wifi_desc">HP dan head unit berada di jaringan Wi-Fi yang sama.</string>
     <string name="ring_searching">Stop</string>
     <string name="ring_connecting">Stop</string>
     <string name="ring_connected">Putuskan</string>

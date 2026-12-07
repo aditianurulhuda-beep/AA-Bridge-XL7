@@ -12,8 +12,8 @@ class AppStateTest {
 
     @Test
     fun homeStates() {
-        assertEquals(HomeState.NEEDS_TAP, homeState(serverRunning = false, carConnected = false))
-        assertEquals(HomeState.NEEDS_TAP, homeState(serverRunning = false, carConnected = true))
+        assertEquals(HomeState.READY, homeState(serverRunning = false, carConnected = false))
+        assertEquals(HomeState.READY, homeState(serverRunning = false, carConnected = true))
         assertEquals(HomeState.READY, homeState(serverRunning = true, carConnected = false))
         assertEquals(HomeState.CONNECTED, homeState(serverRunning = true, carConnected = true))
     }
@@ -29,7 +29,7 @@ class AppStateTest {
 
     @Test
     fun wirelessHomeStates() {
-        assertEquals(HomeState.NEEDS_TAP, homeState(false, false, WirelessPhase.SEARCHING))
+        assertEquals(HomeState.READY, homeState(false, false, WirelessPhase.SEARCHING))
         assertEquals(HomeState.SEARCHING, homeState(true, false, WirelessPhase.SEARCHING))
         assertEquals(HomeState.SEARCHING, homeState(true, false, WirelessPhase.RECONNECTING))
         assertEquals(HomeState.CONNECTING, homeState(true, false, WirelessPhase.CONNECTING))

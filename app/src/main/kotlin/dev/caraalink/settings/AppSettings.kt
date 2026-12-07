@@ -296,6 +296,20 @@ object AppSettings {
         }.logSwallowedFailure(context, "app-settings")
         .getOrDefault(false)
 
+    /** Persisted connection mode override: "auto", "usb", or "wireless". */
+    fun connectionModeOverride(context: Context): String =
+        prefs(context).getString("connection_mode_override", "auto") ?: "auto"
+
+    fun setConnectionModeOverride(context: Context, mode: String) =
+        prefs(context).edit().putString("connection_mode_override", mode).apply()
+
+    /** Persisted LAN mode: "hotspot" or "wifi". */
+    fun linkMode(context: Context): String =
+        prefs(context).getString("lan_mode", "hotspot") ?: "hotspot"
+
+    fun setLinkMode(context: Context, mode: String) =
+        prefs(context).edit().putString("lan_mode", mode).apply()
+
     /** True when Wi-Fi is turned on (regardless of whether connected to a network). */
     fun isWifiEnabled(context: Context): Boolean {
         val wifi = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return false

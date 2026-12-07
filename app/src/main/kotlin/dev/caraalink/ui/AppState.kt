@@ -10,7 +10,7 @@ enum class HomeState { READY, NEEDS_TAP, CONNECTED, SEARCHING, CONNECTING, NOT_F
 
 /** The server comes first: without it nothing works, car or not. */
 fun homeState(serverRunning: Boolean, carConnected: Boolean, wireless: WirelessPhase = WirelessPhase.IDLE): HomeState = when {
-    !serverRunning -> HomeState.NEEDS_TAP
+    !serverRunning -> HomeState.READY
     carConnected -> HomeState.CONNECTED
     wireless == WirelessPhase.SEARCHING || wireless == WirelessPhase.RECONNECTING -> HomeState.SEARCHING
     wireless == WirelessPhase.CONNECTING -> HomeState.CONNECTING

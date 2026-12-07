@@ -87,6 +87,7 @@ fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit) 
         LanguageRow()
         SectionHeader(stringResource(R.string.settings_section_connection))
         WirelessCarRow()
+        ConnectionModeRow()
         if (BuildConfig.DEBUG) {
             SectionHeader(stringResource(R.string.settings_section_tools))
             MockModeRow()
@@ -232,4 +233,31 @@ private fun SettingsRow(icon: Painter, label: String, supporting: String? = null
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.clickable(onClick = onClick),
     )
+}
+
+/** Override connection mode: Auto (default), USB, or Wireless. */
+@Composable
+private fun ConnectionModeRow() {
+    val context = LocalContext.current
+    var mode by remember { mutableStateOf(dev.caraalink.settings.AppSettings.connectionModeOverride(context)) }
+    DashGroup {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = { Text("Connection mode", style = MaterialTheme.typography.bodyLarge) },
+            supportingContent = { Text(if (mode == "auto") "Auto (USB if cable connected)" else if (mode == "usb") "USB (forced)" else "Wireless (forced)") },
+            trailingContent = {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf("auto" to "Auto", "usb" to "USB", "wireless" to "Wireless").forEach { (v, label) ->
+                        OutlinedButton(
+                            onClick = {
+                                mode = v
+                                dev.caraalink.settings.AppSettings.setConnectionModeOverride(context, v)
+                            },
+                            colors = ButtonDefaults.outlinedButtonColors(containerColor = if (mode == v) Dash.Teal.copy(alpha = 0.15f) else Color.Transparent),
+                        ) { Text(label, fontWeight = if (mode == v) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)) }
+                    }
+                }
+            },
+        )
+    }
 }
