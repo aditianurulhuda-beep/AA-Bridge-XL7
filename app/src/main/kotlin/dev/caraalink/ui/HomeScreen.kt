@@ -159,7 +159,7 @@ fun startWirelessAfterRelease(context: Context) {
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(onOpenSettings: () -> Unit) {
+fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}) {
     val context = LocalContext.current
     val serverRunning = rememberServerRunning()
     val connection = rememberConnection()
@@ -168,6 +168,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
     val mockMode = dev.caraalink.settings.AppSettings.mockMode(context)
     // Tracks whether the user is in the prerequisite setup flow started from the ring.
     var flowInProgress by remember { mutableStateOf(false) }
+    var prereqSettingsOpened by remember { mutableStateOf(false) }
     var lanMode by remember { mutableStateOf(AppSettings.linkMode(context)) }
     val connectionMode = when (AppSettings.connectionModeOverride(context)) {
         "usb" -> "usb"
@@ -216,14 +217,34 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
     // Auto-continue prerequisite setup when returning from system settings.
     // Only active while flowInProgress is true; never auto-starts the connection.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            if (!permissionsGranted(context)) {
+                onPermissionsRevoked()
+            }
+        }
+    }
     LaunchedEffect(lifecycle, flowInProgress) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             if (!flowInProgress || mockMode) return@repeatOnLifecycle
             when {
-                !AndroidAutoServer.isRunning() -> AndroidAutoServer.openSettings(context)
-                !modeReady -> if (lanMode == "wifi") AppSettings.openWifiSettings(context) else AppSettings.openHotspotSettings(context)
-                !AppSettings.isBluetoothEnabled(context) -> AppSettings.openBluetoothSettings(context)
-                else -> flowInProgress = false // all ready; user taps ring to start
+                !AndroidAutoServer.isRunning() -> { AndroidAutoServer.openSettings(context); prereqSettingsOpened = true }
+                !modeReady -> {
+                    if (!prereqSettingsOpened) {
+                        if (lanMode == "wifi") AppSettings.openWifiSettings(context) else AppSettings.openHotspotSettings(context)
+                        prereqSettingsOpened = true
+                    } else if (!AppSettings.isBluetoothEnabled(context)) {
+                        AppSettings.openBluetoothSettings(context)
+                        prereqSettingsOpened = true
+                    } else {
+                        // Hotspot detection is unreliable; proceed and let user retry if needed.
+                        flowInProgress = false
+                        prereqSettingsOpened = false
+                        hotspotHint = true
+                    }
+                }
+                !AppSettings.isBluetoothEnabled(context) -> { AppSettings.openBluetoothSettings(context); prereqSettingsOpened = true }
+                else -> { flowInProgress = false; prereqSettingsOpened = false }
             }
         }
     }
@@ -278,6 +299,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                                 else if (modeReady && AndroidAutoServer.isRunning() && AppSettings.isBluetoothEnabled(context)) startLan(context)
                                 else {
                                     flowInProgress = true
+                                    prereqSettingsOpened = false
                                     when {
                                         !AndroidAutoServer.isRunning() -> AndroidAutoServer.openSettings(context)
                                         !modeReady -> if (lanMode == "wifi") AppSettings.openWifiSettings(context) else AppSettings.openHotspotSettings(context)
@@ -399,12 +421,13 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                 when (state) {
                     HomeState.READY -> StatusRing(RingMode.IDLE, car, stringResource(if (allPrereqsReady) R.string.ring_ready else R.string.ring_ready_setup), onClick = {
                         if (mockMode) mockState = HomeState.SEARCHING
-                        else if (AppSettings.isLanReady(context) && AndroidAutoServer.isRunning() && AppSettings.isBluetoothEnabled(context)) startLan(context)
+                        else if (modeReady && AndroidAutoServer.isRunning() && AppSettings.isBluetoothEnabled(context)) startLan(context)
                         else {
                             flowInProgress = true
+                            prereqSettingsOpened = false
                             when {
                                 !AndroidAutoServer.isRunning() -> AndroidAutoServer.openSettings(context)
-                                !(AppSettings.isHotspotEnabled(context) || AppSettings.isWifiEnabled(context)) -> AppSettings.openHotspotSettings(context)
+                                !modeReady -> if (lanMode == "wifi") AppSettings.openWifiSettings(context) else AppSettings.openHotspotSettings(context)
                                 !AppSettings.isBluetoothEnabled(context) -> AppSettings.openBluetoothSettings(context)
                                 else -> { flowInProgress = false; hotspotHint = true }
                             }

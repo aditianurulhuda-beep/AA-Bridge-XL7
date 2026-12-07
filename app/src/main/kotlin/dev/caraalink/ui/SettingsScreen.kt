@@ -241,23 +241,24 @@ private fun ConnectionModeRow() {
     val context = LocalContext.current
     var mode by remember { mutableStateOf(dev.caraalink.settings.AppSettings.connectionModeOverride(context)) }
     DashGroup {
-        ListItem(
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            headlineContent = { Text("Connection mode", style = MaterialTheme.typography.bodyLarge) },
-            supportingContent = { Text(if (mode == "auto") "Auto (USB if cable connected)" else if (mode == "usb") "USB (forced)" else "Wireless (forced)") },
-            trailingContent = {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf("auto" to "Auto", "usb" to "USB", "wireless" to "Wireless").forEach { (v, label) ->
-                        OutlinedButton(
-                            onClick = {
-                                mode = v
-                                dev.caraalink.settings.AppSettings.setConnectionModeOverride(context, v)
-                            },
-                            colors = ButtonDefaults.outlinedButtonColors(containerColor = if (mode == v) Dash.Teal.copy(alpha = 0.15f) else Color.Transparent),
-                        ) { Text(label, fontWeight = if (mode == v) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)) }
-                    }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Connection mode", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+            Text(
+                if (mode == "auto") "Auto (USB if cable connected)" else if (mode == "usb") "USB (forced)" else "Wireless (forced)",
+                style = MaterialTheme.typography.bodySmall,
+                color = Dash.Muted,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("auto" to "Auto", "usb" to "USB", "wireless" to "Wireless").forEach { (v, label) ->
+                    OutlinedButton(
+                        onClick = {
+                            mode = v
+                            dev.caraalink.settings.AppSettings.setConnectionModeOverride(context, v)
+                        },
+                        colors = ButtonDefaults.outlinedButtonColors(containerColor = if (mode == v) Dash.Teal.copy(alpha = 0.15f) else Color.Transparent),
+                    ) { Text(label, fontWeight = if (mode == v) FontWeight.Bold else FontWeight.Normal) }
                 }
-            },
-        )
+            }
+        }
     }
 }

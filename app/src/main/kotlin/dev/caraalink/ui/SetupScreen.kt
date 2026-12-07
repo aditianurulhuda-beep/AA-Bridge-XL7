@@ -51,6 +51,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
@@ -134,6 +135,15 @@ fun SetupScreen(onDone: () -> Unit) {
                         }
                     })
                 }
+                if (step == 1) {
+                    Text(
+                        stringResource(R.string.setup_perm_required_to_skip),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Dash.Muted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    )
+                }
                 StepCard(2, step, R.string.setup_dev_title, R.string.setup_dev_body) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         GlowButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
@@ -158,10 +168,14 @@ fun SetupScreen(onDone: () -> Unit) {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { SendLogsLink() }
                 }
                 Spacer(Modifier.height(12.dp))
-                DashLink(stringResource(R.string.setup_skip), {
-                    AppSettings.setSetupComplete(context, true)
-                    onDone()
-                })
+                if (step > 1) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        DashLink(stringResource(R.string.setup_skip), {
+                            AppSettings.setSetupComplete(context, true)
+                            onDone()
+                        })
+                    }
+                }
                 Spacer(Modifier.height(24.dp))
             }
         }

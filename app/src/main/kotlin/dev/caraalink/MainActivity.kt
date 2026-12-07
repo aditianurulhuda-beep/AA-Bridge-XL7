@@ -60,7 +60,7 @@ class MainActivity : AppCompatActivity() {
         maybeAutoStartOnAttach(intent, recreated = savedInstanceState != null)
         maybeStartAaTls(intent)
         carLaunchPending = launchedByCar(intent)
-        val firstScreen = if (AppSettings.setupComplete(this)) Screen.HOME else Screen.SETUP
+        val firstScreen = if (AppSettings.setupComplete(this) && dev.caraalink.ui.permissionsGranted(this)) Screen.HOME else Screen.SETUP
         try {
             setContent {
                 AaBridgeTheme {
@@ -85,6 +85,7 @@ class MainActivity : AppCompatActivity() {
                         Screen.SETUP -> SetupScreen(onDone = { screen = Screen.HOME })
                         Screen.HOME -> HomeScreen(
                             onOpenSettings = { screen = Screen.SETTINGS },
+                            onPermissionsRevoked = { screen = Screen.SETUP },
                         )
                         Screen.SETTINGS -> SettingsScreen(
                             onBack = back,
