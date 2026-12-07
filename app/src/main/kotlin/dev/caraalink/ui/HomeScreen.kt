@@ -257,9 +257,9 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                         HomeState.READY -> stringResource(R.string.home_ready_title)
                         HomeState.NEEDS_TAP -> stringResource(R.string.home_needs_tap_title)
                         HomeState.CONNECTED -> "Suzuki XL7"
-                        HomeState.SEARCHING, HomeState.CONNECTING -> searchName ?: stringResource(R.string.nearby_your_car)
+                        HomeState.SEARCHING, HomeState.CONNECTING -> searchName
                         HomeState.NOT_FOUND -> if (connection.wireless == WirelessPhase.FAILED) {
-                            stringResource(R.string.home_failed_title, searchName ?: "")
+                            stringResource(R.string.home_failed_title, searchName)
                         } else {
                             stringResource(R.string.home_not_found_title)
                         }
@@ -316,9 +316,9 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                 HomeState.READY -> stringResource(R.string.home_ready_title)
                 HomeState.NEEDS_TAP -> stringResource(R.string.home_needs_tap_title)
                 HomeState.CONNECTED -> "Suzuki XL7"
-                HomeState.SEARCHING, HomeState.CONNECTING -> searchName ?: stringResource(R.string.nearby_your_car)
+                HomeState.SEARCHING, HomeState.CONNECTING -> searchName
                 HomeState.NOT_FOUND -> if (connection.wireless == WirelessPhase.FAILED) {
-                    stringResource(R.string.home_failed_title, searchName ?: "")
+                    stringResource(R.string.home_failed_title, searchName)
                 } else {
                     stringResource(R.string.home_not_found_title)
                 }
@@ -361,7 +361,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                 )
             }
             Spacer(Modifier.height(16.dp))
-            HomeActions(displayState, connection)
+            HomeActions(displayState)
             // Debug builds keep the log export on the home screen for testers.
             // Release builds tuck it away in Settings → About instead.
             if (BuildConfig.DEBUG) {
@@ -376,7 +376,6 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
 @Composable
 private fun HomeActions(
     state: HomeState,
-    connection: ConnectionSnapshot,
 ) {
     val context = LocalContext.current
     when (state) {

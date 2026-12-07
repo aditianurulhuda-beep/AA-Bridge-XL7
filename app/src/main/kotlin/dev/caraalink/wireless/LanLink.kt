@@ -166,6 +166,7 @@ class LanLink(
      * preferred over the active network: when the phone itself is the hotspot
      * the active network is cellular, but the car is on the wlan/ap address.
      */
+    @Suppress("DEPRECATION")
     private fun localAddress(): Inet4Address? {
         val fromWlan = runCatching {
             NetworkInterface.getNetworkInterfaces().toList()
@@ -198,6 +199,7 @@ class LanLink(
     }
 
     /** Router / MiFi address, used as the subnet base. In hotspot mode the phone IS the gateway. */
+    @Suppress("DEPRECATION")
     private fun gateway(local: Inet4Address): Inet4Address? {
         if (isHotspot()) return local
         val fromLink = runCatching {

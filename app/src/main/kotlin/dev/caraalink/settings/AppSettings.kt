@@ -234,24 +234,36 @@ object AppSettings {
         // Try the known hidden APIs first; OEMs rename/remove them, so fall
         // through to interface-based detection instead of returning false.
         if (wifi != null) {
-            for (name in listOf("isSoftApEnabled", "isWifiApEnabled", "getWifiApState")) {
-                runCatching {
-                    val method = wifi.javaClass.getMethod(name)
-                    method.isAccessible = true
-                    val result = method.invoke(wifi)
-                    val enabled = when (result) {
-                        is Boolean -> result
-                        is Int -> result != 0   // WIFI_AP_STATE_DISABLED == 11? treat non-disabled as on
-                        else -> null
-                    }
-                    if (enabled != null) return enabled
-                }
-            }
+            val reflected = tryReflectionHotspot(wifi)
+            if (reflected != null) return reflected
             Log.w("AppSettings", "isHotspotEnabled: no usable reflection method")
         }
         // Fallback: a phone hotspot exposes an ap*/wlan interface with an IP
         // even when the WifiManager hidden API is unavailable (MIUI/Android 14+).
-        return runCatching {
+        return detectHotspotViaInterfaces(context)
+    }
+
+    /** Attempts hidden WifiManager reflection; returns null if no usable method. */
+    private fun tryReflectionHotspot(wifi: WifiManager): Boolean? {
+        for (name in listOf("isSoftApEnabled", "isWifiApEnabled", "getWifiApState")) {
+            runCatching {
+                val method = wifi.javaClass.getMethod(name)
+                method.isAccessible = true
+                val result = method.invoke(wifi)
+                val enabled = when (result) {
+                    is Boolean -> result
+                    is Int -> result != 0   // WIFI_AP_STATE_DISABLED == 11? treat non-disabled as on
+                    else -> null
+                }
+                if (enabled != null) return enabled
+            }
+        }
+        return null
+    }
+
+    /** Interface-based hotspot detection (MIUI/Android 14+ fallback). */
+    private fun detectHotspotViaInterfaces(context: Context): Boolean =
+        runCatching {
             java.net.NetworkInterface.getNetworkInterfaces().toList()
                 .any { iface ->
                     (iface.name.startsWith("ap") || iface.name.startsWith("wlan")) &&
@@ -264,7 +276,6 @@ object AppSettings {
                     !wifiTransport
                 }.getOrDefault(true)
         }.getOrDefault(false)
-    }
 
     /** True when Wi-Fi is turned on (regardless of whether connected to a network). */
     fun isWifiEnabled(context: Context): Boolean {
@@ -307,14 +318,18 @@ object AppSettings {
     /** Heuristic: low-end device (<=4GB RAM or <=4 cores). */
     fun isLowEndDevice(context: Context): Boolean {
         val cores = Runtime.getRuntime().availableProcessors()
-        val ramGb = runCatching {
+        val ramGb = readTotalRamGb(context)
+        return ramGb < 4.0 || cores <= 4
+    }
+
+    /** Reads total device RAM in GB, defaulting to 4.0 on failure. */
+    private fun readTotalRamGb(context: Context): Double =
+        runCatching {
             val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
             val info = android.app.ActivityManager.MemoryInfo()
             am?.getMemoryInfo(info)
             info.totalMem / (1024.0 * 1024 * 1024)
         }.getOrNull() ?: 4.0
-        return ramGb < 4.0 || cores <= 4
-    }
 
     /** Persisted app language: "en", "id", or "" (follow system). */
     fun appLanguage(context: Context): String =
