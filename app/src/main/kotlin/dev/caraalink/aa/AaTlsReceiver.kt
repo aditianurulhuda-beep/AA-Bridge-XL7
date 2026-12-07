@@ -57,7 +57,7 @@ class AaTlsReceiver(
     data class Config(
         val mode: Mode = Mode.DIAL,
         val host: String = "127.0.0.1",
-        val port: Int = 5277,
+        val port: Int = AndroidAutoServer.PORT,
         val tlsRole: TlsRole = TlsRole.AUTO,
         val connectTimeoutMs: Int = 5_000,
         /** How long to wait for the TLS handshake before declaring the role wrong. */

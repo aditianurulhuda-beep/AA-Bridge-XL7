@@ -31,7 +31,7 @@ class AaVersionProbe(
 
     data class Config(
         val host: String = "127.0.0.1",
-        val port: Int = 5277,
+        val port: Int = AndroidAutoServer.PORT,
         val connectTimeoutMs: Int = 5_000,
         val readTimeoutMs: Int = 12_000,
         /** Stop after this many frames so a chatty peer can't fill the log. */

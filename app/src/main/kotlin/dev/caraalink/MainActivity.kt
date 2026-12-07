@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import dev.caraalink.aa.AaSessionProbe
 import dev.caraalink.aa.AaTlsReceiver
 import dev.caraalink.aa.AaVersionProbe
+import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.AboutScreen
@@ -189,7 +190,7 @@ class MainActivity : AppCompatActivity() {
         val config = AaTlsReceiver.Config(
             mode = mode,
             host = intent.getStringExtra("aa_host") ?: "127.0.0.1",
-            port = intent.getIntExtra("aa_port", 5277),
+            port = intent.getIntExtra("aa_port", AndroidAutoServer.PORT),
             tlsRole = role,
         )
         Log.i(TAG, "aa_tls: starting receiver $config")

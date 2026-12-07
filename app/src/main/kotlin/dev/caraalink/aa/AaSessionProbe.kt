@@ -43,7 +43,7 @@ class AaSessionProbe(
 
     data class Config(
         val host: String = "127.0.0.1",
-        val port: Int = 5277,
+        val port: Int = AndroidAutoServer.PORT,
         val connectTimeoutMs: Int = 5_000,
         val readTimeoutMs: Int = 15_000,
         // Discovery + audio focus + one CHANNEL_OPEN_REQUEST per registered
