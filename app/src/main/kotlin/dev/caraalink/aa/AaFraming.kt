@@ -1,5 +1,7 @@
 package dev.caraalink.aa
 
+import dev.caraalink.diagnostics.DiagnosticLogger
+
 /**
  * Android Auto's frame/message codec — the layer *below* the protocol and
  * *above* the socket. Everything here is taken from `opencardev/aasdk`
@@ -234,6 +236,20 @@ object AaFraming {
         val payload = ByteArray(frameSize)
         if (frameSize > 0) input.readFully(payload)
         return Frame(channelId, frameType, messageType, encryption, frameSize, totalSize, payload)
+    }
+
+    /** Logs a received frame (index + header + payload hex dump). */
+    fun logFrame(logger: DiagnosticLogger, index: Int, f: Frame) {
+        val enc = if (f.isPlain) "PLAIN" else "ENCRYPTED"
+        val mtype = if (f.messageType == MESSAGE_CONTROL) "CONTROL" else "SPECIFIC"
+        val named = if (f.channelId == CHANNEL_CONTROL && f.isPlain) {
+            controlMessageId(f.payload)?.let { " ${controlMessageName(it)}" } ?: ""
+        } else ""
+        logger.log(
+            "RX #$index ch=${channelName(f.channelId)}(${f.channelId}) " +
+                "type=${frameTypeName(f.frameType)} $enc $mtype size=${f.frameSize}$named"
+        )
+        if (f.payload.isNotEmpty()) logger.logBytes("RX", f.payload, minOf(f.payload.size, 256))
     }
 
     /** "FIRST|LAST", "BULK", ... for logs. */
