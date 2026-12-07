@@ -730,7 +730,7 @@ class AaSessionProbe(
                 logger.logBytes("RXBODY", body, minOf(body.size, 256))
                 when (id) {
                     AaFraming.MSG_SERVICE_DISCOVERY_REQUEST -> {
-                        decodeDiscoveryRequest(body)
+                        AaServiceDiscovery.decodeDiscoveryRequest(body, logger)
                         logger.log("rung 3 reached -- phone asked for service discovery")
                         everEstablished = true
                         runCatching { onEstablished?.invoke() }
@@ -815,44 +815,6 @@ class AaSessionProbe(
      * arrived, unwrap said NEED_UNWRAP, and we blocked waiting for data we
      * had already been given).
      */
-    private fun decodeDiscoveryRequest(body: ByteArray) {
-        val fields = runCatching { AaProtobuf.parse(body) }.getOrElse {
-            logger.log("  could not parse discovery request: ${it.message}")
-            return
-        }
-        for (f in fields) {
-            when (f.number) {
-                4 -> logger.log("  label_text='${AaProtobuf.utf8(f)}'")
-                5 -> logger.log("  device_name='${AaProtobuf.utf8(f)}'")
-                6 -> logger.log("  phone_info (${f.bytes?.size ?: 0}B)")
-                1, 2, 3 -> logger.log("  icon field ${f.number} (${f.bytes?.size ?: 0}B)")
-            }
-        }
-    }
-
-    /** ServiceDiscoveryResponse.proto: field 1 = repeated service.Service. */
-    private fun decodeServiceDiscovery(body: ByteArray) {
-        val fields = runCatching { AaProtobuf.parse(body) }.getOrElse {
-            logger.log("  could not parse discovery response: ${it.message}")
-            return
-        }
-        logger.log("SERVICE_DISCOVERY_RESPONSE ${body.size}B, ${fields.count { it.number == 1 }} channel(s)")
-        for (f in fields) {
-            if (f.number != 1 || f.bytes == null) continue
-            val channel = runCatching { AaProtobuf.parse(f.bytes) }
-                .onFailure { logger.log("  could not parse service channel: ${it.message}") }
-                .getOrNull() ?: continue
-            val id = channel.firstOrNull { it.number == 1 }?.varint ?: -1
-            val kinds = channel.filter { it.number in 2..14 }
-                .joinToString(",") { AaServiceDiscovery.serviceName(it.number.toInt()) }
-            logger.log("  channel id=$id other_fields=[$kinds]")
-        }
-        val displayName = fields.firstOrNull { it.number == 14 }?.let { AaProtobuf.utf8(it) }
-        if (!displayName.isNullOrBlank()) logger.log("  display_name=$displayName")
-        logger.log("rung 3 reached -- channel list above")
-        Log.i(TAG, "service discovery decoded")
-    }
-
     private fun logPeer(engine: SSLEngine) {
         val session = engine.session
         val peer = runCatching { session.peerCertificates }.getOrNull()
