@@ -78,7 +78,9 @@ class SocketTransport(
     private fun acceptLoop(server: ServerSocket, port: Int) {
         while (running.get()) {
             val socket = try { server.accept() } catch (e: IOException) { break }
-            val iface = runCatching { java.net.NetworkInterface.getByInetAddress(socket.localAddress)?.name }.getOrNull()
+            val iface = runCatching { java.net.NetworkInterface.getByInetAddress(socket.localAddress)?.name }
+                .onFailure { logger.log("SocketTransport: interface lookup failed: $it") }
+                .getOrNull()
             if (!accepts(iface)) {
                 logger.log("refused tcp:$port from ${socket.remoteSocketAddress} on $iface")
                 runCatching { socket.close() }

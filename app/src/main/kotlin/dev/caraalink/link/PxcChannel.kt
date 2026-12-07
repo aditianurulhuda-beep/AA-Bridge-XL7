@@ -108,6 +108,7 @@ class PxcChannel(
         when {
             cmd == CLIENT_INFO -> {
                 runCatching { onClientInfo(JSONObject(String(body, Charsets.UTF_8))) }
+                    .onFailure { logger.log("PXC CLIENT_INFO parse failed: $it") }
                 stream.write(head(cmd + 1, clientInfoReply(), 0))
             }
             needsReply(cmd) -> stream.write(head(cmd + 1, replyBody(cmd) ?: ByteArray(0), 0))

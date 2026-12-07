@@ -111,7 +111,8 @@ class DeveloperToolsActivity : Activity() {
         return runCatching {
             contentResolver.openOutputStream(uri)?.use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
             name
-        }.getOrNull()
+        }.logSwallowedFailure(this, "dev-tools")
+        .getOrNull()
     }
 
     private fun button(label: String, onClick: () -> Unit) = MaterialButton(

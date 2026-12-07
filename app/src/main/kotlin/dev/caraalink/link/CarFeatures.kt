@@ -9,6 +9,7 @@ import android.location.LocationManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Looper
+import dev.caraalink.diagnostics.logSwallowedFailure
 import org.json.JSONObject
 
 /**
@@ -40,6 +41,7 @@ class CarFeatures(private val context: Context) {
     fun stop() {
         if (!started) return
         runCatching { context.getSystemService(LocationManager::class.java).removeUpdates(listener) }
+            .logSwallowedFailure(context, "car-features")
         started = false
     }
 

@@ -944,7 +944,9 @@ class AaSessionProbe(
         logger.log("SERVICE_DISCOVERY_RESPONSE ${body.size}B, ${fields.count { it.number == 1 }} channel(s)")
         for (f in fields) {
             if (f.number != 1 || f.bytes == null) continue
-            val channel = runCatching { AaProtobuf.parse(f.bytes) }.getOrNull() ?: continue
+            val channel = runCatching { AaProtobuf.parse(f.bytes) }
+                .onFailure { logger.log("  could not parse service channel: ${it.message}") }
+                .getOrNull() ?: continue
             val id = channel.firstOrNull { it.number == 1 }?.varint ?: -1
             val kinds = channel.filter { it.number in 2..14 }
                 .joinToString(",") { serviceName(it.number.toInt()) }
