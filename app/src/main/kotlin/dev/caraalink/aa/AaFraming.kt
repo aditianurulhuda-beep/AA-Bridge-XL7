@@ -215,6 +215,27 @@ object AaFraming {
         else -> "msg#$id"
     }
 
+    /** Reads one frame from [input] and returns its parsed header + payload. */
+    fun readFrame(input: java.io.DataInputStream): Frame {
+        val header = ByteArray(2)
+        input.readFully(header)
+        val channelId = header[0].toInt() and 0xFF
+        val flags = header[1].toInt() and 0xFF
+        val frameType = flags and 0x03
+        val messageType = flags and 0x04
+        val encryption = flags and 0x08
+
+        val sizeField = if (frameType == FRAME_FIRST) 6 else 2
+        val sizeBytes = ByteArray(sizeField)
+        input.readFully(sizeBytes)
+        val frameSize = u16(sizeBytes, 0)
+        val totalSize = if (sizeField == 6) u32(sizeBytes, 2) else frameSize
+
+        val payload = ByteArray(frameSize)
+        if (frameSize > 0) input.readFully(payload)
+        return Frame(channelId, frameType, messageType, encryption, frameSize, totalSize, payload)
+    }
+
     /** "FIRST|LAST", "BULK", ... for logs. */
     fun frameTypeName(t: Int): String = when (t) {
         FRAME_BULK -> "BULK"

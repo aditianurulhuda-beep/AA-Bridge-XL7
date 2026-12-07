@@ -412,7 +412,7 @@ class AaSessionProbe(
             logger.logBytes("TX", request, request.size)
             output.write(request); output.flush()
 
-            val response = readFrame(input)
+            val response = AaFraming.readFrame(input)
             logFrame(1, response)
             val versionId = AaFraming.controlMessageId(response.payload)
             if (versionId != AaFraming.MSG_VERSION_RESPONSE) {
@@ -833,7 +833,7 @@ class AaSessionProbe(
         /** Next encapsulated-SSL record body, skipping anything else. */
         fun nextRecord(): ByteArray {
             while (true) {
-                val frame = readFrame(input)
+                val frame = AaFraming.readFrame(input)
                 val id = AaFraming.controlMessageId(frame.payload)
                 if (id == AaFraming.MSG_ENCAPSULATED_SSL) {
                     val record = frame.payload.copyOfRange(2, frame.payload.size)
@@ -958,26 +958,6 @@ class AaSessionProbe(
                 logger.log("  local[$i] '${it.subjectX500Principal.name}'")
             }
         }
-    }
-
-    private fun readFrame(input: DataInputStream): AaFraming.Frame {
-        val header = ByteArray(2)
-        input.readFully(header)
-        val channelId = header[0].toInt() and 0xFF
-        val flags = header[1].toInt() and 0xFF
-        val frameType = flags and 0x03
-        val messageType = flags and 0x04
-        val encryption = flags and 0x08
-
-        val sizeField = if (frameType == AaFraming.FRAME_FIRST) 6 else 2
-        val sizeBytes = ByteArray(sizeField)
-        input.readFully(sizeBytes)
-        val frameSize = AaFraming.u16(sizeBytes, 0)
-        val totalSize = if (sizeField == 6) AaFraming.u32(sizeBytes, 2) else frameSize
-
-        val payload = ByteArray(frameSize)
-        if (frameSize > 0) input.readFully(payload)
-        return AaFraming.Frame(channelId, frameType, messageType, encryption, frameSize, totalSize, payload)
     }
 
     private fun logFrame(index: Int, f: AaFraming.Frame) {
