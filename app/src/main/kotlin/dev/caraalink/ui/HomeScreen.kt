@@ -164,6 +164,12 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
     val mockMode = dev.caraalink.settings.AppSettings.mockMode(context)
     // Tracks whether the user is in the prerequisite setup flow started from the ring.
     var flowInProgress by remember { mutableStateOf(false) }
+    val allPrereqsReady = AndroidAutoServer.isRunning() && AppSettings.isLanReady(context) && AppSettings.isBluetoothEnabled(context)
+    val missingPrereqs = buildList {
+        if (!AndroidAutoServer.isRunning()) add(stringResource(R.string.home_aa_server))
+        if (!AppSettings.isLanReady(context)) add(stringResource(R.string.tile_hotspot))
+        if (!AppSettings.isBluetoothEnabled(context)) add(stringResource(R.string.tile_bluetooth))
+    }.joinToString(", ")
     var mockState by remember { mutableStateOf(HomeState.READY) }
     LaunchedEffect(mockState, mockMode) {
         if (!mockMode) return@LaunchedEffect
@@ -257,7 +263,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                     val warning = rememberVectorPainter(Icons.Rounded.Warning)
                     AnimatedContent(targetState = displayState, label = "ring") { state ->
                         when (state) {
-                            HomeState.READY -> StatusRing(RingMode.IDLE, car, stringResource(R.string.ring_ready), onClick = {
+                            HomeState.READY -> StatusRing(RingMode.IDLE, car, stringResource(if (allPrereqsReady) R.string.ring_ready else R.string.ring_ready_setup), onClick = {
                                 if (mockMode) mockState = HomeState.SEARCHING
                                 else if (AppSettings.isLanReady(context) && AndroidAutoServer.isRunning() && AppSettings.isBluetoothEnabled(context)) startLan(context)
                                 else {
@@ -326,7 +332,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             val warning = rememberVectorPainter(Icons.Rounded.Warning)
             AnimatedContent(targetState = displayState, label = "ring") { state ->
                 when (state) {
-                    HomeState.READY -> StatusRing(RingMode.IDLE, car, stringResource(R.string.ring_ready), onClick = {
+                    HomeState.READY -> StatusRing(RingMode.IDLE, car, stringResource(if (allPrereqsReady) R.string.ring_ready else R.string.ring_ready_setup), onClick = {
                         if (mockMode) mockState = HomeState.SEARCHING
                         else if (AppSettings.isLanReady(context) && AndroidAutoServer.isRunning() && AppSettings.isBluetoothEnabled(context)) startLan(context)
                         else {
@@ -374,6 +380,10 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             Text(title, style = MaterialTheme.typography.headlineMedium, color = Dash.Text, textAlign = TextAlign.Center)
             Spacer(Modifier.height(6.dp))
             Text(stringResource(body), style = MaterialTheme.typography.bodyLarge, color = Dash.Muted, textAlign = TextAlign.Center)
+            if (displayState == HomeState.READY && !allPrereqsReady) {
+                Spacer(Modifier.height(6.dp))
+                Text(stringResource(R.string.home_missing_prereqs, missingPrereqs), style = MaterialTheme.typography.bodySmall, color = Dash.Amber, textAlign = TextAlign.Center)
+            }
             if (hotspotHint && !AppSettings.isLanReady(context)) {
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.home_hotspot_required_body), style = MaterialTheme.typography.bodyMedium, color = Dash.Amber, textAlign = TextAlign.Center)
@@ -533,21 +543,3 @@ fun SendLogsLink() {
     }
 }
 
-/** A device with the remembered car's name, one tap away. */
-@Composable
-private fun SuggestionTile(name: String, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(Dash.Tile)
-            .border(1.dp, Dash.Teal.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(painterResource(R.drawable.ic_car), contentDescription = null, tint = Dash.Teal)
-        Spacer(Modifier.width(12.dp))
-        Text(stringResource(R.string.home_found_nearby, name), color = Dash.Text, style = MaterialTheme.typography.bodyLarge)
-    }
-}

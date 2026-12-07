@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("io.gitlab.arturbosch.detekt")
 }
 
 /** Release signing comes from the gitignored keystore.properties. Without it, release builds come out unsigned. */
@@ -14,6 +15,11 @@ val releaseKeys = rootProject.file("keystore.properties").takeIf { it.exists() }
 fun gitSha(short: Int = 10): String = runCatching {
     providers.exec { commandLine("git", "rev-parse", "--short=$short", "HEAD") }.standardOutput.asText.get().trim()
 }.getOrDefault("unknown")
+
+detekt {
+    buildUponDefaultConfig = true
+    allRules = false
+}
 
 android {
     namespace = "dev.aditixl7"

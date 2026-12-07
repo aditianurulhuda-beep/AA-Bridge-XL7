@@ -27,8 +27,6 @@ class CarStatusPresentation(
     display: Display,
     private val screen: CarScreen,
     private val onOpenAa: () -> Unit,
-    /** Which payment the support page shows; Developer tools overrides it to capture both. */
-    private val egypt: Boolean = dev.caraalink.support.SupportAsk.inEgypt(context),
 ) : Presentation(context, display) {
 
     override fun onCreate(savedInstanceState: Bundle?) {

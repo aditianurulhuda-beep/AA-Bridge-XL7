@@ -215,7 +215,6 @@ class MainActivity : AppCompatActivity() {
     // the attach intent here instead of onCreate.
     override fun onResume() {
         super.onResume()
-        val byCar = carLaunchPending
         carLaunchPending = false
     }
 

@@ -596,7 +596,6 @@ class CarSession(
 
     companion object {
         private const val TAG = "CarSession"
-        private const val APPSTATUS_BACKGROUND = 0x20030
         private const val MAX_PULL_QUEUE = 2
         private const val ENCODER_STALL_MS = 200L
         /** A frame queued longer than this means the car fell behind: skip ahead to a fresh keyframe. */

@@ -170,7 +170,4 @@ class AaCarPresentation(
         setContentView(root)
     }
 
-    private fun dp(v: Int) = TypedValue.applyDimension(
-        TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), context.resources.displayMetrics,
-    ).toInt()
 }

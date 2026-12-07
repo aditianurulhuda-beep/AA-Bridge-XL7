@@ -20,46 +20,26 @@
     <string name="home_ready_title">Ready to drive</string>
     <string name="home_ready_body">Tap the ring to connect wirelessly.</string>
     <string name="home_connect_wireless">Connect without a cable</string>
-    <string name="home_connect_lan">Connect over same Wi-Fi network</string>
-    <string name="home_turn_on_hotspot">Turn on phone hotspot</string>
-    <string name="home_turn_off_hotspot">Turn off phone hotspot</string>
-    <string name="home_turn_on_bluetooth">Turn on Bluetooth</string>
-    <string name="home_turn_off_bluetooth">Turn off Bluetooth</string>
-    <string name="home_turn_on_wifi">Turn on Wi-Fi</string>
-    <string name="home_turn_off_wifi">Turn off Wi-Fi</string>\n    <string name="home_aa_server">AA Server</string>\n    <string name="tile_hotspot">Hotspot</string>\n    <string name="tile_bluetooth">Bluetooth</string>\n    <string name="tile_wifi">Wi-Fi</string>
+    <string name="home_aa_server">AA Server</string>
+    <string name="tile_hotspot">Hotspot</string>
+    <string name="tile_bluetooth">Bluetooth</string>
+    <string name="tile_wifi">Wi-Fi</string>
     <string name="home_searching_body">Looking for your car… Keep the car screen on.</string>
-    <string name="home_use_another_car">Use another car</string>
-    <string name="home_connecting_title">Connecting…</string>
     <string name="home_connecting_body">Android Auto will appear on your car screen.</string>
     <string name="home_not_found_title">Can\'t find your car</string>
     <string name="home_failed_title">Couldn\'t connect to %1$s</string>
     <string name="home_not_found_body">Make sure the car screen is on and showing the CarbitLink page, and your phone is close by.</string>
     <string name="home_try_again">Search car again</string>
-    <string name="home_headunit_wifi_restarted">Wi-Fi head unit restarted</string>
     <string name="home_still_failing_hint">Still failing? Wait 60–120s, or restart the head unit, then try again.</string>
-    <string name="home_choose_car">Choose another car</string>
     <string name="home_found_nearby">Found %1$s nearby</string>
     <string name="home_wifi_off_title">Turn on Wi-Fi</string>
     <string name="home_wifi_off_body">AA-Bridge XL7 needs Wi-Fi on to reach your car. You don\'t have to join a network.</string>
     <string name="home_wifi_settings">Wi-Fi settings</string>
-    <string name="home_disconnect">Disconnect</string>
     <string name="home_send_logs">Send logs</string>
-    <string name="home_hotspot_required_title">Turn on hotspot or Wi-Fi</string>
     <string name="home_hotspot_required_body">AA-Bridge XL7 needs Wi-Fi or phone hotspot to reach your car wirelessly. Turn one on, then tap Connect without a cable.</string>
-    <string name="home_open_hotspot">Open hotspot settings</string>
-    <string name="home_reconnect_title">Connection lost</string>
-    <string name="home_reconnect_body">Wireless connection to your car was lost. Reconnect?</string>
-    <string name="home_reconnect">Reconnect to car</string>
     <string name="home_needs_tap_title">Start Android Auto</string>
     <string name="home_needs_tap_body">Its server is off. One tap fixes it.</string>
-    <string name="home_connected_title">Connected</string>
     <string name="home_connected_body">Android Auto is on your car screen.</string>
-    <string name="row_server">Android Auto server</string>
-    <string name="row_car">Car</string>
-    <string name="state_running">Running</string>
-    <string name="state_off">Off</string>
-    <string name="state_not_connected">Not connected</string>
-    <string name="state_connected">Connected</string>
     <string name="open_aa">Open Android Auto</string>
     <string name="settings">Settings</string>\n    <string name="settings_section_language">Language</string>\n    <string name="settings_section_connection">Connection</string>\n    <string name="settings_section_tools">Tools</string>\n    <string name="settings_section_about">About</string>
     <string name="help">Help</string>
@@ -76,14 +56,7 @@
     <string name="setup_car_title">Connect to your car</string>
     <string name="setup_car_body">Plug in, then choose AA-Bridge XL7 and Always. Or connect without a cable.</string>
     <string name="setup_skip">Skip setup (continue to app)</string>
-    <string name="nearby_title">Nearby cars</string>
-    <string name="nearby_looking">Looking for your car…</string>
-    <string name="nearby_tap">Tap to connect</string>
     <string name="nearby_your_car">Your car</string>
-    <string name="nearby_hint">Not listed? Make sure the car screen is on and showing the CarbitLink page.</string>
-    <string name="nearby_use_lan">Use the same Wi-Fi network instead</string>
-    <string name="nearby_permission_title">Allow Nearby devices</string>
-    <string name="nearby_permission_body">AA-Bridge XL7 needs Nearby devices to find your car.</string>
     <string name="settings_wireless_car">Wireless car</string>
     <string name="settings_forget">Forget</string>
     <string name="settings_updates">Check for updates</string>
@@ -142,24 +115,9 @@
     <string name="ring_needs_tap">Open AA</string>
     <string name="ring_not_found">Retry</string>
     <string name="ring_wifi_off">Wi-Fi settings</string>
-    <string name="tile_server">Server</string>
-    <string name="tile_car">Car</string>
-    <string name="tile_link">Link</string>
-    <string name="link_wireless_short">Wireless</string>
-    <string name="link_cable_short">Cable</string>
 
     <!-- Support ask: Arabic on every phone, so these have no translations. -->
     <string name="support_if_helped" translatable="false">لو الابلكيشن ساعدك واستفدت بيه</string>
-    <string name="support_popup_body" translatable="false">أنا علي، اللي عامل AA Bridge، وهيفضل مجاني. تقدر تدعمه بتمن فنجان قهوة، مثلاً 50 أو 100 جنيه، أو بأي مبلغ يريحك. ومفيش أي إلزام، ودعوة حلوة منك تفرق معايا زيها زي أي مبلغ.</string>
-    <string name="support_action" translatable="false">ادعم AA Bridge</string>
-    <string name="support_not_now" translatable="false">مش دلوقتي</string>
-    <string name="support_already" translatable="false">دعمت قبل كده</string>
-    <string name="support_thanks" translatable="false">شكرًا إنك دعمت AA Bridge.</string>
-    <string name="support_banner" translatable="false">لو الابلكيشن ساعدك، ادعمه بتمن فنجان قهوة</string>
-    <string name="support_instapay" translatable="false">InstaPay (داخل مصر)</string>
-    <string name="support_paypal" translatable="false">PayPal (خارج مصر)</string>
-    <string name="support_not_in_egypt" translatable="false">مش في مصر؟</string>
-    <string name="support_in_egypt" translatable="false">في مصر؟</string>
     <string name="car_support_line" translatable="false">ادعمه بتمن فنجان قهوة، مثلاً 50 أو 100 جنيه</string>
     <string name="car_support_open_aa" translatable="false">افتح Android Auto</string>
     <string name="language_label">Language / Bahasa</string>
@@ -173,4 +131,6 @@
     <string name="hint_not_found">Check Wi-Fi/hotspot and ensure car screen is on phone-link page</string>
     <string name="hint_wifi_off">Turn on Wi-Fi or hotspot</string>
     <string name="hint_ready"></string>
+    <string name="home_missing_prereqs">Missing: %1$s</string>
+    <string name="ring_ready_setup">Setup</string>
 </resources>
