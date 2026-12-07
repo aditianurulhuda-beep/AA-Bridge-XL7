@@ -223,4 +223,21 @@ object AaFraming {
         FRAME_MIDDLE -> "MIDDLE"
         else -> "frame$t"
     }
+
+    /** True if [nal] (one or more Annex-B NAL units) contains an IDR slice (type 5). */
+    fun containsIdr(nal: ByteArray): Boolean {
+        var i = 0
+        while (i < nal.size - 4) {
+            if (nal[i] == 0.toByte() && nal[i + 1] == 0.toByte() &&
+                (nal[i + 2] == 1.toByte() || (nal[i + 2] == 0.toByte() && i + 3 < nal.size && nal[i + 3] == 1.toByte()))
+            ) {
+                val headerAt = if (nal[i + 2] == 1.toByte()) i + 3 else i + 4
+                if (headerAt < nal.size && (nal[headerAt].toInt() and 0x1F) == 5) return true
+                i = headerAt
+            } else {
+                i++
+            }
+        }
+        return false
+    }
 }

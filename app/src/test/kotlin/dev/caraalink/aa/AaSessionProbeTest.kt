@@ -45,27 +45,27 @@ class AaSessionProbeTest {
         // NAL unit: 00 00 01 | 0x25 (0010 0101 -> type 5 = IDR), plus trailing byte
         // so the loop has room to run (size >= 5).
         val nal = byteArrayOf(0x00, 0x00, 0x01, 0x25, 0x00)
-        assertTrue(probe.containsIdr(nal))
+        assertTrue(AaFraming.containsIdr(nal))
     }
 
     @Test
     fun `containsIdr returns true for NAL with IDR slice (type 5, 4-byte start code)`() {
         // NAL unit: 00 00 00 01 | 0x25 (type 5 = IDR), plus trailing byte.
         val nal = byteArrayOf(0x00, 0x00, 0x00, 0x01, 0x25, 0x00)
-        assertTrue(probe.containsIdr(nal))
+        assertTrue(AaFraming.containsIdr(nal))
     }
 
     @Test
     fun `containsIdr returns false for non-IDR slice (type 1 = non-IDR)`() {
         // NAL unit: 00 00 01 | 0x21 (0010 0001 -> type 1 = coded slice non-IDR)
         val nal = byteArrayOf(0x00, 0x00, 0x01, 0x21)
-        assertFalse(probe.containsIdr(nal))
+        assertFalse(AaFraming.containsIdr(nal))
     }
 
     @Test
     fun `containsIdr returns false for empty or too-short NAL`() {
-        assertFalse(probe.containsIdr(byteArrayOf()))
-        assertFalse(probe.containsIdr(byteArrayOf(0x00, 0x00, 0x01)))
+        assertFalse(AaFraming.containsIdr(byteArrayOf()))
+        assertFalse(AaFraming.containsIdr(byteArrayOf(0x00, 0x00, 0x01)))
     }
 
     @Test
@@ -76,6 +76,6 @@ class AaSessionProbeTest {
             0x00, 0x00, 0x01, 0x21, 0x00, // NAL type 1
             0x00, 0x00, 0x00, 0x01, 0x25, 0x00, // NAL type 5 (IDR), 4-byte start code
         )
-        assertTrue(probe.containsIdr(nal))
+        assertTrue(AaFraming.containsIdr(nal))
     }
 }

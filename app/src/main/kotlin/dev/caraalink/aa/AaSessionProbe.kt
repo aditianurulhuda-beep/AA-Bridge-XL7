@@ -147,23 +147,6 @@ class AaSessionProbe(
         cachedKeyframe?.let { sink(0L, it) }
     }
 
-    /** True if [nal] (one or more Annex-B NAL units) contains an IDR slice (type 5). */
-    internal fun containsIdr(nal: ByteArray): Boolean {
-        var i = 0
-        while (i < nal.size - 4) {
-            if (nal[i] == 0.toByte() && nal[i + 1] == 0.toByte() &&
-                (nal[i + 2] == 1.toByte() || (nal[i + 2] == 0.toByte() && i + 3 < nal.size && nal[i + 3] == 1.toByte()))
-            ) {
-                val headerAt = if (nal[i + 2] == 1.toByte()) i + 3 else i + 4
-                if (headerAt < nal.size && (nal[headerAt].toInt() and 0x1F) == 5) return true
-                i = headerAt
-            } else {
-                i++
-            }
-        }
-        return false
-    }
-
     @Volatile
     private var activeChannel: AaTlsChannel? = null
 
@@ -627,7 +610,7 @@ class AaSessionProbe(
                             var ts = 0L
                             for (i in 0 until 8) ts = (ts shl 8) or (chBody[i].toLong() and 0xFF)
                             val frame = chBody.copyOfRange(8, chBody.size)
-                            if (containsIdr(frame)) cachedKeyframe = frame
+                            if (AaFraming.containsIdr(frame)) cachedKeyframe = frame
                             lastVideoFrameAt = System.currentTimeMillis()
                             hasReceivedVideo = true
                             videoThisConnection = true
