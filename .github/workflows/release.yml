@@ -70,3 +70,40 @@ jobs:
         run: gh release upload "${{ github.ref_name }}" AA-Bridge-XL7.apk --clobber
         env:
           GH_TOKEN: ${{ github.token }}
+
+      - name: Prune older minor version releases (keep latest 2 series)
+        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          # Tentukan tag yang memicu workflow ini (fallback ke release terbaru jika tidak ada ref)
+          CURRENT_TAG="${{ github.ref_name }}"
+          if [[ -z "$CURRENT_TAG" ]]; then
+            CURRENT_TAG=$(gh release list --repo "${{ github.repository }}" --limit 1 --json tagName --jq '.[0].tagName')
+          fi
+
+          # Ambil prefix major.minor dari tag terbaru, contoh: v1.2.3 -> v1.2
+          CURRENT_PREFIX=$(echo "$CURRENT_TAG" | sed -E 's/^(v[0-9]+\.[0-9]+).*/\1/')
+
+          # Pisahkan major dan minor
+          MAJOR=$(echo "$CURRENT_PREFIX" | sed -E 's/v([0-9]+)\.[0-9]+/\1/')
+          MINOR=$(echo "$CURRENT_PREFIX" | sed -E 's/v[0-9]+\.([0-9]+)/\1/')
+
+          # Hitung minor versi sebelumnya, contoh: v1.2 -> v1.1
+          PREV_MINOR=$((MINOR - 1))
+          PREV_PREFIX="v${MAJOR}.${PREV_MINOR}"
+
+          echo "Menjaga release series: $CURRENT_PREFIX dan $PREV_PREFIX"
+
+          # Hapus semua release yang bukan dari 2 series terbaru
+          while IFS= read -r tag; do
+            [[ -z "$tag" ]] && continue
+            if [[ "$tag" == "$CURRENT_PREFIX"* ]] || [[ "$tag" == "$PREV_PREFIX"* ]]; then
+              echo "Keep: $tag"
+            else
+              echo "Delete: $tag"
+              gh release delete "$tag" --repo "${{ github.repository }}" --yes || true
+            fi
+          done < <(gh release list --repo "${{ github.repository }}" --limit 100 --json tagName --jq '.[].tagName')
