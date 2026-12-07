@@ -39,6 +39,8 @@ The app runs on your phone. It starts a local Android Auto session and sends it 
 
 Download the latest [AA-Bridge-XL7.apk](https://github.com/aditianurulhuda-beep/AA-Bridge-XL7/releases/latest/download/AA-Bridge-XL7.apk). Android asks once to allow installs from your browser or chat app. The app checks this repository for updates by itself.
 
+See the [Releases page](https://github.com/aditianurulhuda-beep/AA-Bridge-XL7/releases) for the changelog and older builds.
+
 ## Setup
 
 The app walks you through this the first time:
