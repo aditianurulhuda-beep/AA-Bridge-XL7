@@ -40,28 +40,11 @@ class AppStateTest {
     }
 
     @Test
-    fun autoConnectOnlyWhenIdle() {
-        val idle = ConnectionSnapshot()
-        assertTrue(shouldAutoConnect(idle, hasRememberedCar = true))
-        assertTrue(shouldAutoConnect(idle.copy(wireless = WirelessPhase.NOT_FOUND), true))
-        assertFalse(shouldAutoConnect(idle, hasRememberedCar = false))
-        assertFalse(shouldAutoConnect(idle.copy(link = CarLink.CABLE), true))
-        assertFalse(shouldAutoConnect(idle.copy(link = CarLink.WIRELESS, wireless = WirelessPhase.SEARCHING), true))
-        assertFalse(shouldAutoConnect(idle.copy(wireless = WirelessPhase.CONNECTING), true))
-    }
-
-    @Test
     fun onlyARepeatedPlugInEventLeavesTheRunningCableSessionAlone() {
         val cable = ConnectionSnapshot(link = CarLink.CABLE)
         assertTrue(isRepeatedAttach(redelivered = true, cable))
         assertFalse(isRepeatedAttach(redelivered = false, cable))
         assertFalse(isRepeatedAttach(redelivered = true, ConnectionSnapshot()))
-    }
-
-    @Test
-    fun autoConnectNeverBesideACableSession() {
-        val cableAfterRetry = ConnectionSnapshot(phase = dev.caraalink.connection.ConnectionPhase.STREAMING)
-        assertFalse(shouldAutoConnect(cableAfterRetry, hasRememberedCar = true))
     }
 
     @Test

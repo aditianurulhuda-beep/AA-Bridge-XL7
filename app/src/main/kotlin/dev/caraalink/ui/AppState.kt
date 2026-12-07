@@ -22,12 +22,6 @@ fun homeState(serverRunning: Boolean, carConnected: Boolean, wireless: WirelessP
 /** The car the last search was for, so Try again doesn't silently switch to the remembered one. */
 fun carToRetry(snapshot: ConnectionSnapshot, remembered: RememberedCar?): RememberedCar? = snapshot.target ?: remembered
 
-/** Opening the app connects to the remembered car, unless a cable or wireless attempt is already running. */
-fun shouldAutoConnect(snapshot: ConnectionSnapshot, hasRememberedCar: Boolean): Boolean =
-    hasRememberedCar && snapshot.link == CarLink.NONE && !snapshot.phase.isCarConnected() && snapshot.wireless in setOf(
-        WirelessPhase.IDLE, WirelessPhase.NOT_FOUND, WirelessPhase.FAILED, WirelessPhase.WIFI_OFF,
-    )
-
 /** A recreated activity gets its old plug-in event again; a running cable session must not restart for it. */
 fun isRepeatedAttach(redelivered: Boolean, snapshot: ConnectionSnapshot): Boolean =
     redelivered && snapshot.link == CarLink.CABLE
