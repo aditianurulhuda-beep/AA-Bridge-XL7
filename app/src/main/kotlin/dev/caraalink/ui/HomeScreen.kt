@@ -205,6 +205,30 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
     // connected to any Wi-Fi network, it can be the access point itself.
     // Don't let WIFI_OFF hide the LAN button.
     val displayState = if (mockMode) mockState else (if (state == HomeState.WIFI_OFF) HomeState.READY else state)
+    // Auto-start when Wi-Fi becomes available (if enabled). Cooldown 10s.
+    val autoStartEnabled = AppSettings.autoStartOnHeadUnit(context)
+    var lastAutoStart by remember { mutableStateOf(0L) }
+    DisposableEffect(context, autoStartEnabled, allPrereqsReady, displayState) {
+        if (!autoStartEnabled || !allPrereqsReady || displayState != HomeState.READY) {
+            onDispose { }
+        } else {
+            val cm = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+            val callback = object : android.net.ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: android.net.Network) {
+                    val now = System.currentTimeMillis()
+                    if (now - lastAutoStart < 10_000) return
+                    lastAutoStart = now
+                    startLan(context)
+                }
+            }
+            val req = android.net.NetworkRequest.Builder()
+                .addTransportType(android.net.NetworkCapabilities.TRANSPORT_WIFI)
+                .build()
+            cm.registerNetworkCallback(req, callback)
+            onDispose { cm.unregisterNetworkCallback(callback) }
+        }
+    }
+
     val searchName = stringResource(R.string.nearby_your_car)
     // Poll hotspot status so the "turn on hotspot" hint can appear/disappear.
     var hotspotEnabled by remember { mutableStateOf(AppSettings.isHotspotEnabled(context)) }
