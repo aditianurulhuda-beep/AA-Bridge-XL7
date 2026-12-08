@@ -8,15 +8,11 @@ This started as a fork of [AA Bridge](https://github.com/alimorgaan/AA-Bridge) b
 
 The app runs on your phone. It starts a local Android Auto session and sends it to the head unit, over a USB cable or wirelessly over the same Wi-Fi network / the phone's own hotspot. Touches on the car screen go back to Android Auto.
 
-<p align="center">
-</p>
 
 ## Screenshots
 
 <p align="center">
   <img src="docs/screenshots/home-revamp.jpg" alt="Home screen (revamped)" height="440" />
-</p>
-<p align="center">
 </p>
 
 ## Will it work in my car?
