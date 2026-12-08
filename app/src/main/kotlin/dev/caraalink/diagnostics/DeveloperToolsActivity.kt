@@ -60,6 +60,19 @@ class DeveloperToolsActivity : Activity() {
         root.addView(button("Connection diagnostics") {
             startActivity(Intent(this@DeveloperToolsActivity, ConnectionDiagnosticsActivity::class.java))
         })
+        root.addView(button("Connection history") {
+            val entries = dev.caraalink.diagnostics.ConnectionHistory.all(this@DeveloperToolsActivity)
+            val msg = if (entries.isEmpty()) "No history yet." else entries.joinToString("\n") { e ->
+                val d = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(e.timestamp))
+                "$d  ${e.mode}  ${e.durationMs/1000}s"
+            }
+            android.app.AlertDialog.Builder(this@DeveloperToolsActivity)
+                .setTitle("Connection history")
+                .setMessage(msg)
+                .setPositiveButton("Clear") { _, _ -> dev.caraalink.diagnostics.ConnectionHistory.clear(this@DeveloperToolsActivity) }
+                .setNegativeButton("Close", null)
+                .show()
+        })
         root.addView(button("Reset support asks") {
             dev.caraalink.settings.AppSettings.resetSupportAsks(this)
             Toast.makeText(this, "Support asks reset", Toast.LENGTH_SHORT).show()

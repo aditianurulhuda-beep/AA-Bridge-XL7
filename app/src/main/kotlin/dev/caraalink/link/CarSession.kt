@@ -58,8 +58,12 @@ class CarSession(
     private var frameRequests = 0L
     private var pendingRequests = 0
     private var waitingForKey = true
+    private var sessionStartMs = 0L
+    private var sessionMode = "usb"
 
     fun start(): Boolean {
+        sessionMode = "usb"
+        sessionStartMs = System.currentTimeMillis()
         val accessory = accessory ?: return false
         val conn = UsbAccessoryConnection.open(context, accessory) ?: run {
             logger.log("openAccessory() returned null")
@@ -85,6 +89,8 @@ class CarSession(
      * Wi-Fi Direct to the ordinary Wi-Fi interface.
      */
     fun startWireless(allowLan: Boolean = false) {
+        sessionMode = "wireless"
+        sessionStartMs = System.currentTimeMillis()
         features.start()
         transport = SocketTransport(logger, channels(), ::onTransportClosed, allowLan).also { it.start() }
     }
@@ -108,6 +114,11 @@ class CarSession(
 
     private fun onTransportClosed(reason: String) {
         Log.i(TAG, "transport closed: $reason")
+        if (sessionStartMs > 0) {
+            val dur = System.currentTimeMillis() - sessionStartMs
+            dev.caraalink.diagnostics.ConnectionHistory.record(context, sessionMode, dur)
+            sessionStartMs = 0L
+        }
         release()
         ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ERROR, lastError = reason) }
         onEnded(reason)
