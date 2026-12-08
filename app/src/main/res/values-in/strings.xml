@@ -118,7 +118,7 @@
     <string name="ring_connecting">Stop</string>
     <string name="ring_connected">Putuskan</string>
     <string name="ring_needs_tap">Buka AA</string>
-    <string name="ring_not_found">Coba lagi</string>
+    <string name="ring_not_found">Ketuk untuk coba lagi</string>
     <string name="ring_wifi_off">Setelan Wi-Fi</string>
     <!-- Support ask: Arabic on every phone, so these have no translations. -->
     <string name="support_if_helped" translatable="false">لو الابلكيشن ساعدك واستفدت بيه</string>

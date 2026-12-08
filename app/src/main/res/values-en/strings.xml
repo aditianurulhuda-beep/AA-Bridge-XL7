@@ -90,7 +90,7 @@
     <string name="ring_connecting">Stop</string>
     <string name="ring_connected">Disconnect</string>
     <string name="ring_needs_tap">Open AA</string>
-    <string name="ring_not_found">Not found</string>
+    <string name="ring_not_found">Tap to retry</string>
     <string name="ring_wifi_off">Wi-Fi settings</string>
 
     <!-- Support ask: Arabic on every phone, so these have no translations. -->

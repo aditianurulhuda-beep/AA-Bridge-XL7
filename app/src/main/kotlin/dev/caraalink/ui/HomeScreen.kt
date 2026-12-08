@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -321,7 +322,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                             HomeState.CONNECTING -> StatusRing(RingMode.CONNECTING, car, stringResource(R.string.ring_connecting), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
                             HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected), onClick = { if (mockMode) { mockState = HomeState.READY; showTurnOffServerPrompt = true } else { stopLink(context); showTurnOffServerPrompt = true } })
                             HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, painterResource(R.drawable.ic_touch_app), stringResource(R.string.ring_needs_tap), onClick = { AndroidAutoServer.openSettings(context) })
-                            HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_not_found), onClick = {
+                            HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, rememberVectorPainter(Icons.Rounded.Refresh), stringResource(R.string.ring_not_found), onClick = {
                                 if (mockMode) mockState = HomeState.READY
                                  else if (!allPrereqsReady) {
                                      flowInProgress = true
@@ -470,7 +471,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                     HomeState.CONNECTING -> StatusRing(RingMode.CONNECTING, car, stringResource(R.string.ring_connecting), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
                     HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected), onClick = { if (mockMode) { mockState = HomeState.READY; showTurnOffServerPrompt = true } else { stopLink(context); showTurnOffServerPrompt = true } })
                     HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, painterResource(R.drawable.ic_touch_app), stringResource(R.string.ring_needs_tap), onClick = { AndroidAutoServer.openSettings(context) })
-                    HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_not_found), onClick = {
+                    HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, rememberVectorPainter(Icons.Rounded.Refresh), stringResource(R.string.ring_not_found), onClick = {
                         if (mockMode) mockState = HomeState.READY
                                  else if (!allPrereqsReady) {
                                      flowInProgress = true
