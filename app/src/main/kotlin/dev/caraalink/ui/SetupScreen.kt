@@ -30,6 +30,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Done
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -146,6 +149,11 @@ fun SetupScreen(onDone: () -> Unit) {
                 }
                 StepCard(2, step, R.string.setup_dev_title, R.string.setup_dev_body) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            DevGuideRow(Icons.Rounded.Settings, stringResource(R.string.setup_dev_guide_1))
+                            DevGuideRow(Icons.Rounded.Search, stringResource(R.string.setup_dev_guide_2))
+                            DevGuideRow(Icons.Rounded.Done, stringResource(R.string.setup_dev_guide_3))
+                        }
                         GlowButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
                         TextButton(onClick = {
                             AppSettings.setDevModeConfirmed(context, true)
@@ -230,5 +238,14 @@ private fun StepCard(number: Int, current: Int, title: Int, body: Int, action: (
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun DevGuideRow(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Icon(icon, contentDescription = null, tint = Dash.Teal, modifier = Modifier.size(22.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
