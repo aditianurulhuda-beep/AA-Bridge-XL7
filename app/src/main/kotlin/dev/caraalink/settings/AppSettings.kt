@@ -35,6 +35,13 @@ object AppSettings {
     fun carConnectedOnce(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.CAR_CONNECTED_ONCE, false)
     fun autoStartOnHeadUnit(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.AUTO_START_ON_HEAD_UNIT, false)
     fun setAutoStartOnHeadUnit(context: Context, value: Boolean) = prefs(context).edit { putBoolean(PreferenceKeys.AUTO_START_ON_HEAD_UNIT, value) }
+
+    /** SSID of the network where the head unit was last connected (for auto-start gating). */
+    fun lastConnectedSsid(context: Context): String = prefs(context).getString(PreferenceKeys.LAST_CONNECTED_SSID, "") ?: ""
+    fun setLastConnectedSsid(context: Context, ssid: String) = prefs(context).edit { putString(PreferenceKeys.LAST_CONNECTED_SSID, ssid) }
+
+    fun lastConnectedGateway(context: Context): String = prefs(context).getString(PreferenceKeys.LAST_CONNECTED_GATEWAY, "") ?: ""
+    fun setLastConnectedGateway(context: Context, gw: String) = prefs(context).edit { putString(PreferenceKeys.LAST_CONNECTED_GATEWAY, gw) }
     fun setCarConnectedOnce(context: Context) = prefs(context).edit { putBoolean(PreferenceKeys.CAR_CONNECTED_ONCE, true) }
 
     fun supportHelped(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.SUPPORT_HELPED, false)

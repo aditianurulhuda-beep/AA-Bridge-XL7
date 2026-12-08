@@ -215,6 +215,14 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
             val cm = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
             val callback = object : android.net.ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: android.net.Network) {
+                    // Only auto-start when the head unit is on the same network as last time
+                    // (hotspot or the same Wi-Fi router), to avoid triggering on unrelated Wi-Fi.
+                    val lastGw = AppSettings.lastConnectedGateway(context)
+                    val wm = context.getSystemService(android.content.Context.WIFI_SERVICE) as? android.net.wifi.WifiManager
+                    val currentGw = wm?.dhcpInfo?.gateway?.let { g ->
+                        "${g and 0xFF}.${(g shr 8) and 0xFF}.${(g shr 16) and 0xFF}.${(g shr 24) and 0xFF}"
+                    } ?: ""
+                    if (lastGw.isNotEmpty() && currentGw.isNotEmpty() && lastGw != currentGw) return
                     val now = System.currentTimeMillis()
                     if (now - lastAutoStart < 10_000) return
                     lastAutoStart = now
@@ -305,6 +313,17 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
     // Auto-dismiss inline hint once the link is (re)connected or hotspot turns on.
     if (displayState == HomeState.CONNECTED || hotspotEnabled) {
         hotspotHint = false
+    }
+    // Remember the network gateway on successful connection, for auto-start gating.
+    LaunchedEffect(displayState) {
+        if (displayState == HomeState.CONNECTED) {
+            val wm = context.getSystemService(android.content.Context.WIFI_SERVICE) as? android.net.wifi.WifiManager
+            val g = wm?.dhcpInfo?.gateway ?: 0
+            if (g != 0) {
+                val ip = "${g and 0xFF}.${(g shr 8) and 0xFF}.${(g shr 16) and 0xFF}.${(g shr 24) and 0xFF}"
+                AppSettings.setLastConnectedGateway(context, ip)
+            }
+        }
     }
 
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
