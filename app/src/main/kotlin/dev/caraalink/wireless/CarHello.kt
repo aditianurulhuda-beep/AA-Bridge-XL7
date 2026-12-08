@@ -13,6 +13,10 @@ object CarHello {
     const val REQUEST = 0x70000010
     const val ANSWER = 0x70000011
     const val CARBITLINK_PACKAGE = "net.easyconn.carman.wws"
+    // Canonical app package name reported to the head unit. Kept stable across
+    // debug/release even though the debug build has an applicationIdSuffix
+    // (".debug") so the two variants can coexist on one device.
+    const val APP_PACKAGE = "com.aditianurulhuda.aaxl7"
 
     fun packet(packageName: String): ByteArray {
         // Package names are [A-Za-z0-9._] only, so no JSON escaping is needed.

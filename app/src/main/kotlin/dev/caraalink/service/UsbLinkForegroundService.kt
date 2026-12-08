@@ -506,7 +506,7 @@ class UsbLinkForegroundService : Service() {
         Thread({
             val before = SocketTransport.accepted
             for (port in ports) {
-                for ((label, pkg) in listOf("own" to packageName, "carbitlink" to CarHello.CARBITLINK_PACKAGE)) {
+                for ((label, pkg) in listOf("own" to CarHello.APP_PACKAGE, "carbitlink" to CarHello.CARBITLINK_PACKAGE)) {
                     val answered = CarHello.send(host, local, pkg, port)
                     val until = android.os.SystemClock.elapsedRealtime() + HELLO_WAIT_MS
                     while (SocketTransport.accepted == before && android.os.SystemClock.elapsedRealtime() < until) Thread.sleep(100)

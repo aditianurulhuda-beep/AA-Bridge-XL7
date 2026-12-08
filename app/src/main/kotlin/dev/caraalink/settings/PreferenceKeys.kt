@@ -23,6 +23,7 @@ object PreferenceKeys {
     const val WIRELESS_CAR_ADDRESS = "wireless_car_address"
     const val WIRELESS_CAR_NAME = "wireless_car_name"
     const val WIRELESS_LAN_MODE = "wireless_lan_mode"
+    const val AUTO_START_ON_HEAD_UNIT = "auto_start_on_head_unit"
 
     // ---- Video ----
     const val VIDEO_RESOLUTION_MODE = "video_resolution_mode"

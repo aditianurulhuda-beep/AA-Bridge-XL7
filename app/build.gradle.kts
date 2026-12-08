@@ -71,6 +71,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Differentiate the debug install from the release one so both can
+            // coexist on the same device (release keeps com.aditianurulhuda.aaxl7).
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
