@@ -12,6 +12,7 @@
     <circle cx="74" cy="118" r="10" fill="#1F2A1F"/>
     <circle cx="126" cy="118" r="10" fill="#1F2A1F"/>
   </g>
+  <text x="100" y="108" text-anchor="middle" fill="#1F2A1F" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="800">XL7</text>
   <text x="178" y="78" fill="#D9C9A3" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="44" font-weight="700" letter-spacing="-1">AA-Bridge</text>
   <text x="178" y="124" fill="#9FB08A" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="30" font-weight="600" letter-spacing="3">XL7</text>
 </svg>
