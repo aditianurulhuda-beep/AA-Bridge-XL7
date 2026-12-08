@@ -18,6 +18,7 @@ The app runs on your phone. It starts a local Android Auto session and sends it 
   <img src="docs/screenshots/home-searching.png" alt="AA-Bridge XL7 looking for the head unit" height="440" />
   <img src="docs/screenshots/nearby-cars.jpg" alt="Choosing the car from the Nearby cars list" height="440" />
   <img src="docs/screenshots/home-connected.jpg" alt="Connected, with Android Auto on the car screen" height="440" />
+  <img src="docs/screenshots/home-revamp.jpg" alt="Home screen (revamped)" height="440" />
 </p>
 <p align="center">
   <img src="docs/screenshots/car-screen.jpg" alt="Android Auto with Google Maps and media on the car screen" width="640" />
@@ -70,6 +71,8 @@ The XL7 head unit has no usable Wi-Fi Direct menu, but it answers when the phone
 3. Tap **Connect without a cable** in AA-Bridge XL7.
 
 The app finds the head unit by mDNS (`_EasyConn._tcp.`) or by probing the local subnet for the CarbitLink hello port, sends the same hello used by Wi-Fi Direct, and waits for the car to connect back on the mirror ports. When the phone itself is the hotspot, it uses its own `wlan`/`ap` address as the network gateway instead of the cellular one. The head unit's address is discovered every time, so this keeps working when the network changes. A dropped link opens a fresh session and retries rather than stopping on the first Wi-Fi blip. The mode is remembered.
+
+**Auto-start (optional):** in Settings → Connection, enable "Auto-start when head unit detected". When enabled, AA-Bridge XL7 starts the link automatically once the phone and the head unit are on the same network (Wi-Fi router, or the phone's hotspot after the head unit joins it). No manual tap required.
 
 If it cannot find your car, send the logs from Developer tools and include the head unit model and the network in use.
 
