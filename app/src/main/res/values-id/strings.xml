@@ -35,6 +35,7 @@
     <string name="home_needs_tap_title">Mulai Android Auto</string>
     <string name="home_needs_tap_body">Servernya mati. Satu ketukan memperbaikinya.</string>
     <string name="home_connected_body">Android Auto ada di layar mobil Anda.</string>
+    <string name="home_connected_title">Suzuki XL7</string>
     <string name="open_aa">Buka Android Auto</string>
     <string name="settings">Pengaturan</string>\n    <string name="settings_section_language">Bahasa</string>\n    <string name="settings_section_connection">Koneksi</string>\n    <string name="settings_section_tools">Alat</string>\n    <string name="settings_section_about">Tentang</string>
     <string name="help">Bantuan</string>

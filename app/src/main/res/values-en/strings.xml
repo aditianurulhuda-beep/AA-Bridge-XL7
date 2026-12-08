@@ -36,6 +36,7 @@
     <string name="home_needs_tap_title">Start Android Auto</string>
     <string name="home_needs_tap_body">Its server is off. One tap fixes it.</string>
     <string name="home_connected_body">Android Auto is on your car screen.</string>
+    <string name="home_connected_title">Suzuki XL7</string>
     <string name="open_aa">Open Android Auto</string>
     <string name="settings">Settings</string>
     <string name="help">Help</string>
