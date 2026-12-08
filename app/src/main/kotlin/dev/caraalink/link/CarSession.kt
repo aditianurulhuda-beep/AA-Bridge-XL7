@@ -60,10 +60,12 @@ class CarSession(
     private var waitingForKey = true
     private var sessionStartMs = 0L
     private var sessionMode = "usb"
+    private var retryCount = 0
 
     fun start(): Boolean {
         sessionMode = "usb"
         sessionStartMs = System.currentTimeMillis()
+        retryCount = 0
         val accessory = accessory ?: return false
         val conn = UsbAccessoryConnection.open(context, accessory) ?: run {
             logger.log("openAccessory() returned null")
@@ -91,6 +93,7 @@ class CarSession(
     fun startWireless(allowLan: Boolean = false) {
         sessionMode = "wireless"
         sessionStartMs = System.currentTimeMillis()
+        retryCount = 0
         features.start()
         transport = SocketTransport(logger, channels(), ::onTransportClosed, allowLan).also { it.start() }
     }
@@ -118,6 +121,22 @@ class CarSession(
             val dur = System.currentTimeMillis() - sessionStartMs
             dev.caraalink.diagnostics.ConnectionHistory.record(context, sessionMode, dur)
             sessionStartMs = 0L
+        }
+        // Auto-reconnect with exponential backoff (max 3 retries), unless user stopped.
+        if (!released && !reason.contains("stopped by user", ignoreCase = true) && retryCount < 3) {
+            retryCount++
+            val delay = (1 shl (retryCount - 1)) * 2000L  // 2s, 4s, 8s
+            Log.i(TAG, "auto-reconnect attempt $retryCount in ${delay}ms")
+            ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.RECONNECTING, lastError = "reconnecting...") }
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                if (released) return@postDelayed
+                val ok = if (sessionMode == "wireless") { startWireless(); true } else start()
+                if (!ok) {
+                    ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ERROR, lastError = reason) }
+                    onEnded(reason)
+                }
+            }, delay)
+            return
         }
         release()
         ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ERROR, lastError = reason) }
