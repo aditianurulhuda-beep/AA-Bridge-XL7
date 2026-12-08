@@ -317,8 +317,8 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                                     }
                                 }
                             })
-                            HomeState.SEARCHING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_searching), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
-                            HomeState.CONNECTING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_connecting), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
+                            HomeState.SEARCHING -> StatusRing(RingMode.SEARCHING, car, stringResource(R.string.ring_searching), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
+                            HomeState.CONNECTING -> StatusRing(RingMode.CONNECTING, car, stringResource(R.string.ring_connecting), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
                             HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected), onClick = { if (mockMode) { mockState = HomeState.READY; showTurnOffServerPrompt = true } else { stopLink(context); showTurnOffServerPrompt = true } })
                             HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, painterResource(R.drawable.ic_touch_app), stringResource(R.string.ring_needs_tap), onClick = { AndroidAutoServer.openSettings(context) })
                             HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_not_found), onClick = {
@@ -466,8 +466,8 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                             }
                         }
                     })
-                    HomeState.SEARCHING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_searching), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
-                    HomeState.CONNECTING -> StatusRing(RingMode.SPIN, car, stringResource(R.string.ring_connecting), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
+                    HomeState.SEARCHING -> StatusRing(RingMode.SEARCHING, car, stringResource(R.string.ring_searching), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
+                    HomeState.CONNECTING -> StatusRing(RingMode.CONNECTING, car, stringResource(R.string.ring_connecting), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
                     HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected), onClick = { if (mockMode) { mockState = HomeState.READY; showTurnOffServerPrompt = true } else { stopLink(context); showTurnOffServerPrompt = true } })
                     HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, painterResource(R.drawable.ic_touch_app), stringResource(R.string.ring_needs_tap), onClick = { AndroidAutoServer.openSettings(context) })
                     HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_not_found), onClick = {

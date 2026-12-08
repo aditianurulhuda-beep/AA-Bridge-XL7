@@ -61,7 +61,7 @@ import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.CarLink
 
-enum class RingMode { IDLE, SPIN, FULL, ALERT }
+enum class RingMode { IDLE, SEARCHING, CONNECTING, FULL, ALERT }
 
 /** The dashboard's soft light behind the ring; its colour follows the status. */
 fun Modifier.dashGlow(glow: Color): Modifier = background(Dash.Background).drawBehind {
@@ -72,20 +72,25 @@ fun Modifier.dashGlow(glow: Color): Modifier = background(Dash.Background).drawB
 @Composable
 fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val motion = rememberInfiniteTransition(label = "ring")
-    val angle by motion.animateFloat(0f, 360f, infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "spin")
     val breath by motion.animateFloat(0.55f, 1f, infiniteRepeatable(tween(1800), RepeatMode.Reverse), label = "breath")
-    // Ring (arc) color: red for idle/alert, khaki for searching/connecting, green for connected.
+    val pulse by motion.animateFloat(0f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pulse")
+    // Searching: red <-> gray; connecting: gray <-> green.
+    val searchingColor = if (pulse < 0.5f) Color(0xFFEF4444) else Color(0xFF9CA3AF)
+    val connectingColor = if (pulse < 0.5f) Color(0xFF9CA3AF) else Color(0xFF22C55E)
+    // Ring (arc) color.
     val arcColor = when (mode) {
         RingMode.IDLE -> Color(0xFFEF4444)
         RingMode.ALERT -> Color(0xFFEF4444)
-        RingMode.SPIN -> Color(0xFF8B7355)
+        RingMode.SEARCHING -> searchingColor
+        RingMode.CONNECTING -> connectingColor
         RingMode.FULL -> Color(0xFF22C55E)
     }
-    // Label & icon color: green for ready/connected, khaki for searching/connecting, red for alert.
+    // Label & icon color.
     val labelColor = when (mode) {
         RingMode.IDLE -> Color(0xFF22C55E)
         RingMode.ALERT -> Color(0xFFEF4444)
-        RingMode.SPIN -> Color(0xFF8B7355)
+        RingMode.SEARCHING -> Color(0xFFEF4444)
+        RingMode.CONNECTING -> Color(0xFF22C55E)
         RingMode.FULL -> Color(0xFFEF4444)
     }
     val colors = if (mode == RingMode.ALERT) listOf(Color(0xFFEF4444), Color(0xFFDC2626), Color(0xFFEF4444)) else listOf(arcColor, arcColor, arcColor)
@@ -96,19 +101,19 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
             val arcSize = androidx.compose.ui.geometry.Size(size.width - inset * 2, size.height - inset * 2)
             val topLeft = Offset(inset, inset)
             drawArc(Dash.Track, 0f, 360f, false, topLeft, arcSize, style = Stroke(width))
+            val isSearchingOrConnecting = mode == RingMode.SEARCHING || mode == RingMode.CONNECTING
             if (mode == RingMode.IDLE) {
                 drawArc(Brush.sweepGradient(listOf(Color(0xFFEF4444), Color(0xFFEF4444))), 0f, 360f, false, topLeft, arcSize, style = Stroke(width, cap = StrokeCap.Round))
                 return@Canvas
             }
             val brush = Brush.sweepGradient(colors)
-            val sweep = if (mode == RingMode.SPIN) 95f else 360f
-            val glowAlpha = if (mode == RingMode.SPIN) 0.35f else 0.3f * breath
-            rotate(if (mode == RingMode.SPIN) angle else -90f) {
-                // Wide faint strokes under the ring read as glow without a blur pass.
-                drawArc(brush, 0f, sweep, false, topLeft, arcSize, alpha = glowAlpha * 0.5f, style = Stroke(width * 3.2f, cap = StrokeCap.Round))
-                drawArc(brush, 0f, sweep, false, topLeft, arcSize, alpha = glowAlpha, style = Stroke(width * 1.9f, cap = StrokeCap.Round))
-                drawArc(brush, 0f, sweep, false, topLeft, arcSize, style = Stroke(width, cap = StrokeCap.Round))
-            }
+            val sweep = if (isSearchingOrConnecting) 360f else 360f
+            val glowAlpha = if (isSearchingOrConnecting) 0.35f else 0.3f * breath
+            // No rotation: color alternates instead of a spinning arc.
+            // Wide faint strokes under the ring read as glow without a blur pass.
+            drawArc(brush, 0f, sweep, false, topLeft, arcSize, alpha = glowAlpha * 0.5f, style = Stroke(width * 3.2f, cap = StrokeCap.Round))
+            drawArc(brush, 0f, sweep, false, topLeft, arcSize, alpha = glowAlpha, style = Stroke(width * 1.9f, cap = StrokeCap.Round))
+            drawArc(brush, 0f, sweep, false, topLeft, arcSize, style = Stroke(width, cap = StrokeCap.Round))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(icon, contentDescription = label, tint = labelColor, modifier = Modifier.size(46.dp))
