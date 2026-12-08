@@ -447,7 +447,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                             Icon(
                                 painterResource(if (lanMode == "hotspot") R.drawable.ic_hotspot else R.drawable.ic_wifi),
                                 contentDescription = null,
-                                tint = Color(0xFF2E7D32),
+                                tint = Color(0xFF22C55E),
                                 modifier = Modifier.size(28.dp),
                             )
                             Spacer(Modifier.width(12.dp))
@@ -601,7 +601,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                     Icon(
                         painterResource(if (lanMode == "hotspot") R.drawable.ic_hotspot else R.drawable.ic_wifi),
                         contentDescription = null,
-                        tint = Color(0xFF2E7D32),
+                        tint = Color(0xFF22C55E),
                         modifier = Modifier.size(28.dp),
                     )
                     Spacer(Modifier.width(12.dp))
@@ -759,7 +759,7 @@ private fun ConnectivityTile(
     warning: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    val onColor = Color(0xFF22C55E)
+    val onColor = Dash.Teal
     val offColor = Color(0xFF9A9388)
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val color = if (on) onColor else offColor
