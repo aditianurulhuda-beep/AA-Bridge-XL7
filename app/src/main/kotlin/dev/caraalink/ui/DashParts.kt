@@ -100,6 +100,7 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
             val inset = 14.dp.toPx()
             val arcSize = androidx.compose.ui.geometry.Size(size.width - inset * 2, size.height - inset * 2)
             val topLeft = Offset(inset, inset)
+            drawCircle(Brush.radialGradient(listOf(Color(0xFF2A2A2A), Color(0xFF000000))), center = Offset(size.width/2f, size.height/2f), radius = size.minDimension/2f)
             drawArc(Dash.Track, 0f, 360f, false, topLeft, arcSize, style = Stroke(width))
             val isSearchingOrConnecting = mode == RingMode.SEARCHING || mode == RingMode.CONNECTING
             if (mode == RingMode.IDLE) {
