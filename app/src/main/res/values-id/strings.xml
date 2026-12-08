@@ -46,9 +46,9 @@
     <string name="setup_perm_button">Izinkan</string>
     <string name="setup_dev_title">Aktifkan mode pengembang Android Auto</string>
     <string name="setup_dev_body">Di pengaturan Android Auto, ketuk Versi 10 kali.</string>
-    <string name="setup_dev_guide_1">Buka pengaturan Android Auto.</string>
-    <string name="setup_dev_guide_2">Cari “Pengaturan developer”.</string>
-    <string name="setup_dev_guide_3">Aktifkan “Start head unit server”.</string>
+    <string name="setup_dev_guide_1">Buka Android Auto, ketuk “Versi” 10 kali.</string>
+    <string name="setup_dev_guide_2">Buka menu “Pengaturan developer”.</string>
+    <string name="setup_dev_guide_3">Aktifkan “Start head unit server” (atau “Wireless projection”).</string>
     <string name="setup_dev_done">Saya sudah</string>
     <string name="setup_server_title">Mulai server Android Auto</string>
     <string name="setup_server_body">Ketuk ⋮, lalu Mulai server head unit.</string>
