@@ -716,7 +716,7 @@ private fun ConnectivityToggles(
                 iconRes = R.drawable.ic_aa_server,
                 on = AndroidAutoServer.isRunning(),
                 onClick = { AndroidAutoServer.openSettings(context); onDismissTurnOffPrompt() },
-                warning = turnOffServerPrompt,
+                warning = turnOffServerPrompt || !AndroidAutoServer.isRunning(),
                 modifier = Modifier.weight(1f),
             )
             ConnectivityTile(
@@ -724,6 +724,7 @@ private fun ConnectivityToggles(
                 iconRes = R.drawable.ic_hotspot,
                 on = hotspotEnabled,
                 onClick = { AppSettings.openHotspotSettings(context) },
+                warning = !hotspotEnabled,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -733,6 +734,7 @@ private fun ConnectivityToggles(
                 iconRes = R.drawable.ic_bluetooth,
                 on = bluetoothEnabled,
                 onClick = { AppSettings.openBluetoothSettings(context) },
+                warning = !bluetoothEnabled,
                 modifier = Modifier.weight(1f),
             )
             ConnectivityTile(
@@ -740,6 +742,7 @@ private fun ConnectivityToggles(
                 iconRes = R.drawable.ic_wifi,
                 on = wifiEnabled,
                 onClick = { AppSettings.openWifiSettings(context) },
+                warning = !wifiEnabled,
                 modifier = Modifier.weight(1f),
             )
         }
