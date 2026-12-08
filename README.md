@@ -14,6 +14,7 @@ The app runs on your phone. It starts a local Android Auto session and sends it 
 ## Screenshots
 
 <p align="center">
+  <img src="docs/screenshots/home-revamp.jpg" alt="Home screen (revamped)" height="440" />
 </p>
 <p align="center">
 </p>
