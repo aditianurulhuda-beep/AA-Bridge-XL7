@@ -94,7 +94,7 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
         RingMode.FULL -> Color(0xFFEF4444)
     }
     val colors = if (mode == RingMode.ALERT) listOf(Color(0xFFEF4444), Color(0xFFDC2626), Color(0xFFEF4444)) else listOf(arcColor, arcColor, arcColor)
-    Box(modifier.size(176.dp).border(BorderStroke(2.dp, Color(0xFF3A3A3A)), CircleShape).clip(CircleShape).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier), contentAlignment = Alignment.Center) {
+    Box(modifier.size(176.dp).border(BorderStroke(3.dp, Brush.sweepGradient(listOf(Color(0xFF555555), Color(0xFF222222), Color(0xFF555555)))), CircleShape).clip(CircleShape).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val width = 11.dp.toPx()
             val inset = 14.dp.toPx()
