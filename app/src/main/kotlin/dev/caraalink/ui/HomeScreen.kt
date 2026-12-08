@@ -759,7 +759,7 @@ private fun ConnectivityTile(
     warning: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    val onColor = Dash.Teal
+    val onColor = Color(0xFF22C55E)
     val offColor = Color(0xFF9A9388)
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val color = if (on) onColor else offColor
