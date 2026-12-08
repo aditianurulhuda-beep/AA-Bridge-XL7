@@ -481,7 +481,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                     }
                     Spacer(Modifier.height(12.dp))
             if (connectionMode == "wireless") {
-                ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, context, showTurnOffServerPrompt, { showTurnOffServerPrompt = false })
+                ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, lanMode, context, showTurnOffServerPrompt, { showTurnOffServerPrompt = false })
             if (showTurnOffServerPrompt) {
                 Spacer(Modifier.height(6.dp))
                 Text(stringResource(R.string.home_turn_off_aa_hint), style = MaterialTheme.typography.bodySmall, color = Dash.Amber, textAlign = TextAlign.Center)
@@ -635,7 +635,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
             }
             Spacer(Modifier.height(12.dp))
             if (connectionMode == "wireless") {
-                ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, context, showTurnOffServerPrompt, { showTurnOffServerPrompt = false })
+                ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, lanMode, context, showTurnOffServerPrompt, { showTurnOffServerPrompt = false })
             if (showTurnOffServerPrompt) {
                 Spacer(Modifier.height(6.dp))
                 Text(stringResource(R.string.home_turn_off_aa_hint), style = MaterialTheme.typography.bodySmall, color = Dash.Amber, textAlign = TextAlign.Center)
@@ -705,6 +705,7 @@ private fun ConnectivityToggles(
     hotspotEnabled: Boolean,
     bluetoothEnabled: Boolean,
     wifiEnabled: Boolean,
+    lanMode: String = "hotspot",
     context: Context,
     turnOffServerPrompt: Boolean = false,
     onDismissTurnOffPrompt: () -> Unit = {},
@@ -724,7 +725,7 @@ private fun ConnectivityToggles(
                 iconRes = R.drawable.ic_hotspot,
                 on = hotspotEnabled,
                 onClick = { AppSettings.openHotspotSettings(context) },
-                warning = !hotspotEnabled,
+                warning = !hotspotEnabled && lanMode == "hotspot",
                 modifier = Modifier.weight(1f),
             )
         }
@@ -742,7 +743,7 @@ private fun ConnectivityToggles(
                 iconRes = R.drawable.ic_wifi,
                 on = wifiEnabled,
                 onClick = { AppSettings.openWifiSettings(context) },
-                warning = !wifiEnabled,
+                warning = !wifiEnabled && lanMode == "wifi",
                 modifier = Modifier.weight(1f),
             )
         }
