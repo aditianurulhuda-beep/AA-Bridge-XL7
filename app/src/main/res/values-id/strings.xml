@@ -37,7 +37,9 @@
     <string name="home_connected_body">Android Auto ada di layar mobil Anda.</string>
     <string name="home_connected_title">Suzuki XL7</string>
     <string name="open_aa">Buka Android Auto</string>
-    <string name="settings">Pengaturan</string>\n    <string name="settings_section_language">Bahasa</string>\n    <string name="settings_section_connection">Koneksi</string>\n    <string name="settings_section_tools">Alat</string>\n    <string name="settings_section_about">Tentang</string>
+    <string name="settings">Pengaturan</string>\n    <string name="settings_section_language">Bahasa</string>\n    <string name="settings_section_connection">Koneksi</string>
+    <string name="settings_auto_start_head_unit">Mulai otomatis saat head unit terdeteksi</string>
+    <string name="settings_auto_start_head_unit_desc">Mulai koneksi otomatis saat head unit ditemukan di jaringan.</string>\n    <string name="settings_section_tools">Alat</string>\n    <string name="settings_section_about">Tentang</string>
     <string name="help">Bantuan</string>
     <string name="setup_title">Mari atur</string>
     <string name="setup_subtitle">Sekali, sekitar 2 menit.</string>

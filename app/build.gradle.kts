@@ -76,6 +76,7 @@ android {
             // coexist on the same device (release keeps com.aditianurulhuda.aaxl7).
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            resValue("string", "app_name", "AA XL7 (Debug)")
         }
         release {
             isMinifyEnabled = true

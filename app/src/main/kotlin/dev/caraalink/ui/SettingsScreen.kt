@@ -88,6 +88,7 @@ fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit) 
         SectionHeader(stringResource(R.string.settings_section_connection))
         WirelessCarRow()
         ConnectionModeRow()
+        AutoStartRow()
         if (BuildConfig.DEBUG) {
             SectionHeader(stringResource(R.string.settings_section_tools))
             MockModeRow()
@@ -260,5 +261,25 @@ private fun ConnectionModeRow() {
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun AutoStartRow() {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(AppSettings.autoStartOnHeadUnit(context)) }
+    DashGroup {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = { Text(stringResource(R.string.settings_auto_start_head_unit), style = MaterialTheme.typography.bodyLarge) },
+            supportingContent = { Text(stringResource(R.string.settings_auto_start_head_unit_desc)) },
+            trailingContent = {
+                Switch(checked = on, onCheckedChange = { v ->
+                    on = v
+                    AppSettings.setAutoStartOnHeadUnit(context, v)
+                })
+            },
+        )
     }
 }
