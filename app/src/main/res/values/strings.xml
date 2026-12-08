@@ -52,13 +52,13 @@
     <string name="setup_perm_body">Notifications tell you when Android Auto needs a tap. Location sets night mode. The microphone is for voice. Nearby devices lets the app see when you are in the car.</string>
     <string name="setup_perm_button">Allow</string>
     <string name="setup_dev_title">Turn on Android Auto developer mode</string>
-    <string name="setup_dev_body">In Android Auto settings, tap Version 10 times.</string>
+    <string name="setup_dev_body">Open Developer settings in Android Auto.</string>
     <string name="setup_dev_guide_1">Open Android Auto, tap “Version” 10 times.</string>
     <string name="setup_dev_guide_2">Tap the three dots at top right.</string>
     <string name="setup_dev_guide_3">Enable “Start head unit server” (or “Wireless projection”).</string>
     <string name="setup_dev_done">I did this</string>
     <string name="setup_server_title">Start Android Auto\'s server</string>
-    <string name="setup_server_body">Tap ⋮, then Start head unit server.</string>
+    <string name="setup_server_body">Enable Start head unit server.</string>
     <string name="setup_car_title">Connect to your car</string>
     <string name="setup_car_body">Plug in, then choose AA-Bridge XL7 and Always. Or connect without a cable.</string>
     <string name="setup_skip">Skip setup</string>
