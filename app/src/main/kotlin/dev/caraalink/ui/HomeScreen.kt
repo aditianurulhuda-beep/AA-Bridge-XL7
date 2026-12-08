@@ -322,7 +322,17 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                             HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected), onClick = { if (mockMode) { mockState = HomeState.READY; showTurnOffServerPrompt = true } else { stopLink(context); showTurnOffServerPrompt = true } })
                             HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, painterResource(R.drawable.ic_touch_app), stringResource(R.string.ring_needs_tap), onClick = { AndroidAutoServer.openSettings(context) })
                             HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_not_found), onClick = {
-                                if (mockMode) mockState = HomeState.READY else if (AppSettings.isLanReady(context)) retryLan(context) else hotspotHint = true
+                                if (mockMode) mockState = HomeState.READY
+                                 else if (!allPrereqsReady) {
+                                     flowInProgress = true
+                                     prereqSettingsOpened = false
+                                     when {
+                                         !AndroidAutoServer.isRunning() -> AndroidAutoServer.openSettings(context)
+                                         !modeReady -> if (lanMode == "wifi") AppSettings.openWifiSettings(context) else AppSettings.openHotspotSettings(context)
+                                         !AppSettings.isBluetoothEnabled(context) -> AppSettings.openBluetoothSettings(context)
+                                         else -> { flowInProgress = false; hotspotHint = true }
+                                     }
+                                 } else if (AppSettings.isLanReady(context)) retryLan(context) else hotspotHint = true
                             })
                             HomeState.WIFI_OFF -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_wifi_off))
                         }
@@ -461,7 +471,17 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                     HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected), onClick = { if (mockMode) { mockState = HomeState.READY; showTurnOffServerPrompt = true } else { stopLink(context); showTurnOffServerPrompt = true } })
                     HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, painterResource(R.drawable.ic_touch_app), stringResource(R.string.ring_needs_tap), onClick = { AndroidAutoServer.openSettings(context) })
                     HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_not_found), onClick = {
-                        if (mockMode) mockState = HomeState.READY else if (AppSettings.isLanReady(context)) retryLan(context) else hotspotHint = true
+                        if (mockMode) mockState = HomeState.READY
+                                 else if (!allPrereqsReady) {
+                                     flowInProgress = true
+                                     prereqSettingsOpened = false
+                                     when {
+                                         !AndroidAutoServer.isRunning() -> AndroidAutoServer.openSettings(context)
+                                         !modeReady -> if (lanMode == "wifi") AppSettings.openWifiSettings(context) else AppSettings.openHotspotSettings(context)
+                                         !AppSettings.isBluetoothEnabled(context) -> AppSettings.openBluetoothSettings(context)
+                                         else -> { flowInProgress = false; hotspotHint = true }
+                                     }
+                                 } else if (AppSettings.isLanReady(context)) retryLan(context) else hotspotHint = true
                     })
                     HomeState.WIFI_OFF -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_wifi_off))
                 }
