@@ -125,7 +125,7 @@
     <string name="hint_ready"></string>
     <string name="settings_section_language">Language</string>
     <string name="settings_section_connection">Connection</string>
-    <string name="settings_auto_start_head_unit">Auto-start when head unit detected</string>
+    <string name="settings_auto_start_head_unit">Auto-start when head unit detected (experimental)</string>
     <string name="settings_auto_start_head_unit_desc">Start connection automatically when a head unit is found on the network.</string>
     <string name="settings_section_tools">Tools</string>
     <string name="settings_section_about">About</string>
