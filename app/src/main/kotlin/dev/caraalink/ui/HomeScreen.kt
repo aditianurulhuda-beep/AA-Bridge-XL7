@@ -601,7 +601,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                     Icon(
                         painterResource(if (lanMode == "hotspot") R.drawable.ic_hotspot else R.drawable.ic_wifi),
                         contentDescription = null,
-                        tint = Dash.Teal,
+                        tint = Color(0xFF2E7D32),
                         modifier = Modifier.size(28.dp),
                     )
                     Spacer(Modifier.width(12.dp))
