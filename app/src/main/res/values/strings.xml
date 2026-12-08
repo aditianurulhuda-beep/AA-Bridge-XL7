@@ -44,6 +44,13 @@
     <string name="open_aa">Open Android Auto</string>
     <string name="settings">Settings</string>\n    <string name="settings_section_language">Language</string>\n    <string name="settings_section_connection">Connection</string>
     <string name="settings_auto_start_head_unit">Auto-start when head unit detected</string>
+    <string name="settings_connection_mode">Connection mode</string>
+    <string name="settings_connection_mode_auto_desc">Auto (USB if cable connected)</string>
+    <string name="settings_connection_mode_usb_desc">USB (forced)</string>
+    <string name="settings_connection_mode_wireless_desc">Wireless (forced)</string>
+    <string name="settings_connection_mode_auto">Auto</string>
+    <string name="settings_connection_mode_usb">USB</string>
+    <string name="settings_connection_mode_wireless">Wireless</string>
     <string name="settings_auto_start_head_unit_desc">Start connection automatically when a head unit is found on the network.</string>\n    <string name="settings_section_tools">Tools</string>\n    <string name="settings_section_about">About</string>
     <string name="help">Help</string>
     <string name="setup_title">Let\'s set it up</string>

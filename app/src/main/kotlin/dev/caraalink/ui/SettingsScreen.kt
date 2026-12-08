@@ -243,14 +243,15 @@ private fun ConnectionModeRow() {
     var mode by remember { mutableStateOf(dev.caraalink.settings.AppSettings.connectionModeOverride(context)) }
     DashGroup {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Connection mode", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.settings_connection_mode), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
             Text(
-                if (mode == "auto") "Auto (USB if cable connected)" else if (mode == "usb") "USB (forced)" else "Wireless (forced)",
+                if (mode == "auto") stringResource(R.string.settings_connection_mode_auto_desc) else if (mode == "usb") stringResource(R.string.settings_connection_mode_usb_desc) else stringResource(R.string.settings_connection_mode_wireless_desc),
                 style = MaterialTheme.typography.bodySmall,
                 color = Dash.Muted,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("auto" to "Auto", "usb" to "USB", "wireless" to "Wireless").forEach { (v, label) ->
+                listOf("auto" to R.string.settings_connection_mode_auto, "usb" to R.string.settings_connection_mode_usb, "wireless" to R.string.settings_connection_mode_wireless).forEach { (v, labelRes) ->
+                    val label = stringResource(labelRes)
                     OutlinedButton(
                         onClick = {
                             mode = v

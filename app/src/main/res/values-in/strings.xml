@@ -39,6 +39,13 @@
     <string name="open_aa">Buka Android Auto</string>
     <string name="settings">Pengaturan</string>\n    <string name="settings_section_language">Bahasa</string>\n    <string name="settings_section_connection">Koneksi</string>
     <string name="settings_auto_start_head_unit">Mulai otomatis saat head unit terdeteksi</string>
+    <string name="settings_connection_mode">Mode koneksi</string>
+    <string name="settings_connection_mode_auto_desc">Otomatis (USB jika kabel terhubung)</string>
+    <string name="settings_connection_mode_usb_desc">USB (dipaksa)</string>
+    <string name="settings_connection_mode_wireless_desc">Wireless (dipaksa)</string>
+    <string name="settings_connection_mode_auto">Otomatis</string>
+    <string name="settings_connection_mode_usb">USB</string>
+    <string name="settings_connection_mode_wireless">Wireless</string>
     <string name="settings_auto_start_head_unit_desc">Mulai koneksi otomatis saat head unit ditemukan di jaringan.</string>\n    <string name="settings_section_tools">Alat</string>\n    <string name="settings_section_about">Tentang</string>
     <string name="help">Bantuan</string>
     <string name="setup_title">Mari atur</string>
