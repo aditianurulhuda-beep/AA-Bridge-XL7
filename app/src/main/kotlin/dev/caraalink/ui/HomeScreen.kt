@@ -264,9 +264,9 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
 
     val searchName = stringResource(R.string.nearby_your_car)
     // Poll hotspot status so the "turn on hotspot" hint can appear/disappear.
-    var hotspotEnabled by remember { mutableStateOf(AppSettings.isHotspotEnabled(context)) }
-    var bluetoothEnabled by remember { mutableStateOf(AppSettings.isBluetoothEnabled(context)) }
-    var wifiEnabled by remember { mutableStateOf(AppSettings.isWifiEnabled(context)) }
+    var hotspotEnabled by remember { mutableStateOf(if (mockMode) true else AppSettings.isHotspotEnabled(context)) }
+    var bluetoothEnabled by remember { mutableStateOf(if (mockMode) true else AppSettings.isBluetoothEnabled(context)) }
+    var wifiEnabled by remember { mutableStateOf(if (mockMode) true else AppSettings.isWifiEnabled(context)) }
     LaunchedEffect(Unit) {
         while (true) {
             hotspotEnabled = AppSettings.isHotspotEnabled(context)
@@ -481,7 +481,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                     }
                     Spacer(Modifier.height(12.dp))
             if (connectionMode == "wireless") {
-                ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, lanMode, context, showTurnOffServerPrompt, { showTurnOffServerPrompt = false })
+                ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, lanMode, mockMode, context, showTurnOffServerPrompt, { showTurnOffServerPrompt = false })
             if (showTurnOffServerPrompt) {
                 Spacer(Modifier.height(6.dp))
                 Text(stringResource(R.string.home_turn_off_aa_hint), style = MaterialTheme.typography.bodySmall, color = Dash.Amber, textAlign = TextAlign.Center)
@@ -635,7 +635,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
             }
             Spacer(Modifier.height(12.dp))
             if (connectionMode == "wireless") {
-                ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, lanMode, context, showTurnOffServerPrompt, { showTurnOffServerPrompt = false })
+                ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, lanMode, mockMode, context, showTurnOffServerPrompt, { showTurnOffServerPrompt = false })
             if (showTurnOffServerPrompt) {
                 Spacer(Modifier.height(6.dp))
                 Text(stringResource(R.string.home_turn_off_aa_hint), style = MaterialTheme.typography.bodySmall, color = Dash.Amber, textAlign = TextAlign.Center)
@@ -706,6 +706,7 @@ private fun ConnectivityToggles(
     bluetoothEnabled: Boolean,
     wifiEnabled: Boolean,
     lanMode: String = "hotspot",
+    mockMode: Boolean = false,
     context: Context,
     turnOffServerPrompt: Boolean = false,
     onDismissTurnOffPrompt: () -> Unit = {},
@@ -715,9 +716,9 @@ private fun ConnectivityToggles(
             ConnectivityTile(
                 label = stringResource(R.string.home_aa_server),
                 iconRes = R.drawable.ic_aa_server,
-                on = AndroidAutoServer.isRunning(),
+                on = if (mockMode) true else AndroidAutoServer.isRunning(),
                 onClick = { AndroidAutoServer.openSettings(context); onDismissTurnOffPrompt() },
-                warning = turnOffServerPrompt || !AndroidAutoServer.isRunning(),
+                warning = if (mockMode) false else (turnOffServerPrompt || !AndroidAutoServer.isRunning()),
                 modifier = Modifier.weight(1f),
             )
             ConnectivityTile(
