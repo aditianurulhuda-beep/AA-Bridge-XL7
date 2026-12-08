@@ -49,7 +49,7 @@
     <string name="setup_dev_body">Open Developer settings in Android Auto.</string>
     <string name="setup_dev_guide_1">Open Android Auto, tap “Version” 10 times.</string>
     <string name="setup_dev_guide_2">Tap the three dots at top right.</string>
-    <string name="setup_dev_guide_3">Enable “Start head unit server” (or “Wireless projection”).</string>
+    <string name="setup_dev_guide_3">Open the “Developer settings” menu.</string>
     <string name="setup_dev_done">I did this</string>
     <string name="setup_server_title">Start Android Auto\'s server</string>
     <string name="setup_server_body">Enable Start head unit server.</string>
