@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Done
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -151,8 +152,7 @@ fun SetupScreen(onDone: () -> Unit) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             DevGuideRow(Icons.Rounded.Settings, stringResource(R.string.setup_dev_guide_1))
-                            DevGuideRow(Icons.Rounded.Search, stringResource(R.string.setup_dev_guide_2))
-                            DevGuideRow(Icons.Rounded.Done, stringResource(R.string.setup_dev_guide_3))
+                            DevGuideRow(Icons.Rounded.MoreVert, stringResource(R.string.setup_dev_guide_2))
                         }
                         GlowButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
                         TextButton(onClick = {
