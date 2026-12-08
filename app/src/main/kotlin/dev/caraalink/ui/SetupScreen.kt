@@ -160,13 +160,6 @@ fun SetupScreen(onDone: () -> Unit) {
                         }) { Text(stringResource(R.string.setup_dev_done)) }
                     }
                 }
-                StepCard(3, step, R.string.setup_server_title, R.string.setup_server_body) {
-                    Column {
-                        MenuHint(stringResource(R.string.menu_start_server))
-                        Spacer(Modifier.height(12.dp))
-                        GlowButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
-                    }
-                }
                 StepCard(4, step, R.string.setup_car_title, R.string.setup_car_body) {
                     TextButton(onClick = { startLan(context) }) { Text(stringResource(R.string.home_connect_wireless)) }
                 }
