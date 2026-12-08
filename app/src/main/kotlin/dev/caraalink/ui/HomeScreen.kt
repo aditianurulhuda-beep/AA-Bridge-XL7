@@ -302,6 +302,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     val car = painterResource(R.drawable.ic_start_stop)
                     val warning = rememberVectorPainter(Icons.Rounded.Warning)
+                     val touchApp = painterResource(R.drawable.ic_touch_app)
                     AnimatedContent(targetState = displayState, label = "ring") { state ->
                         when (state) {
                             HomeState.READY -> StatusRing(RingMode.IDLE, car, stringResource(if (allPrereqsReady) R.string.ring_ready else R.string.ring_ready_setup), onClick = {
@@ -321,7 +322,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                             HomeState.SEARCHING -> StatusRing(RingMode.SEARCHING, car, stringResource(R.string.ring_searching), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
                             HomeState.CONNECTING -> StatusRing(RingMode.CONNECTING, car, stringResource(R.string.ring_connecting), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
                             HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected), onClick = { if (mockMode) { mockState = HomeState.READY; showTurnOffServerPrompt = true } else { stopLink(context); showTurnOffServerPrompt = true } })
-                            HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, painterResource(R.drawable.ic_touch_app), stringResource(R.string.ring_needs_tap), onClick = { AndroidAutoServer.openSettings(context) })
+                            HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, touchApp, stringResource(R.string.ring_needs_tap), onClick = { AndroidAutoServer.openSettings(context) })
                             HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, rememberVectorPainter(Icons.Rounded.Refresh), stringResource(R.string.ring_not_found), onClick = {
                                 if (mockMode) mockState = HomeState.READY
                                  else if (!allPrereqsReady) {
@@ -451,6 +452,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
             Spacer(Modifier.height(20.dp))
             val car = painterResource(R.drawable.ic_start_stop)
             val warning = rememberVectorPainter(Icons.Rounded.Warning)
+                     val touchApp = painterResource(R.drawable.ic_touch_app)
             AnimatedContent(targetState = displayState, label = "ring") { state ->
                 when (state) {
                     HomeState.READY -> StatusRing(RingMode.IDLE, car, stringResource(if (allPrereqsReady) R.string.ring_ready else R.string.ring_ready_setup), onClick = {
@@ -470,7 +472,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                     HomeState.SEARCHING -> StatusRing(RingMode.SEARCHING, car, stringResource(R.string.ring_searching), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
                     HomeState.CONNECTING -> StatusRing(RingMode.CONNECTING, car, stringResource(R.string.ring_connecting), onClick = { if (mockMode) mockState = HomeState.READY else stopLink(context) })
                     HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected), onClick = { if (mockMode) { mockState = HomeState.READY; showTurnOffServerPrompt = true } else { stopLink(context); showTurnOffServerPrompt = true } })
-                    HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, painterResource(R.drawable.ic_touch_app), stringResource(R.string.ring_needs_tap), onClick = { AndroidAutoServer.openSettings(context) })
+                    HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, touchApp, stringResource(R.string.ring_needs_tap), onClick = { AndroidAutoServer.openSettings(context) })
                     HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, rememberVectorPainter(Icons.Rounded.Refresh), stringResource(R.string.ring_not_found), onClick = {
                         if (mockMode) mockState = HomeState.READY
                                  else if (!allPrereqsReady) {
