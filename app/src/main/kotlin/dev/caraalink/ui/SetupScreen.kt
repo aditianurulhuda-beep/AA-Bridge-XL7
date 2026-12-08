@@ -152,7 +152,6 @@ fun SetupScreen(onDone: () -> Unit) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             DevGuideRow(Icons.Rounded.Settings, stringResource(R.string.setup_dev_guide_1))
-                            DevGuideRow(Icons.Rounded.MoreVert, stringResource(R.string.setup_dev_guide_2))
                         }
                         GlowButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
                         TextButton(onClick = {
