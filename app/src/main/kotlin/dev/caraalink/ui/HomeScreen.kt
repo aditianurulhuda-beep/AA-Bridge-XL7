@@ -779,25 +779,27 @@ private fun ConnectivityTile(
             Text(label, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
         }
         // Status dot
-        val dotAlpha = if (warning) {
+        val baseColor = if (on) Color(0xFF22C55E) else Color(0xFFEF4444)
+        val dotColor = if (warning) {
             val infiniteTransition = androidx.compose.animation.core.rememberInfiniteTransition(label = "dot")
-            infiniteTransition.animateFloat(
-                initialValue = 1f,
-                targetValue = 0.15f,
+            val t = infiniteTransition.animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
                 animationSpec = androidx.compose.animation.core.infiniteRepeatable(
                     animation = androidx.compose.animation.core.tween(250),
                     repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
                 ),
-                label = "dotAlpha",
+                label = "dotT",
             ).value
-        } else 1f
+            androidx.compose.ui.graphics.lerp(baseColor, Color(0xFF000000), t)
+        } else baseColor
         Box(
             Modifier
                 .align(Alignment.TopEnd)
                 .padding(6.dp)
-                .size(if (warning) 14.dp else 12.dp)
+                .size(12.dp)
                 .clip(RoundedCornerShape(6.dp))
-                .background((if (on) Color(0xFF22C55E) else Color(0xFFEF4444)).copy(alpha = if (warning) (0.4f + dotAlpha * 0.6f) else 1f)),
+                .background(dotColor),
         )
     }
 }
