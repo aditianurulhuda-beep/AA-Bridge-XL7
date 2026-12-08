@@ -757,6 +757,7 @@ private fun ConnectivityTile(
 ) {
     val onColor = Dash.Teal
     val offColor = Color(0xFF9A9388)
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val color = if (on) onColor else offColor
     val bg = if (on) Dash.Teal.copy(alpha = 0.12f) else Dash.Tile
     Box(
@@ -765,7 +766,7 @@ private fun ConnectivityTile(
             .clip(RoundedCornerShape(12.dp))
             .background(bg)
             .border(1.5.dp, color.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick),
+            .clickable(onClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onClick() }),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
