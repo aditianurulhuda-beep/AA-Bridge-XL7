@@ -353,15 +353,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                         HomeState.WIFI_OFF -> stringResource(R.string.home_wifi_off_title)
                     }
                     Text(title, style = MaterialTheme.typography.titleLarge, color = Dash.Text, textAlign = TextAlign.Center)
-                    Text(stringResource(when (displayState) {
-                        HomeState.READY -> R.string.home_ready_body
-                        HomeState.NEEDS_TAP -> R.string.home_needs_tap_body
-                        HomeState.CONNECTED -> R.string.home_connected_body
-                        HomeState.SEARCHING -> R.string.home_searching_body
-                        HomeState.CONNECTING -> R.string.home_connecting_body
-                        HomeState.NOT_FOUND -> R.string.home_not_found_body
-                        HomeState.WIFI_OFF -> R.string.home_wifi_off_body
-                    }), style = MaterialTheme.typography.bodyMedium, color = Dash.Muted, textAlign = TextAlign.Center)
+                    Text(stringResource(displayState.bodyRes()), style = MaterialTheme.typography.bodyMedium, color = Dash.Muted, textAlign = TextAlign.Center)
                     if (displayState == HomeState.READY && !allPrereqsReady) {
                         Spacer(Modifier.height(6.dp))
                         Text(stringResource(R.string.home_missing_prereqs, missingPrereqs), style = MaterialTheme.typography.bodySmall, color = Dash.Amber, textAlign = TextAlign.Center)
@@ -502,15 +494,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                 }
                 HomeState.WIFI_OFF -> stringResource(R.string.home_wifi_off_title)
             }
-            val body = when (displayState) {
-                HomeState.READY -> R.string.home_ready_body
-                HomeState.NEEDS_TAP -> R.string.home_needs_tap_body
-                HomeState.CONNECTED -> R.string.home_connected_body
-                HomeState.SEARCHING -> R.string.home_searching_body
-                HomeState.CONNECTING -> R.string.home_connecting_body
-                HomeState.NOT_FOUND -> R.string.home_not_found_body
-                HomeState.WIFI_OFF -> R.string.home_wifi_off_body
-            }
+             val body = displayState.bodyRes()
             Text(title, style = MaterialTheme.typography.headlineMedium, color = Dash.Text, textAlign = TextAlign.Center)
             Spacer(Modifier.height(6.dp))
             Text(stringResource(body), style = MaterialTheme.typography.bodyLarge, color = Dash.Muted, textAlign = TextAlign.Center)

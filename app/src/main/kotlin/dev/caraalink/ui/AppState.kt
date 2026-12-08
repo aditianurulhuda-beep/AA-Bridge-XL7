@@ -8,6 +8,16 @@ import dev.caraalink.connection.ConnectionPhase
 
 enum class HomeState { READY, NEEDS_TAP, CONNECTED, SEARCHING, CONNECTING, NOT_FOUND, WIFI_OFF }
 
+fun HomeState.bodyRes(): Int = when (this) {
+    HomeState.READY -> dev.aditixl7.R.string.home_ready_body
+    HomeState.NEEDS_TAP -> dev.aditixl7.R.string.home_needs_tap_body
+    HomeState.CONNECTED -> dev.aditixl7.R.string.home_connected_body
+    HomeState.SEARCHING -> dev.aditixl7.R.string.home_searching_body
+    HomeState.CONNECTING -> dev.aditixl7.R.string.home_connecting_body
+    HomeState.NOT_FOUND -> dev.aditixl7.R.string.home_not_found_body
+    HomeState.WIFI_OFF -> dev.aditixl7.R.string.home_wifi_off_body
+}
+
 /** The server comes first: without it nothing works, car or not. */
 fun homeState(serverRunning: Boolean, carConnected: Boolean, wireless: WirelessPhase = WirelessPhase.IDLE): HomeState = when {
     !serverRunning -> HomeState.READY
