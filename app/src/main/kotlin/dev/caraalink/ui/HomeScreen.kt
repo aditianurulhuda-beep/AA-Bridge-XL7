@@ -207,6 +207,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
     val displayState = if (mockMode) mockState else (if (state == HomeState.WIFI_OFF) HomeState.READY else state)
     // Auto-start when Wi-Fi becomes available (if enabled). Cooldown 10s.
     val autoStartEnabled = AppSettings.autoStartOnHeadUnit(context)
+    val scope = rememberCoroutineScope()
     var lastAutoStart by remember { mutableStateOf(0L) }
     DisposableEffect(context, autoStartEnabled, allPrereqsReady, displayState) {
         if (!autoStartEnabled || !allPrereqsReady || displayState != HomeState.READY) {
@@ -234,6 +235,30 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                 .build()
             cm.registerNetworkCallback(req, callback)
             onDispose { cm.unregisterNetworkCallback(callback) }
+        }
+    }
+
+    // Auto-start when phone hotspot turns on (experimental): wait for head unit to join, then start.
+    DisposableEffect(context, autoStartEnabled, displayState) {
+        if (!autoStartEnabled || displayState != HomeState.READY) {
+            onDispose { }
+        } else {
+            val receiver = object : android.content.BroadcastReceiver() {
+                override fun onReceive(ctx: android.content.Context, intent: android.content.Intent) {
+                    val state = intent.getIntExtra(android.net.wifi.WifiManager.EXTRA_WIFI_STATE, -1)
+                    if (state == 13) { // WIFI_AP_STATE_ENABLED
+                        scope.launch {
+                            kotlinx.coroutines.delay(5000)
+                            if (AppSettings.isLanReady(ctx) && displayState == HomeState.READY) {
+                                startLan(ctx)
+                            }
+                        }
+                    }
+                }
+            }
+            val filter = android.content.IntentFilter("android.net.wifi.WIFI_AP_STATE_CHANGED")
+            context.registerReceiver(receiver, filter)
+            onDispose { runCatching { context.unregisterReceiver(receiver) } }
         }
     }
 
