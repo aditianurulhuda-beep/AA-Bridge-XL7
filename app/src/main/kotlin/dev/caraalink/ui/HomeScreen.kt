@@ -797,7 +797,7 @@ private fun ConnectivityTile(
                 .padding(6.dp)
                 .size(if (warning) 14.dp else 12.dp)
                 .clip(RoundedCornerShape(6.dp))
-                .background((if (warning) Color(0xFFFFD600) else if (on) Color(0xFF22C55E) else Color(0xFFEF4444)).copy(alpha = if (warning) (0.4f + dotAlpha * 0.6f) else 1f)),
+                .background((if (on) Color(0xFF22C55E) else Color(0xFFEF4444)).copy(alpha = if (warning) (0.4f + dotAlpha * 0.6f) else 1f)),
         )
     }
 }
