@@ -97,38 +97,7 @@ class SocketTransport(
         }
     }
 
-    /**
-     * Fallback when a phone hotspot blocks the car from connecting back to us:
-     * open the three mirror streams towards the car ourselves. Same framing and
-     * handlers — only the TCP direction flips.
-     */
-    fun connectOut(host: String): Boolean {
-        if (!running.get()) return false
-        var connected = 0
-        for (port in PORTS) {
-            val socket = try {
-                Socket().apply {
-                    connect(InetSocketAddress(host, port), 3000)
-                    tcpNoDelay = true
-                }
-            } catch (e: IOException) {
-                logger.log("outbound tcp:$port failed: ${e.message}")
-                continue
-            }
-            val handler = handlerFor("tcp:$port")
-            if (handler == null) {
-                runCatching { socket.close() }
-                continue
-            }
-            logger.log("outbound connected to tcp:$port -> $host")
-            accepted++ // let the hello loop treat this as a successful link
-            startStream(socket, handler, port)
-            connected++
-        }
-        return connected > 0
-    }
-
-    /** Shared by inbound acceptLoop and outbound connectOut. */
+    /** Shared by the inbound acceptLoop streams. */
     private fun startStream(socket: Socket, handler: AdbTransport.StreamHandler?, port: Int) {
         if (handler == null) {
             runCatching { socket.close() }

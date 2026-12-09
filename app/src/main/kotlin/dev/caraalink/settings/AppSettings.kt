@@ -23,7 +23,6 @@ import android.util.Log
 object AppSettings {
 
     enum class ResolutionMode { AUTO, CUSTOM }
-    enum class UsbRoleOverride { AUTO, FORCE_ACCESSORY, FORCE_HOST }
     enum class AaAudioRoute { BT_PREFERRED, DEVICE_ONLY, PHONE_DIRECT }
     enum class CarOrientation { AUTO, LANDSCAPE, PORTRAIT }
     enum class AaFillMode { FIT, FILL }
@@ -38,30 +37,9 @@ object AppSettings {
     fun autoStartOnHeadUnit(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.AUTO_START_ON_HEAD_UNIT, false)
     fun setAutoStartOnHeadUnit(context: Context, value: Boolean) = prefs(context).edit { putBoolean(PreferenceKeys.AUTO_START_ON_HEAD_UNIT, value) }
 
-    /** SSID of the network where the head unit was last connected (for auto-start gating). */
-    fun lastConnectedSsid(context: Context): String = prefs(context).getString(PreferenceKeys.LAST_CONNECTED_SSID, "") ?: ""
-    fun setLastConnectedSsid(context: Context, ssid: String) = prefs(context).edit { putString(PreferenceKeys.LAST_CONNECTED_SSID, ssid) }
-
     fun lastConnectedGateway(context: Context): String = prefs(context).getString(PreferenceKeys.LAST_CONNECTED_GATEWAY, "") ?: ""
     fun setLastConnectedGateway(context: Context, gw: String) = prefs(context).edit { putString(PreferenceKeys.LAST_CONNECTED_GATEWAY, gw) }
     fun setCarConnectedOnce(context: Context) = prefs(context).edit { putBoolean(PreferenceKeys.CAR_CONNECTED_ONCE, true) }
-
-    fun supportHelped(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.SUPPORT_HELPED, false)
-    fun setSupportHelped(context: Context) = prefs(context).edit { putBoolean(PreferenceKeys.SUPPORT_HELPED, true) }
-    fun supported(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.SUPPORT_SUPPORTED, false)
-    fun setSupported(context: Context) = prefs(context).edit { putBoolean(PreferenceKeys.SUPPORT_SUPPORTED, true) }
-    fun supportPopupShownAt(context: Context): Long = prefs(context).getLong(PreferenceKeys.SUPPORT_POPUP_SHOWN_AT, 0L)
-    fun setSupportPopupShownAt(context: Context, at: Long) = prefs(context).edit { putLong(PreferenceKeys.SUPPORT_POPUP_SHOWN_AT, at) }
-    fun supportCarPageShownAt(context: Context): Long = prefs(context).getLong(PreferenceKeys.SUPPORT_CAR_PAGE_SHOWN_AT, 0L)
-    fun setSupportCarPageShownAt(context: Context, at: Long) = prefs(context).edit { putLong(PreferenceKeys.SUPPORT_CAR_PAGE_SHOWN_AT, at) }
-
-    /** Developer tools: as if Android Auto just worked and no ask was ever shown. */
-    fun resetSupportAsks(context: Context) = prefs(context).edit {
-        putBoolean(PreferenceKeys.SUPPORT_HELPED, true)
-        putBoolean(PreferenceKeys.SUPPORT_SUPPORTED, false)
-        putLong(PreferenceKeys.SUPPORT_POPUP_SHOWN_AT, 0L)
-        putLong(PreferenceKeys.SUPPORT_CAR_PAGE_SHOWN_AT, 0L)
-    }
 
     fun wirelessCar(context: Context): RememberedCar? {
         val p = prefs(context)
@@ -74,18 +52,10 @@ object AppSettings {
         putString(PreferenceKeys.WIRELESS_CAR_ADDRESS, car?.address)
     }
 
-    /**
-     * LAN mode: the head unit and the phone share an ordinary Wi-Fi network
-     * (home router, hotspot, MiFi) instead of using Wi-Fi Direct. The car's IP
-     * changes per network, so every start discovers it again rather than
-     * remembering an address.
-     */
     /** LAN mode is chosen explicitly via the LAN button. Auto-connect on app open
      * stays with Wi-Fi Direct's remembered car to avoid session churn while the
      * driver is still setting up a hotspot. */
     fun lanMode(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.WIRELESS_LAN_MODE, false)
-    fun setLanMode(context: Context, value: Boolean) = prefs(context).edit { putBoolean(PreferenceKeys.WIRELESS_LAN_MODE, value) }
-
     fun resolutionMode(context: Context): ResolutionMode =
         when (prefs(context).getString(PreferenceKeys.VIDEO_RESOLUTION_MODE, "auto")) {
             "custom" -> ResolutionMode.CUSTOM
@@ -146,24 +116,6 @@ object AppSettings {
         prefs(context).getString(PreferenceKeys.VIDEO_DPI_MANUAL, VideoConstants.DEFAULT_MANUAL_DPI.toString())
             ?.toIntOrNull() ?: VideoConstants.DEFAULT_MANUAL_DPI
 
-    fun audioSampleRateHz(context: Context): Int =
-        prefs(context).getString(PreferenceKeys.AUDIO_SAMPLE_RATE, VideoConstants.DEFAULT_AUDIO_SAMPLE_RATE_HZ.toString())
-            ?.toIntOrNull() ?: VideoConstants.DEFAULT_AUDIO_SAMPLE_RATE_HZ
-
-    fun audioStereo(context: Context): Boolean =
-        prefs(context).getBoolean(PreferenceKeys.AUDIO_STEREO, true)
-
-    fun autoReconnectUsb(context: Context): Boolean =
-        prefs(context).getBoolean(PreferenceKeys.AUTO_RECONNECT_USB, true)
-
-    /** Debug-only. USB role is CONFIRMED (phone = accessory) — see claude/roadmap.md. */
-    fun usbRoleOverride(context: Context): UsbRoleOverride =
-        when (prefs(context).getString(PreferenceKeys.USB_ROLE_OVERRIDE, "auto")) {
-            "accessory" -> UsbRoleOverride.FORCE_ACCESSORY
-            "host" -> UsbRoleOverride.FORCE_HOST
-            else -> UsbRoleOverride.AUTO
-        }
-
     fun verboseLogging(context: Context): Boolean =
         prefs(context).getBoolean(PreferenceKeys.DEBUG_VERBOSE_LOGGING, false)
 
@@ -184,7 +136,6 @@ object AppSettings {
      */
     fun aaAutoCrop(context: Context): Boolean =
         prefs(context).getBoolean(PreferenceKeys.AA_AUTO_CROP, true)
-    fun setAaAutoCrop(context: Context, value: Boolean) = prefs(context).edit { putBoolean(PreferenceKeys.AA_AUTO_CROP, value) }
 
     /**
      * Separate from Custom resolution (which is an exact owner-typed WxH):
@@ -350,10 +301,10 @@ object AppSettings {
 
     /** Debug-only mock mode: simulate connection without a head unit. */
     fun mockMode(context: Context): Boolean =
-        BuildConfig.DEBUG && prefs(context).getBoolean("mock_mode", false)
+        BuildConfig.DEBUG && prefs(context).getBoolean(PreferenceKeys.MOCK_MODE, false)
 
     fun setMockMode(context: Context, on: Boolean) =
-        prefs(context).edit().putBoolean("mock_mode", on).apply()
+        prefs(context).edit().putBoolean(PreferenceKeys.MOCK_MODE, on).apply()
 
     /** True when Bluetooth is turned on. */
     fun isBluetoothEnabled(context: Context): Boolean {

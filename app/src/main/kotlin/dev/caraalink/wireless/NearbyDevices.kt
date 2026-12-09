@@ -20,11 +20,3 @@ fun findCar(peers: List<NearbyDevice>, car: RememberedCar): CarMatch {
 /** WPS primary device type "category-OUI-sub": 7 is displays, 8 is multimedia devices. */
 fun isCarType(primaryDeviceType: String?): Boolean =
     primaryDeviceType?.substringBefore('-') in setOf("7", "8")
-
-/** Remembered car first, then cars, then everything else, each by name. */
-fun listOrder(peers: List<NearbyDevice>, remembered: RememberedCar?): List<NearbyDevice> =
-    peers.sortedWith(
-        compareByDescending<NearbyDevice> { remembered != null && it.address.equals(remembered.address, ignoreCase = true) }
-            .thenByDescending { it.isCar }
-            .thenBy { it.name.lowercase() },
-    )

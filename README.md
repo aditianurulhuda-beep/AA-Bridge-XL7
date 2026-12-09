@@ -99,6 +99,15 @@ export ANDROID_HOME=$HOME/Library/Android/sdk
 ./gradlew assembleRelease
 ```
 
+### Dead-code check
+
+```bash
+./gradlew detektMain   # unused private functions, properties, parameters and classes
+```
+
+The plain `detekt` task is disabled: the `UnusedPrivate*` rules need type resolution, so only `detektMain` (all variants) or `detektDebug` (debug only) can see them. Pre-existing style debt is recorded in `config/detekt/baseline.xml` (plus the generated `baseline-debug.xml` / `baseline-release.xml`); anything new fails CI. The rules themselves live in `config/detekt/detekt.yml`.
+
+
 ## Credits
 
 - Developed and maintained by **Adit elHuda**.

@@ -44,6 +44,11 @@ jobs:
       - name: Run Android Lint
         run: ./gradlew lint --no-daemon
 
+      # Type-resolution detekt: catches unused private functions/properties/
+      # parameters/classes. The plain `detekt` task cannot run these rules.
+      - name: Detekt (dead code)
+        run: ./gradlew detektMain --no-daemon
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:

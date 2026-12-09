@@ -30,7 +30,4 @@ object VideoConstants {
 
     /** Default manual DPI when auto-DPI is off. */
     const val DEFAULT_MANUAL_DPI = 160
-
-    /** Default audio sample rate (Hz) when nothing is persisted. */
-    const val DEFAULT_AUDIO_SAMPLE_RATE_HZ = 48000
 }

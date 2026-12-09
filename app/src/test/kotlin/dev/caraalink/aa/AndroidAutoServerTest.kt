@@ -31,12 +31,6 @@ class AndroidAutoServerTest {
     }
 
     @Test
-    fun supportNeverAutoOpens() {
-        assertFalse(AndroidAutoServer.shouldAutoOpen(CarScreen.SUPPORT, serverRunning = true))
-        assertFalse(AndroidAutoServer.shouldAutoOpen(CarScreen.SUPPORT, serverRunning = false))
-    }
-
-    @Test
     fun neverOpensWhenServerNotRunning() {
         assertFalse(AndroidAutoServer.shouldAutoOpen(CarScreen.WAITING, serverRunning = false))
         assertFalse(AndroidAutoServer.shouldAutoOpen(CarScreen.NOT_RESPONDING, serverRunning = false))

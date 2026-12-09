@@ -9,7 +9,6 @@
     <string name="settings_car_name">Nama mobil</string>
     <string name="settings_car_name_hint">Maks 10 karakter. Default: Suzuki XL7</string>
 
-    <string name="pref_category_audio">Audio</string>
     <string name="pref_category_android_auto">Android Auto</string>
     <string name="pref_category_updates">Pembaruan</string>
     <string name="pref_category_debug">Debug</string>
@@ -26,17 +25,11 @@
     <string name="pref_dpi_manual_summary">Hanya dipakai saat deteksi otomatis nonaktif</string>
     <string name="pref_auto_crop_title">Potong otomatis sesuai bentuk layar mobil</string>
     <string name="pref_auto_crop_summary">Menghitung crop video AA otomatis dari ukuran layar mobil yang sebenarnya, bukan sekadar letterbox. Matikan jika gambar terlihat lebih buruk daripada Fit/Fill saja.</string>
-    <string name="pref_sample_rate_title">Sample rate</string>
-    <string name="pref_stereo_title">Stereo</string>
     <string name="pref_car_profiles_summary">Simpan/muat pengaturan video dan AA per mobil (bentuk layar, resolusi, mode fill, dll.)</string>
     <string name="pref_downscale_title">Turunkan resolusi</string>
     <string name="pref_downscale_summary">Kirim frame 720p ke AA daripada 1080p -- lebih sedikit piksel untuk bitrate adaptif yang sama, lebih sedikit blocking. Terpisah dari Resolusi kustom di bawah.</string>
     <string name="pref_fill_mode_title">Isi layar mobil</string>
     <string name="pref_fill_mode_summary">AA tidak punya resolusi yang cocok dengan bentuk layar mobil, jadi salah satu dari ini tak terhindarkan</string>
-    <string name="pref_auto_reconnect_title">Hubungkan ulang otomatis</string>
-    <string name="pref_auto_reconnect_summary">Hubungkan ulang otomatis jika koneksi USB terputus</string>
-    <string name="pref_usb_role_title">Timpa peran USB (debug)</string>
-    <string name="pref_usb_role_summary">Terkonfirmasi: ponsel sebagai aksesori USB, head unit sebagai host. Hanya timpa untuk pengujian.</string>
     <string name="pref_update_auto_title">Cek otomatis</string>
     <string name="pref_update_auto_summary">Cek sekali setiap aplikasi dibuka; hanya memberi tahu jika memang ada versi lebih baru</string>
     <string name="pref_sniffer_title">Sniffer protokol</string>

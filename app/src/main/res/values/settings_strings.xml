@@ -12,7 +12,6 @@
     <string name="settings_car_name_hint">Max 10 characters. Default: Suzuki XL7</string>
 
     <!-- Advanced settings (root_preferences.xml) categories and labels. -->
-    <string name="pref_category_audio">Audio</string>
     <string name="pref_category_android_auto">Android Auto</string>
     <string name="pref_category_updates">Updates</string>
     <string name="pref_category_debug">Debug</string>
@@ -29,17 +28,11 @@
     <string name="pref_dpi_manual_summary">Only used when auto-detect is off</string>
     <string name="pref_auto_crop_title">Auto-crop to car screen shape</string>
     <string name="pref_auto_crop_summary">Computes the AA video crop automatically from this car\'s real screen size, instead of a plain letterbox. Turn off if the picture looks worse than Fit/Fill alone.</string>
-    <string name="pref_sample_rate_title">Sample rate</string>
-    <string name="pref_stereo_title">Stereo</string>
     <string name="pref_car_profiles_summary">Save/load video and AA settings per car (screen shape, resolution, fill mode, etc.)</string>
     <string name="pref_downscale_title">Downscale resolution</string>
     <string name="pref_downscale_summary">Send AA a 720p frame instead of 1080p -- fewer pixels for the same adaptive bitrate to cover, less blocky. Separate from Custom resolution below.</string>
     <string name="pref_fill_mode_title">Car screen fill</string>
     <string name="pref_fill_mode_summary">AA has no resolution matching this car\'s screen shape, so one of these is unavoidable</string>
-    <string name="pref_auto_reconnect_title">Auto-reconnect</string>
-    <string name="pref_auto_reconnect_summary">Reconnect automatically if the USB link drops</string>
-    <string name="pref_usb_role_title">USB role override (debug)</string>
-    <string name="pref_usb_role_summary">Confirmed: phone is the USB accessory, head unit is the host. Only override for testing.</string>
     <string name="pref_update_auto_title">Check automatically</string>
     <string name="pref_update_auto_summary">Check once per app launch; only notifies when something newer actually exists</string>
     <string name="pref_sniffer_title">Protocol sniffer</string>

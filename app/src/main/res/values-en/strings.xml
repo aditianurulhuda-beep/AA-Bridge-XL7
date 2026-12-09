@@ -27,7 +27,6 @@
     <string name="home_not_found_body">Make sure the car screen is on and showing the CarbitLink page, and your phone is close by.</string>
     <string name="home_try_again">Search car again</string>
     <string name="home_still_failing_hint">Still failing? Wait 60–120s, or restart the head unit, then try again.</string>
-    <string name="home_found_nearby">Found %1$s nearby</string>
     <string name="home_wifi_off_title">Turn on Wi-Fi</string>
     <string name="home_wifi_off_body">AA-Bridge XL7 needs Wi-Fi on to reach your car. You don\'t have to join a network.</string>
     <string name="home_wifi_settings">Wi-Fi settings</string>
@@ -36,7 +35,6 @@
     <string name="home_needs_tap_title">Start Android Auto</string>
     <string name="home_needs_tap_body">Its server is off. One tap fixes it.</string>
     <string name="home_connected_body">Android Auto is on your car screen.</string>
-    <string name="home_connected_title">Suzuki XL7</string>
     <string name="open_aa">Open Android Auto</string>
     <string name="settings">Settings</string>
     <string name="help">Help</string>
@@ -51,8 +49,6 @@
     <string name="setup_dev_guide_2">Tap the three dots at top right.</string>
     <string name="setup_dev_guide_3">Tap “Start head unit server”.</string>
     <string name="setup_dev_done">I did this</string>
-    <string name="setup_server_title">Start Android Auto\'s server</string>
-    <string name="setup_server_body">Tap ⋮, then Start head unit server.</string>
     <string name="setup_car_title">Connect to your car</string>
     <string name="setup_car_body">Plug in, then choose AA-Bridge XL7 and Always. Or connect without a cable.</string>
     <string name="nearby_your_car">Your car</string>
@@ -98,9 +94,6 @@
     <string name="ring_wifi_off">Wi-Fi settings</string>
 
     <!-- Support ask: Arabic on every phone, so these have no translations. -->
-    <string name="support_if_helped" translatable="false">لو الابلكيشن ساعدك واستفدت بيه</string>
-    <string name="car_support_line" translatable="false">ادعمه بتمن فنجان قهوة، مثلاً 50 أو 100 جنيه</string>
-    <string name="car_support_open_aa" translatable="false">افتح Android Auto</string>
     <string name="changelog_empty">No changelog entries.</string>
     <string name="changelog_ok">OK</string>
     <string name="changelog_title">Changelog</string>

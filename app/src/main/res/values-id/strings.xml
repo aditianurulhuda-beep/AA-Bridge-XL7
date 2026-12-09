@@ -27,7 +27,6 @@
     <string name="home_not_found_body">Pastikan layar mobil menyala dan menampilkan halaman tautan ponsel, serta ponsel Anda dekat.</string>
     <string name="home_try_again">Cari mobil lagi</string>
     <string name="home_still_failing_hint">Masih gagal? Tunggu 60–120 detik, atau mulai ulang head unit, lalu coba lagi.</string>
-    <string name="home_found_nearby">Ditemukan %1$s di dekat</string>
     <string name="home_wifi_off_title">Nyalakan Wi-Fi</string>
     <string name="home_wifi_off_body">AA-Bridge XL7 membutuhkan Wi-Fi aktif untuk menjangkau mobil Anda. Anda tidak perlu bergabung ke jaringan.</string>
     <string name="home_wifi_settings">Pengaturan Wi-Fi</string>
@@ -36,7 +35,6 @@
     <string name="home_needs_tap_title">Mulai Android Auto</string>
     <string name="home_needs_tap_body">Servernya mati. Satu ketukan memperbaikinya.</string>
     <string name="home_connected_body">Android Auto ada di layar mobil Anda.</string>
-    <string name="home_connected_title">Suzuki XL7</string>
     <string name="open_aa">Buka Android Auto</string>
     <string name="settings">Pengaturan</string>\n    <string name="settings_section_language">Bahasa</string>\n    <string name="settings_section_connection">Koneksi</string>
     <string name="settings_section_video">Video</string>
@@ -71,8 +69,6 @@
     <string name="setup_dev_guide_2">Ketuk tiga titik di kanan atas.</string>
     <string name="setup_dev_guide_3">Ketuk “Mulai server head unit”.</string>
     <string name="setup_dev_done">Saya sudah</string>
-    <string name="setup_server_title">Mulai server Android Auto</string>
-    <string name="setup_server_body">Ketuk ⋮, lalu Mulai server head unit.</string>
     <string name="setup_car_title">Hubungkan ke mobil Anda</string>
     <string name="setup_car_body">Colokkan, lalu pilih AA-Bridge XL7 dan Selalu. Atau hubungkan tanpa kabel.</string>
     <string name="setup_skip">Lewati setup</string>
@@ -146,9 +142,6 @@
     <string name="ring_not_found">Ketuk untuk coba lagi</string>
     <string name="ring_wifi_off">Setelan Wi-Fi</string>
     <!-- Support ask: Arabic on every phone, so these have no translations. -->
-    <string name="support_if_helped" translatable="false">لو الابلكيشن ساعدك واستفدت بيه</string>
-    <string name="car_support_line" translatable="false">ادعمه بتمن فنجان قهوة، مثلاً 50 أو 100 جنيه</string>
-    <string name="car_support_open_aa" translatable="false">افتح Android Auto</string>
     <string name="language_label">Bahasa / Language</string>
     <string name="update_tap_to_install">Ketuk untuk unduh dan pasang</string>
     <string name="hint_turn_on_aa_server">Nyalakan Android Auto server (Settings → ⋮ → Start head unit server)</string>

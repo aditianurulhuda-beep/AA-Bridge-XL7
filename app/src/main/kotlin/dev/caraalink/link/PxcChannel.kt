@@ -34,15 +34,6 @@ class PxcChannel(
     }
 
     private var heartbeat: Thread? = null
-    @Volatile private var p2cStream: MirrorStream? = null
-
-    /** Sends a phone-to-car request on the P2C channel; false if it isn't open. */
-    fun sendP2C(cmd: Int, body: ByteArray): Boolean {
-        val s = p2cStream?.takeIf { !it.closed } ?: return false
-        logger.log("PXC P2C send 0x${hex(cmd)} len=${body.size}" + preview(body))
-        s.write(head(cmd, body, 0))
-        return true
-    }
 
     /**
      * Channel 0x20000 is phone-to-car (CarbitLink's PXCForCar-P2C): the phone
@@ -92,7 +83,6 @@ class PxcChannel(
             logger.log("PXC channel open 0x${hex(cmd)} on stream ${stream.localId}")
             stream.write(head(cmd + 1, ByteArray(0), extra))
             if (cmd == P2C_CHANNEL) {
-                p2cStream = stream
                 startHeartbeat(stream)
             }
             return

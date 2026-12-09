@@ -5,7 +5,6 @@ import dev.aditixl7.BuildConfig
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.diagnostics.logSwallowedFailure
 import org.json.JSONArray
-import org.json.JSONObject
 
 data class ReleaseNote(val version: String, val date: String?, val notes: String)
 
@@ -36,10 +35,5 @@ object ChangelogRepository {
             )
         }
         return out
-    }
-
-    @Suppress("unused")
-    private fun toJson(n: ReleaseNote) = JSONObject().apply {
-        put("version", n.version); put("date", n.date); put("notes", n.notes)
     }
 }

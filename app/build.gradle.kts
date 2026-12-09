@@ -19,7 +19,18 @@ fun gitSha(short: Int = 10): String = runCatching {
 detekt {
     buildUponDefaultConfig = true
     allRules = false
+    // Dead-code rules (UnusedPrivateMember/Property/Parameter/Class) only run
+    // with type resolution, so CI must use detektMain/detektDebug rather than
+    // the plain detekt task. Baseline keeps the pre-existing debt (magic
+    // numbers, long methods...) from blocking the build; anything NEW fails.
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+    baseline = rootProject.file("config/detekt/baseline.xml")
 }
+
+// The plugin's plain `detekt` task has no type resolution: the unused-* rules
+// can't run there, and it only repeats the style debt already in the baseline.
+// It is replaced by `detektDebug` / `detektMain` (see .github/workflows/android-ci.yml).
+tasks.named("detekt") { enabled = false }
 
 android {
     namespace = "dev.aditixl7"
@@ -111,7 +122,6 @@ android {
 }
 
 dependencies {
-    implementation(project(":protocol"))
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.preference:preference-ktx:1.2.1")
@@ -119,9 +129,7 @@ dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.06.00"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.activity:activity-compose:1.9.0")
-    debugImplementation("androidx.compose.ui:ui-tooling")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.mockito:mockito-core:5.11.0")

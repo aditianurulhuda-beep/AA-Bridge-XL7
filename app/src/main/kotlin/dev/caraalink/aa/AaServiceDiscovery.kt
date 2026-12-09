@@ -488,29 +488,6 @@ object AaServiceDiscovery {
         }
     }
 
-    /** Decode and log a service discovery response body (head unit -> phone). */
-    fun decodeServiceDiscovery(body: ByteArray, logger: dev.caraalink.diagnostics.DiagnosticLogger) {
-        val fields = runCatching { AaProtobuf.parse(body) }.getOrElse {
-            logger.log("  could not parse discovery response: ${it.message}")
-            return
-        }
-        logger.log("SERVICE_DISCOVERY_RESPONSE ${body.size}B, ${fields.count { it.number == 1 }} channel(s)")
-        for (f in fields) {
-            if (f.number != 1 || f.bytes == null) continue
-            val channel = runCatching { AaProtobuf.parse(f.bytes) }
-                .onFailure { logger.log("  could not parse service channel: ${it.message}") }
-                .getOrNull() ?: continue
-            val id = channel.firstOrNull { it.number == 1 }?.varint ?: -1
-            val kinds = channel.filter { it.number in 2..14 }
-                .joinToString(",") { serviceName(it.number.toInt()) }
-            logger.log("  channel id=$id other_fields=[$kinds]")
-        }
-        val displayName = fields.firstOrNull { it.number == 14 }?.let { AaProtobuf.utf8(it) }
-        if (!displayName.isNullOrBlank()) logger.log("  display_name=$displayName")
-        logger.log("rung 3 reached -- channel list above")
-        android.util.Log.i("AaSessionProbe", "service discovery decoded")
-    }
-
     /** Human-readable summary for the log. */
     fun describe(config: Config = Config()): String =
         "video=${config.resolution.width}x${config.resolution.height}" +

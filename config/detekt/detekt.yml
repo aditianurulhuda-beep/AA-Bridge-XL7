@@ -1,0 +1,25 @@
+# Detekt configuration for the :app module.
+#
+# buildUponDefaultConfig = true (see app/build.gradle.kts), so this file only
+# changes what the defaults get wrong for this project. Everything below is
+# kept small on purpose: one concern, dead code.
+#
+# Why these four rules are listed at all: detekt ships them INACTIVE, because
+# they need type resolution (detektMain / detektDebug), not the plain `detekt`
+# task. Left off, ~100 lines of dead Kotlin accumulated unnoticed (the removed
+# SupportAsk chain, CarSession.connectOutToCar, PxcChannel.sendP2C, ...).
+build:
+  maxIssues: 0
+
+style:
+  UnusedPrivateMember:
+    active: true
+    allowedNames: "(_|ignored|expected)"
+  UnusedPrivateProperty:
+    active: true
+    allowedNames: "(_|ignored|expected|serialVersionUID)"
+  UnusedParameter:
+    active: true
+    allowedNames: "(_|ignored|expected)"
+  UnusedPrivateClass:
+    active: true
