@@ -96,6 +96,7 @@ fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit) 
         ConnectionModeRow()
         AutoStartRow()
         CarNameRow()
+        PhoneMusicRow()
         if (BuildConfig.DEBUG) {
             SectionHeader(stringResource(R.string.settings_section_tools))
             MockModeRow()
@@ -296,6 +297,25 @@ private fun CarNameRow() {
             )
             Text("Max 20 characters. Default: Suzuki XL7", style = MaterialTheme.typography.bodySmall, color = Dash.Muted)
         }
+    }
+}
+
+@Composable
+private fun PhoneMusicRow() {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(AppSettings.keepPhoneMusicControl(context)) }
+    DashGroup {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = { Text("Keep phone music in control", style = MaterialTheme.typography.bodyLarge) },
+            supportingContent = { Text("Steering-wheel next/prev control the music app over Bluetooth. AA on-screen media controls will be unavailable.") },
+            trailingContent = {
+                Switch(checked = on, onCheckedChange = { v ->
+                    on = v
+                    AppSettings.setKeepPhoneMusicControl(context, v)
+                })
+            },
+        )
     }
 }
 

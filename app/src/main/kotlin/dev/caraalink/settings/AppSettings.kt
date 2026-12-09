@@ -247,6 +247,7 @@ object AppSettings {
      */
     fun keepPhoneMusicControl(context: Context): Boolean =
         prefs(context).getBoolean(PreferenceKeys.AA_PHONE_MUSIC_CONTROL, false)
+    fun setKeepPhoneMusicControl(context: Context, value: Boolean) = prefs(context).edit { putBoolean(PreferenceKeys.AA_PHONE_MUSIC_CONTROL, value) }
 
     fun updateAutoCheck(context: Context): Boolean =
         prefs(context).getBoolean(PreferenceKeys.UPDATE_AUTO_CHECK, true)
