@@ -291,7 +291,7 @@ private fun CarNameRow() {
             OutlinedTextField(
                 value = name,
                 onValueChange = { v ->
-                    if (v.length <= 20) {
+                    if (v.length <= 10) {
                         name = v
                         AppSettings.setCarDisplayName(context, v)
                     }

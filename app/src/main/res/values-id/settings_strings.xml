@@ -7,7 +7,7 @@
     <string name="settings_mock_mode_on">Mensimulasikan koneksi</string>
     <string name="settings_mock_mode_off">Nonaktif</string>
     <string name="settings_car_name">Nama mobil</string>
-    <string name="settings_car_name_hint">Maks 20 karakter. Default: Suzuki XL7</string>
+    <string name="settings_car_name_hint">Maks 10 karakter. Default: Suzuki XL7</string>
 
     <string name="pref_category_audio">Audio</string>
     <string name="pref_category_android_auto">Android Auto</string>

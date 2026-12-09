@@ -9,7 +9,7 @@
     <string name="settings_mock_mode_on">Simulating connection</string>
     <string name="settings_mock_mode_off">Off</string>
     <string name="settings_car_name">Car name</string>
-    <string name="settings_car_name_hint">Max 20 characters. Default: Suzuki XL7</string>
+    <string name="settings_car_name_hint">Max 10 characters. Default: Suzuki XL7</string>
 
     <!-- Advanced settings (root_preferences.xml) categories and labels. -->
     <string name="pref_category_audio">Audio</string>
