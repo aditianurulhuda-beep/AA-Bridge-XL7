@@ -125,6 +125,7 @@
     <string name="hint_ready"></string>
     <string name="settings_section_language">Language</string>
     <string name="settings_section_connection">Connection</string>
+    <string name="settings_section_video">Video</string>
     <string name="settings_auto_start_head_unit">Auto-start when head unit detected</string>
     <string name="settings_car_screen_shape">Car screen shape</string>
     <string name="settings_car_screen_shape_auto">Auto</string>

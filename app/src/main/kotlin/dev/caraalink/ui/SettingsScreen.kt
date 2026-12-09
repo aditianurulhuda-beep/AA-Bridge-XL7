@@ -97,6 +97,7 @@ fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit) 
         AutoStartRow()
         CarNameRow()
         PhoneMusicRow()
+        SectionHeader(stringResource(R.string.settings_section_video))
         CarOrientationRow()
         if (BuildConfig.DEBUG) {
             SectionHeader(stringResource(R.string.settings_section_tools))
