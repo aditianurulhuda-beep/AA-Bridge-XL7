@@ -90,11 +90,6 @@
             android:title="Auto-crop to car screen shape"
             android:summary="Computes the AA video crop automatically from this car's real screen size, instead of a plain letterbox. Turn off if the picture looks worse than Fit/Fill alone."
             android:defaultValue="true" />
-        <SwitchPreferenceCompat
-            android:key="aa_phone_music_control"
-            android:title="Keep phone music in control"
-            android:summary="Stops AA from taking over Android's media session, so steering-wheel next/previous keep controlling the music app over Bluetooth. AA's own on-screen media controls will be unavailable."
-            android:defaultValue="false" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="Connection">
