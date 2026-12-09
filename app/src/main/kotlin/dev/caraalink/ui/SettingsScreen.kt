@@ -323,7 +323,7 @@ private fun PhoneMusicRow() {
 @Composable
 private fun CarOrientationRow() {
     val context = LocalContext.current
-    val options = listOf("auto" to "Auto", "landscape" to "Landscape", "portrait" to "Portrait")
+    val options = listOf("auto" to stringResource(R.string.settings_car_screen_shape_auto), "landscape" to stringResource(R.string.settings_car_screen_shape_landscape), "portrait" to stringResource(R.string.settings_car_screen_shape_portrait))
     var mode by remember { mutableStateOf(
         when (AppSettings.carOrientation(context)) {
             AppSettings.CarOrientation.LANDSCAPE -> "landscape"
@@ -333,7 +333,7 @@ private fun CarOrientationRow() {
     ) }
     DashGroup {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Car screen shape", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.settings_car_screen_shape), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 options.forEach { (v, label) ->
                     OutlinedButton(
@@ -345,7 +345,7 @@ private fun CarOrientationRow() {
                     ) { Text(label, fontWeight = if (mode == v) FontWeight.Bold else FontWeight.Normal) }
                 }
             }
-            Text("Detected from head unit automatically; override only if wrong.", style = MaterialTheme.typography.bodySmall, color = Dash.Muted)
+            Text(if (mode == "auto") stringResource(R.string.settings_car_screen_shape_auto_desc) else if (mode == "landscape") stringResource(R.string.settings_car_screen_shape_landscape_desc) else stringResource(R.string.settings_car_screen_shape_portrait_desc), style = MaterialTheme.typography.bodySmall, color = Dash.Muted)
         }
     }
 }
