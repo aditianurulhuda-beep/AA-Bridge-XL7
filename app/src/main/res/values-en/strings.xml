@@ -146,6 +146,10 @@
     <string name="settings_connection_mode_wireless">Wireless</string>
     <string name="settings_auto_start_head_unit_desc">Start connection automatically when a head unit is found on the network.</string>
     <string name="settings_section_tools">Tools</string>
+    <string name="settings_audio_route">Mic / speaker for Android Auto</string>
+    <string name="settings_audio_route_bt_preferred">Bluetooth if connected, else phone</string>
+    <string name="settings_audio_route_device_only">Always phone mic/speaker</string>
+    <string name="settings_audio_route_phone_direct">Phone plays music and prompts itself (over its Bluetooth to the car)</string>
     <string name="settings_section_about">About</string>
     <string name="reconnecting_aa">Reconnecting Android Auto with the new setting…</string>
     <string name="car_profiles_title">Car profiles</string>

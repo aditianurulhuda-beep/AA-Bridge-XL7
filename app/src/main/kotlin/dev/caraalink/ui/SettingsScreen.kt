@@ -95,6 +95,7 @@ fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit) 
         WirelessCarRow()
         ConnectionModeRow()
         AutoStartRow()
+        AudioRouteRow()
         CarNameRow()
         PhoneMusicRow()
         SectionHeader(stringResource(R.string.settings_section_video))
@@ -365,6 +366,28 @@ private fun AutoStartRow() {
                     on = v
                     AppSettings.setAutoStartOnHeadUnit(context, v)
                 })
+            },
+        )
+    }
+}
+
+@Composable
+private fun AudioRouteRow() {
+    val context = LocalContext.current
+    val route by remember { mutableStateOf(AppSettings.aaAudioRoute(context)) }
+    val summaryRes = when (route) {
+        AppSettings.AaAudioRoute.BT_PREFERRED -> R.string.settings_audio_route_bt_preferred
+        AppSettings.AaAudioRoute.DEVICE_ONLY -> R.string.settings_audio_route_device_only
+        AppSettings.AaAudioRoute.PHONE_DIRECT -> R.string.settings_audio_route_phone_direct
+    }
+    DashGroup {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = { Text(stringResource(R.string.settings_audio_route), style = MaterialTheme.typography.bodyLarge) },
+            supportingContent = { Text(stringResource(summaryRes), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+            trailingContent = {
+                // Read-only here; full list lives in Advanced settings.
+                Text("•••", style = MaterialTheme.typography.bodyLarge, color = Dash.Muted)
             },
         )
     }

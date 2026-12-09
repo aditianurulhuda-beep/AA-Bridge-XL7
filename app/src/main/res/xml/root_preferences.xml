@@ -76,13 +76,6 @@
             android:entries="@array/aa_fill_mode_entries"
             android:entryValues="@array/aa_fill_mode_values"
             android:defaultValue="fit" />
-        <ListPreference
-            android:key="aa_audio_route"
-            android:title="Mic / speaker for Android Auto"
-            android:summary="Which device handles AA voice/media audio in and out"
-            android:entries="@array/aa_audio_route_entries"
-            android:entryValues="@array/aa_audio_route_values"
-            android:defaultValue="phone_direct" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="Connection">
