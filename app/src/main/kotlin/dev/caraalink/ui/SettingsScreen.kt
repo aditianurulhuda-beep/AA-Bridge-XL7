@@ -87,11 +87,11 @@ fun SubScreen(title: String, onBack: () -> Unit, content: @Composable ColumnScop
 }
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit, onLanguageChange: (String) -> Unit) {
     val context = LocalContext.current
     SubScreen(stringResource(R.string.settings), onBack) {
         SectionHeader(stringResource(R.string.settings_section_language))
-        LanguageRow()
+        LanguageRow(onLanguageChange)
         SectionHeader(stringResource(R.string.settings_section_connection))
         WirelessCarRow()
         ConnectionModeRow()
@@ -123,7 +123,7 @@ fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit) 
 
 /** Toggle app language between Indonesian and English. */
 @Composable
-private fun LanguageRow() {
+private fun LanguageRow(onLanguageChange: (String) -> Unit) {
     val context = LocalContext.current
     // Initial state must reflect the language actually in use; with no stored
     // choice the app follows the system, which can be English while the old
@@ -141,12 +141,12 @@ private fun LanguageRow() {
                     OutlinedButton(onClick = {
                         isEnglish = true
                         AppSettings.setAppLanguage(context, "en")
-                        AppSettings.applyAppLanguage("en")
+                        onLanguageChange("en")
                     }, colors = ButtonDefaults.outlinedButtonColors(containerColor = if (isEnglish) Dash.Teal.copy(alpha = 0.15f) else Color.Transparent)) { Text("EN", fontWeight = if (isEnglish) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) }
                     OutlinedButton(onClick = {
                         isEnglish = false
                         AppSettings.setAppLanguage(context, "id")
-                        AppSettings.applyAppLanguage("id")
+                        onLanguageChange("id")
                     }, colors = ButtonDefaults.outlinedButtonColors(containerColor = if (!isEnglish) Dash.Teal.copy(alpha = 0.15f) else Color.Transparent)) { Text("ID", fontWeight = if (!isEnglish) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) }
                 }
             },

@@ -26,15 +26,8 @@ class CarAALinkApplication : Application() {
         // Don't let any startup diagnostic crash the app before MainActivity even shows.
         runCatching { installCrashLogger() }.onFailure { Log.w(TAG, "installCrashLogger failed", it) }
         runCatching { startSelfLogcatCapture() }.onFailure { Log.w(TAG, "startSelfLogcatCapture failed", it) }
-        // Migrate the persisted language choice into AppCompat's per-app locales.
-        // The old manual Configuration wrapper rewrote "id" to the legacy "in"
-        // code on API < 35 and stopped matching values-id/ when values-in/ was
-        // removed; AppCompat applies the BCP-47 tag directly.
-        val storedLanguage = dev.caraalink.settings.AppSettings.appLanguage(this)
-        if (storedLanguage.isNotBlank()) {
-            runCatching { dev.caraalink.settings.AppSettings.applyAppLanguage(storedLanguage) }
-                .onFailure { Log.w(TAG, "applyAppLanguage failed", it) }
-        }
+        // Language is applied to the Compose context in MainActivity.readLanguage(),
+        // so no system-level locale change (and no activity recreate) is needed here.
         runCatching { dev.caraalink.settings.AppSettings.applyFastVideoDefaults(this) }
             .onFailure { Log.w(TAG, "applyFastVideoDefaults failed", it) }
         runCatching { dev.caraalink.settings.AppSettings.applyXl7VideoDefaults(this) }

@@ -10,10 +10,13 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import dev.caraalink.aa.AaSessionProbe
 import dev.caraalink.aa.AaTlsReceiver
 import dev.caraalink.aa.AaVersionProbe
@@ -60,6 +63,14 @@ class MainActivity : AppCompatActivity() {
         val firstScreen = if (AppSettings.setupComplete(this) && dev.caraalink.ui.permissionsGranted(this)) Screen.HOME else Screen.SETUP
         try {
             setContent {
+                // Language is a Compose state: changing it swaps the Context used
+                // for stringResource immediately, with no activity recreate (the
+                // black flash seen with AppCompat.setApplicationLocales).
+                var language by remember { mutableStateOf(AppSettings.effectiveLanguage(this@MainActivity)) }
+                val localizedContext = remember(language) {
+                    AppSettings.contextWithLanguage(this@MainActivity, language)
+                }
+                CompositionLocalProvider(LocalContext provides localizedContext) {
                 AaBridgeTheme {
                     var screen by rememberSaveable { mutableStateOf(firstScreen) }
                     var fromSettings by rememberSaveable { mutableStateOf(false) }
@@ -88,6 +99,7 @@ class MainActivity : AppCompatActivity() {
                             onBack = back,
                             onHelp = { fromSettings = true; screen = Screen.HELP },
                             onAbout = { fromSettings = true; screen = Screen.ABOUT },
+                            onLanguageChange = { lang -> language = lang },
                         )
                         Screen.HELP -> HelpScreen(onBack = back, onRunSetup = { fromSettings = false; screen = Screen.SETUP })
                         Screen.ABOUT -> AboutScreen(onBack = back, onChangelog = { fromSettings = true; screen = Screen.CHANGELOG })
@@ -116,6 +128,7 @@ class MainActivity : AppCompatActivity() {
                             )
                         }
                     }
+                }
                 }
             }
         } catch (e: Throwable) {

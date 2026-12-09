@@ -55,7 +55,7 @@ class SmokeUITest {
     fun settingsScreenRendersWithoutCrashing() {
         composeRule.setContent {
             AaBridgeTheme {
-                SettingsScreen(onBack = {}, onHelp = {}, onAbout = {})
+                SettingsScreen(onBack = {}, onHelp = {}, onAbout = {}, onLanguageChange = {})
             }
         }
         // SubScreen uppercases judul: "Settings" -> "SETTINGS"

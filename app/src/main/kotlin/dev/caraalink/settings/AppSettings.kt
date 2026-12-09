@@ -8,8 +8,6 @@ import android.content.Intent
 import android.net.wifi.WifiManager
 import android.provider.Settings
 import android.util.Log
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.os.LocaleListCompat
 
 /**
  * Typed reads over the preferences declared in res/xml/root_preferences.xml.
@@ -418,25 +416,27 @@ object AppSettings {
     fun effectiveLanguage(context: Context): String {
         val stored = appLanguage(context)
         if (stored.isNotBlank()) return stored
-        val appLocales = AppCompatDelegate.getApplicationLocales()
-        val system = if (appLocales.isEmpty) java.util.Locale.getDefault().language
-        else appLocales[0]?.language ?: java.util.Locale.getDefault().language
+        // On API < 35 Locale.getDefault() reports Indonesian as the legacy
+        // "in" code; both spellings mean the same thing here.
+        val system = java.util.Locale.getDefault().language
         return if (system.equals("id", ignoreCase = true) || system.equals("in", ignoreCase = true)) "id" else "en"
     }
 
     /**
-     * Apply a language through AppCompat's per-app locale support, which handles
-     * persistence and activity recreation on every API level we support.
+     * A context whose resources use [lang] (a BCP-47 tag: "en" or "id").
      *
-     * Do not build the locale with `java.util.Locale(lang)`: on API < 35 that
-     * constructor rewrites "id" to the obsolete "in" code, which no longer
-     * matches the `values-id/` resources (see the Locale "Legacy language
-     * codes" docs). Passing a BCP-47 tag keeps the modern "id" tag intact.
+     * Applied to the Compose content context rather than through
+     * AppCompatDelegate.setApplicationLocales(): that API recreates the whole
+     * activity (visible black flash) and on some OEM skins never swaps the
+     * resources at all. Passing the tag through LocaleList avoids the legacy
+     * `java.util.Locale("id")` -> "in" rewrite, which no longer matches
+     * values-id/ now that values-in/ is gone.
      */
-    fun applyAppLanguage(lang: String) {
-        val locales = if (lang.isBlank()) LocaleListCompat.getEmptyLocaleList()
-        else LocaleListCompat.forLanguageTags(lang)
-        AppCompatDelegate.setApplicationLocales(locales)
+    fun contextWithLanguage(context: Context, lang: String): Context {
+        if (lang.isBlank()) return context
+        val config = android.content.res.Configuration(context.resources.configuration)
+        config.setLocales(android.os.LocaleList.forLanguageTags(lang))
+        return context.createConfigurationContext(config)
     }
 
     /** Opens the system hotspot / tethering settings so the user can turn the phone hotspot on manually. */
