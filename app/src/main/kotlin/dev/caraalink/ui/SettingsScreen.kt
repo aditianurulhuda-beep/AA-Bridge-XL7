@@ -377,7 +377,7 @@ private fun AutoStartRow() {
 @Composable
 private fun AudioRouteRow() {
     val context = LocalContext.current
-    val route by remember { mutableStateOf(AppSettings.aaAudioRoute(context)) }
+    var route by remember { mutableStateOf(AppSettings.aaAudioRoute(context)) }
     val summaryRes = when (route) {
         AppSettings.AaAudioRoute.BT_PREFERRED -> R.string.settings_audio_route_bt_preferred
         AppSettings.AaAudioRoute.DEVICE_ONLY -> R.string.settings_audio_route_device_only
@@ -408,19 +408,19 @@ private fun AudioRouteRow() {
                         route = AppSettings.AaAudioRoute.BT_PREFERRED,
                         current = route,
                         labelRes = R.string.settings_audio_route_bt_preferred,
-                        onSelect = { AppSettings.setAaAudioRoute(context, it); showDialog = false },
+                        onSelect = { route = it; AppSettings.setAaAudioRoute(context, it); showDialog = false },
                     )
                     AudioRouteOption(
                         route = AppSettings.AaAudioRoute.DEVICE_ONLY,
                         current = route,
                         labelRes = R.string.settings_audio_route_device_only,
-                        onSelect = { AppSettings.setAaAudioRoute(context, it); showDialog = false },
+                        onSelect = { route = it; AppSettings.setAaAudioRoute(context, it); showDialog = false },
                     )
                     AudioRouteOption(
                         route = AppSettings.AaAudioRoute.PHONE_DIRECT,
                         current = route,
                         labelRes = R.string.settings_audio_route_phone_direct,
-                        onSelect = { AppSettings.setAaAudioRoute(context, it); showDialog = false },
+                        onSelect = { route = it; AppSettings.setAaAudioRoute(context, it); showDialog = false },
                     )
                 }
             },
