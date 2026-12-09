@@ -11,12 +11,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -380,15 +383,70 @@ private fun AudioRouteRow() {
         AppSettings.AaAudioRoute.DEVICE_ONLY -> R.string.settings_audio_route_device_only
         AppSettings.AaAudioRoute.PHONE_DIRECT -> R.string.settings_audio_route_phone_direct
     }
+    var showDialog by remember { mutableStateOf(false) }
     DashGroup {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             headlineContent = { Text(stringResource(R.string.settings_audio_route), style = MaterialTheme.typography.bodyLarge) },
             supportingContent = { Text(stringResource(summaryRes), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
             trailingContent = {
-                // Read-only here; full list lives in Advanced settings.
                 Text("•••", style = MaterialTheme.typography.bodyLarge, color = Dash.Muted)
             },
+            modifier = Modifier.clickable(onClick = { showDialog = true }),
         )
+        if (showDialog) {
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            title = { Text(stringResource(R.string.settings_audio_route), style = MaterialTheme.typography.titleLarge) },
+            confirmButton = {
+                TextButton(onClick = { showDialog = false }) { Text(stringResource(R.string.settings_close)) }
+            },
+            dismissButton = null,
+            text = {
+                Column(Modifier.widthIn(240.dp)) {
+                    AudioRouteOption(
+                        route = AppSettings.AaAudioRoute.BT_PREFERRED,
+                        current = route,
+                        labelRes = R.string.settings_audio_route_bt_preferred,
+                        onSelect = { AppSettings.setAaAudioRoute(context, it); showDialog = false },
+                    )
+                    AudioRouteOption(
+                        route = AppSettings.AaAudioRoute.DEVICE_ONLY,
+                        current = route,
+                        labelRes = R.string.settings_audio_route_device_only,
+                        onSelect = { AppSettings.setAaAudioRoute(context, it); showDialog = false },
+                    )
+                    AudioRouteOption(
+                        route = AppSettings.AaAudioRoute.PHONE_DIRECT,
+                        current = route,
+                        labelRes = R.string.settings_audio_route_phone_direct,
+                        onSelect = { AppSettings.setAaAudioRoute(context, it); showDialog = false },
+                    )
+                }
+            },
+        )
+        }
     }
+}
+
+@Composable
+private fun AudioRouteOption(
+    route: AppSettings.AaAudioRoute,
+    current: AppSettings.AaAudioRoute,
+    labelRes: Int,
+    onSelect: (AppSettings.AaAudioRoute) -> Unit,
+) {
+    val selected = route == current
+    ListItem(
+        colors = ListItemDefaults.colors(
+            containerColor = if (selected) Dash.Teal.copy(alpha = 0.15f) else Color.Transparent,
+        ),
+        headlineContent = { Text(stringResource(labelRes), style = MaterialTheme.typography.bodyMedium) },
+        trailingContent = {
+            if (selected) {
+                Icon(Icons.Filled.Check, contentDescription = null, tint = Dash.Teal)
+            }
+        },
+        modifier = Modifier.clickable(onClick = { onSelect(route) }),
+    )
 }

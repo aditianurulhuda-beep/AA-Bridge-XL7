@@ -240,6 +240,13 @@ object AppSettings {
             "bt_preferred" -> AaAudioRoute.BT_PREFERRED
             else -> AaAudioRoute.PHONE_DIRECT
         }
+    fun setAaAudioRoute(context: Context, value: AaAudioRoute) = prefs(context).edit {
+        putString(PreferenceKeys.AA_AUDIO_ROUTE, when (value) {
+            AaAudioRoute.DEVICE_ONLY -> "device_only"
+            AaAudioRoute.BT_PREFERRED -> "bt_preferred"
+            AaAudioRoute.PHONE_DIRECT -> "phone_direct"
+        })
+    }
 
     /**
      * Keep the phone's music app in charge of media keys. When AA advertises

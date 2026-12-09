@@ -67,6 +67,7 @@
     <string name="settings_audio_route_bt_preferred">Bluetooth if connected, else phone</string>
     <string name="settings_audio_route_device_only">Always phone mic/speaker</string>
     <string name="settings_audio_route_phone_direct">Phone plays music and prompts itself (over its Bluetooth to the car)</string>
+    <string name="settings_close">Close</string>
     <string name="help">Help</string>
     <string name="setup_title">Let\'s set it up</string>
     <string name="setup_subtitle">One time, about 2 minutes.</string>
