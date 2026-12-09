@@ -2,6 +2,11 @@ package dev.caraalink.ui
 
 import android.content.Intent
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -237,26 +242,39 @@ private fun SettingsRow(icon: Painter, label: String, supporting: String? = null
 private fun ConnectionModeRow() {
     val context = LocalContext.current
     var mode by remember { mutableStateOf(dev.caraalink.settings.AppSettings.connectionModeOverride(context)) }
+    var showDialog by remember { mutableStateOf(false) }
+    val descRes = if (mode == "auto") R.string.settings_connection_mode_auto_desc else if (mode == "usb") R.string.settings_connection_mode_usb_desc else R.string.settings_connection_mode_wireless_desc
     DashGroup {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.settings_connection_mode), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-            Text(
-                if (mode == "auto") stringResource(R.string.settings_connection_mode_auto_desc) else if (mode == "usb") stringResource(R.string.settings_connection_mode_usb_desc) else stringResource(R.string.settings_connection_mode_wireless_desc),
-                style = MaterialTheme.typography.bodySmall,
-                color = Dash.Muted,
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = { Text(stringResource(R.string.settings_connection_mode), style = MaterialTheme.typography.bodyLarge) },
+            supportingContent = { Text(stringResource(descRes), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+            trailingContent = { Text("▼", style = MaterialTheme.typography.bodySmall, color = Dash.Muted) },
+            modifier = Modifier.clickable(onClick = { showDialog = true }),
+        )
+        if (showDialog) {
+            AlertDialog(
+                onDismissRequest = { showDialog = false },
+                title = { Text(stringResource(R.string.settings_connection_mode), style = MaterialTheme.typography.titleLarge) },
+                confirmButton = { TextButton(onClick = { showDialog = false }) { Text(stringResource(R.string.settings_close)) } },
+                dismissButton = null,
+                text = {
+                    Column(Modifier.widthIn(240.dp)) {
+                        listOf("auto" to R.string.settings_connection_mode_auto, "usb" to R.string.settings_connection_mode_usb, "wireless" to R.string.settings_connection_mode_wireless).forEach { (v, labelRes) ->
+                            ListItem(
+                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                headlineContent = { Text(stringResource(labelRes), style = MaterialTheme.typography.bodyMedium) },
+                                leadingContent = { RadioDot(mode == v) },
+                                modifier = Modifier.clickable(onClick = {
+                                    mode = v
+                                    dev.caraalink.settings.AppSettings.setConnectionModeOverride(context, v)
+                                    showDialog = false
+                                }),
+                            )
+                        }
+                    }
+                },
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("auto" to R.string.settings_connection_mode_auto, "usb" to R.string.settings_connection_mode_usb, "wireless" to R.string.settings_connection_mode_wireless).forEach { (v, labelRes) ->
-                    val label = stringResource(labelRes)
-                    OutlinedButton(
-                        onClick = {
-                            mode = v
-                            dev.caraalink.settings.AppSettings.setConnectionModeOverride(context, v)
-                        },
-                        colors = ButtonDefaults.outlinedButtonColors(containerColor = if (mode == v) Dash.Teal.copy(alpha = 0.15f) else Color.Transparent),
-                    ) { Text(label, fontWeight = if (mode == v) FontWeight.Bold else FontWeight.Normal) }
-                }
-            }
         }
     }
 }
@@ -310,7 +328,6 @@ private fun PhoneMusicRow() {
 @Composable
 private fun CarOrientationRow() {
     val context = LocalContext.current
-    val options = listOf("auto" to stringResource(R.string.settings_car_screen_shape_auto), "landscape" to stringResource(R.string.settings_car_screen_shape_landscape), "portrait" to stringResource(R.string.settings_car_screen_shape_portrait))
     var mode by remember { mutableStateOf(
         when (AppSettings.carOrientation(context)) {
             AppSettings.CarOrientation.LANDSCAPE -> "landscape"
@@ -318,21 +335,39 @@ private fun CarOrientationRow() {
             else -> "auto"
         }
     ) }
+    var showDialog by remember { mutableStateOf(false) }
+    val descRes = if (mode == "auto") R.string.settings_car_screen_shape_auto_desc else if (mode == "landscape") R.string.settings_car_screen_shape_landscape_desc else R.string.settings_car_screen_shape_portrait_desc
     DashGroup {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.settings_car_screen_shape), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                options.forEach { (v, label) ->
-                    OutlinedButton(
-                        onClick = {
-                            mode = v
-                            AppSettings.setCarOrientation(context, v)
-                        },
-                        colors = ButtonDefaults.outlinedButtonColors(containerColor = if (mode == v) Dash.Teal.copy(alpha = 0.15f) else Color.Transparent),
-                    ) { Text(label, fontWeight = if (mode == v) FontWeight.Bold else FontWeight.Normal) }
-                }
-            }
-            Text(if (mode == "auto") stringResource(R.string.settings_car_screen_shape_auto_desc) else if (mode == "landscape") stringResource(R.string.settings_car_screen_shape_landscape_desc) else stringResource(R.string.settings_car_screen_shape_portrait_desc), style = MaterialTheme.typography.bodySmall, color = Dash.Muted)
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = { Text(stringResource(R.string.settings_car_screen_shape), style = MaterialTheme.typography.bodyLarge) },
+            supportingContent = { Text(stringResource(descRes), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+            trailingContent = { Text("▼", style = MaterialTheme.typography.bodySmall, color = Dash.Muted) },
+            modifier = Modifier.clickable(onClick = { showDialog = true }),
+        )
+        if (showDialog) {
+            AlertDialog(
+                onDismissRequest = { showDialog = false },
+                title = { Text(stringResource(R.string.settings_car_screen_shape), style = MaterialTheme.typography.titleLarge) },
+                confirmButton = { TextButton(onClick = { showDialog = false }) { Text(stringResource(R.string.settings_close)) } },
+                dismissButton = null,
+                text = {
+                    Column(Modifier.widthIn(240.dp)) {
+                        listOf("auto" to R.string.settings_car_screen_shape_auto, "landscape" to R.string.settings_car_screen_shape_landscape, "portrait" to R.string.settings_car_screen_shape_portrait).forEach { (v, labelRes) ->
+                            ListItem(
+                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                headlineContent = { Text(stringResource(labelRes), style = MaterialTheme.typography.bodyMedium) },
+                                leadingContent = { RadioDot(mode == v) },
+                                modifier = Modifier.clickable(onClick = {
+                                    mode = v
+                                    AppSettings.setCarOrientation(context, v)
+                                    showDialog = false
+                                }),
+                            )
+                        }
+                    }
+                },
+            )
         }
     }
 }
@@ -412,6 +447,21 @@ private fun AudioRouteRow() {
 }
 
 @Composable
+private fun RadioDot(selected: Boolean) {
+    val color = if (selected) Color(0xFF22C55E) else Dash.Muted
+    androidx.compose.foundation.layout.Box(
+        Modifier.size(14.dp)
+            .background(if (selected) color else Color.Transparent, CircleShape)
+            .border(1.5.dp, color, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) {
+            androidx.compose.foundation.layout.Box(Modifier.size(6.dp).background(color, CircleShape))
+        }
+    }
+}
+
+@Composable
 private fun AudioRouteOption(
     route: AppSettings.AaAudioRoute,
     current: AppSettings.AaAudioRoute,
@@ -421,14 +471,10 @@ private fun AudioRouteOption(
     val selected = route == current
     ListItem(
         colors = ListItemDefaults.colors(
-            containerColor = if (selected) Dash.Teal.copy(alpha = 0.15f) else Color.Transparent,
+            containerColor = Color.Transparent,
         ),
         headlineContent = { Text(stringResource(labelRes), style = MaterialTheme.typography.bodyMedium) },
-        trailingContent = {
-            if (selected) {
-                Icon(Icons.Filled.Check, contentDescription = null, tint = Dash.Teal)
-            }
-        },
+        leadingContent = { RadioDot(selected) },
         modifier = Modifier.clickable(onClick = { onSelect(route) }),
     )
 }
@@ -492,14 +538,10 @@ private fun UiOrientationOption(
     val selected = value == current
     ListItem(
         colors = ListItemDefaults.colors(
-            containerColor = if (selected) Dash.Teal.copy(alpha = 0.15f) else Color.Transparent,
+            containerColor = Color.Transparent,
         ),
         headlineContent = { Text(stringResource(labelRes), style = MaterialTheme.typography.bodyMedium) },
-        trailingContent = {
-            if (selected) {
-                Icon(Icons.Filled.Check, contentDescription = null, tint = Dash.Teal)
-            }
-        },
+        leadingContent = { RadioDot(selected) },
         modifier = Modifier.clickable(onClick = { onSelect(value) }),
     )
 }

@@ -60,6 +60,10 @@ class MainActivity : AppCompatActivity() {
         maybeAutoStartOnAttach(intent, recreated = savedInstanceState != null)
         maybeStartAaTls(intent)
         carLaunchPending = launchedByCar(intent)
+        // TEMP DEBUG: drive language from adb: --es aa_lang id|en
+        if (dev.aditixl7.BuildConfig.DEBUG) {
+            intent.getStringExtra("aa_lang")?.let { lang -> AppSettings.setAppLanguage(this, lang) }
+        }
         val firstScreen = if (AppSettings.setupComplete(this) && dev.caraalink.ui.permissionsGranted(this)) Screen.HOME else Screen.SETUP
         try {
             setContent {
