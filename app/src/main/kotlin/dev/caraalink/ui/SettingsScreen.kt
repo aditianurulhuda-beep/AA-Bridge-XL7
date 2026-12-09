@@ -390,7 +390,7 @@ private fun AudioRouteRow() {
             headlineContent = { Text(stringResource(R.string.settings_audio_route), style = MaterialTheme.typography.bodyLarge) },
             supportingContent = { Text(stringResource(summaryRes), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
             trailingContent = {
-                Text("•••", style = MaterialTheme.typography.bodyLarge, color = Dash.Muted)
+                Text("▼", style = MaterialTheme.typography.bodySmall, color = Dash.Muted)
             },
             modifier = Modifier.clickable(onClick = { showDialog = true }),
         )
