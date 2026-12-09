@@ -19,10 +19,6 @@ import java.io.InputStreamReader
  */
 class CarAALinkApplication : Application() {
 
-    override fun attachBaseContext(base: android.content.Context) {
-        super.attachBaseContext(dev.caraalink.settings.AppSettings.applyLocale(base))
-    }
-
     private val logger by lazy { DiagnosticLogger(this, "app") }
 
     override fun onCreate() {
@@ -30,6 +26,15 @@ class CarAALinkApplication : Application() {
         // Don't let any startup diagnostic crash the app before MainActivity even shows.
         runCatching { installCrashLogger() }.onFailure { Log.w(TAG, "installCrashLogger failed", it) }
         runCatching { startSelfLogcatCapture() }.onFailure { Log.w(TAG, "startSelfLogcatCapture failed", it) }
+        // Migrate the persisted language choice into AppCompat's per-app locales.
+        // The old manual Configuration wrapper rewrote "id" to the legacy "in"
+        // code on API < 35 and stopped matching values-id/ when values-in/ was
+        // removed; AppCompat applies the BCP-47 tag directly.
+        runCatching {
+            dev.caraalink.settings.AppSettings.applyAppLanguage(
+                dev.caraalink.settings.AppSettings.appLanguage(this)
+            )
+        }.onFailure { Log.w(TAG, "applyAppLanguage failed", it) }
         runCatching { dev.caraalink.settings.AppSettings.applyFastVideoDefaults(this) }
             .onFailure { Log.w(TAG, "applyFastVideoDefaults failed", it) }
         runCatching { dev.caraalink.settings.AppSettings.applyXl7VideoDefaults(this) }

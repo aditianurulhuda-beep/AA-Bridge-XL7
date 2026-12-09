@@ -37,8 +37,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ButtonDefaults
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.os.LocaleListCompat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -99,6 +97,7 @@ fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit) 
         ConnectionModeRow()
         AutoStartRow()
         AudioRouteRow()
+        UiOrientationRow()
         CarNameRow()
         PhoneMusicRow()
         SectionHeader(stringResource(R.string.settings_section_video))
@@ -126,45 +125,28 @@ fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit) 
 @Composable
 private fun LanguageRow() {
     val context = LocalContext.current
+    // Initial state must reflect the language actually in use; with no stored
+    // choice the app follows the system, which can be English while the old
+    // code defaulted the ID button to selected.
     var isEnglish by remember {
-        mutableStateOf(dev.caraalink.settings.AppSettings.appLanguage(context) == "en")
+        mutableStateOf(AppSettings.effectiveLanguage(context) == "en")
     }
     DashGroup {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             headlineContent = { Text(stringResource(R.string.language_label), style = MaterialTheme.typography.bodyLarge) },
-            supportingContent = { Text(if (isEnglish) stringResource(R.string.language_english) else stringResource(R.string.language_indonesian)) },
+            supportingContent = { Text(stringResource(if (isEnglish) R.string.language_english else R.string.language_indonesian)) },
             trailingContent = {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     OutlinedButton(onClick = {
-                        if (!isEnglish) {
-                            isEnglish = true
-                            dev.caraalink.settings.AppSettings.setAppLanguage(context, "en")
-                            var a: android.app.Activity? = context as? android.app.Activity
-                            var c: android.content.Context = context
-                            while (a == null) {
-                                val w = c as? android.content.ContextWrapper ?: break
-                                c = w.baseContext
-                                a = c as? android.app.Activity
-                            }
-                            val act = a
-                            act?.runOnUiThread { act.recreate() }
-                        }
+                        isEnglish = true
+                        AppSettings.setAppLanguage(context, "en")
+                        AppSettings.applyAppLanguage("en")
                     }, colors = ButtonDefaults.outlinedButtonColors(containerColor = if (isEnglish) Dash.Teal.copy(alpha = 0.15f) else Color.Transparent)) { Text("EN", fontWeight = if (isEnglish) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) }
                     OutlinedButton(onClick = {
-                        if (isEnglish) {
-                            isEnglish = false
-                            dev.caraalink.settings.AppSettings.setAppLanguage(context, "in")
-                            var a: android.app.Activity? = context as? android.app.Activity
-                            var c: android.content.Context = context
-                            while (a == null) {
-                                val w = c as? android.content.ContextWrapper ?: break
-                                c = w.baseContext
-                                a = c as? android.app.Activity
-                            }
-                            val act = a
-                            act?.runOnUiThread { act.recreate() }
-                        }
+                        isEnglish = false
+                        AppSettings.setAppLanguage(context, "id")
+                        AppSettings.applyAppLanguage("id")
                     }, colors = ButtonDefaults.outlinedButtonColors(containerColor = if (!isEnglish) Dash.Teal.copy(alpha = 0.15f) else Color.Transparent)) { Text("ID", fontWeight = if (!isEnglish) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) }
                 }
             },
@@ -449,4 +431,91 @@ private fun AudioRouteOption(
         },
         modifier = Modifier.clickable(onClick = { onSelect(route) }),
     )
+}
+
+@Composable
+private fun UiOrientationRow() {
+    val context = LocalContext.current
+    var value by remember { mutableStateOf(AppSettings.uiOrientation(context)) }
+    var showDialog by remember { mutableStateOf(false) }
+    fun label(v: String): Int = when (v) {
+        "landscape" -> R.string.settings_ui_orientation_landscape
+        "portrait" -> R.string.settings_ui_orientation_portrait
+        else -> R.string.settings_ui_orientation_auto
+    }
+    DashGroup {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = { Text(stringResource(R.string.settings_ui_orientation), style = MaterialTheme.typography.bodyLarge) },
+            supportingContent = { Text(stringResource(label(value)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+            trailingContent = {
+                Text("▼", style = MaterialTheme.typography.bodySmall, color = Dash.Muted)
+            },
+            modifier = Modifier.clickable(onClick = { showDialog = true }),
+        )
+        if (showDialog) {
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            title = { Text(stringResource(R.string.settings_ui_orientation), style = MaterialTheme.typography.titleLarge) },
+            confirmButton = {
+                TextButton(onClick = { showDialog = false }) { Text(stringResource(R.string.settings_close)) }
+            },
+            dismissButton = null,
+            text = {
+                Column(Modifier.widthIn(240.dp)) {
+                    UiOrientationOption(value = "auto", current = value, labelRes = R.string.settings_ui_orientation_auto) {
+                        value = it; AppSettings.setUiOrientation(context, it); showDialog = false
+                        applyUiOrientation(context, it)
+                    }
+                    UiOrientationOption(value = "landscape", current = value, labelRes = R.string.settings_ui_orientation_landscape) {
+                        value = it; AppSettings.setUiOrientation(context, it); showDialog = false
+                        applyUiOrientation(context, it)
+                    }
+                    UiOrientationOption(value = "portrait", current = value, labelRes = R.string.settings_ui_orientation_portrait) {
+                        value = it; AppSettings.setUiOrientation(context, it); showDialog = false
+                        applyUiOrientation(context, it)
+                    }
+                }
+            },
+        )
+        }
+    }
+}
+
+@Composable
+private fun UiOrientationOption(
+    value: String,
+    current: String,
+    labelRes: Int,
+    onSelect: (String) -> Unit,
+) {
+    val selected = value == current
+    ListItem(
+        colors = ListItemDefaults.colors(
+            containerColor = if (selected) Dash.Teal.copy(alpha = 0.15f) else Color.Transparent,
+        ),
+        headlineContent = { Text(stringResource(labelRes), style = MaterialTheme.typography.bodyMedium) },
+        trailingContent = {
+            if (selected) {
+                Icon(Icons.Filled.Check, contentDescription = null, tint = Dash.Teal)
+            }
+        },
+        modifier = Modifier.clickable(onClick = { onSelect(value) }),
+    )
+}
+
+/** Apply the chosen app orientation immediately (global, no restart). */
+private fun applyUiOrientation(context: android.content.Context, value: String) {
+    var act: android.app.Activity? = context as? android.app.Activity
+    var ctx: android.content.Context = context
+    while (act == null) {
+        val wrapper = ctx as? android.content.ContextWrapper ?: break
+        ctx = wrapper.baseContext
+        act = ctx as? android.app.Activity
+    }
+    act?.requestedOrientation = when (value) {
+        "landscape" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        "portrait" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        else -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    }
 }

@@ -40,8 +40,11 @@ object PreferenceKeys {
     const val FAST_VIDEO_DEFAULTS = "fast_video_defaults"
     const val XL7_VIDEO_DEFAULTS = "xl7_video_defaults"
 
-    // ---- Car orientation ----
+    // ---- Car orientation (head unit) ----
     const val CAR_ORIENTATION = "car_orientation"
+
+    // ---- UI orientation (phone app screen) ----
+    const val UI_ORIENTATION = "ui_orientation"
 
     // ---- Audio ----
     const val AUDIO_SAMPLE_RATE = "audio_sample_rate"

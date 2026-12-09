@@ -8,6 +8,8 @@ import android.content.Intent
 import android.net.wifi.WifiManager
 import android.provider.Settings
 import android.util.Log
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 
 /**
  * Typed reads over the preferences declared in res/xml/root_preferences.xml.
@@ -234,6 +236,12 @@ object AppSettings {
             else -> AaFillMode.FIT
         }
 
+    /** "auto" | "landscape" | "portrait" — global app UI orientation. Default auto. */
+    fun uiOrientation(context: Context): String =
+        prefs(context).getString(PreferenceKeys.UI_ORIENTATION, "auto") ?: "auto"
+    fun setUiOrientation(context: Context, value: String) =
+        prefs(context).edit { putString(PreferenceKeys.UI_ORIENTATION, value) }
+
     fun aaAudioRoute(context: Context): AaAudioRoute =
         when (prefs(context).getString(PreferenceKeys.AA_AUDIO_ROUTE, "phone_direct")) {
             "device_only" -> AaAudioRoute.DEVICE_ONLY
@@ -390,20 +398,45 @@ object AppSettings {
 
     /** Persisted app language: "en", "id", or "" (follow system). */
     fun appLanguage(context: Context): String =
-        prefs(context).getString("app_language", "") ?: ""
+        normalizeLanguage(prefs(context).getString(PreferenceKeys.APP_LANGUAGE, ""))
 
     fun setAppLanguage(context: Context, lang: String) =
-        prefs(context).edit().putString("app_language", lang).apply()
+        prefs(context).edit { putString(PreferenceKeys.APP_LANGUAGE, normalizeLanguage(lang)) }
 
-    /** Apply persisted language to a base context (for Application.attachBaseContext). */
-    fun applyLocale(context: Context): Context {
-        val lang = appLanguage(context)
-        if (lang.isBlank()) return context
-        val locale = java.util.Locale(lang)
-        java.util.Locale.setDefault(locale)
-        val config = android.content.res.Configuration(context.resources.configuration)
-        config.setLocale(locale)
-        return context.createConfigurationContext(config)
+    /**
+     * Map a stored/raw value onto one of the two supported language tags.
+     * Older builds persisted the legacy Indonesian code "in"; since `values-in`
+     * was removed those preferences must be migrated to the modern "id" tag.
+     */
+    internal fun normalizeLanguage(raw: String?): String = when (raw?.lowercase()) {
+        "en" -> "en"
+        "id", "in" -> "id"
+        else -> ""
+    }
+
+    /** The language the UI should show as selected: stored choice, else system. */
+    fun effectiveLanguage(context: Context): String {
+        val stored = appLanguage(context)
+        if (stored.isNotBlank()) return stored
+        val appLocales = AppCompatDelegate.getApplicationLocales()
+        val system = if (appLocales.isEmpty) java.util.Locale.getDefault().language
+        else appLocales[0].language
+        return if (system.equals("id", ignoreCase = true) || system.equals("in", ignoreCase = true)) "id" else "en"
+    }
+
+    /**
+     * Apply a language through AppCompat's per-app locale support, which handles
+     * persistence and activity recreation on every API level we support.
+     *
+     * Do not build the locale with `java.util.Locale(lang)`: on API < 35 that
+     * constructor rewrites "id" to the obsolete "in" code, which no longer
+     * matches the `values-id/` resources (see the Locale "Legacy language
+     * codes" docs). Passing a BCP-47 tag keeps the modern "id" tag intact.
+     */
+    fun applyAppLanguage(lang: String) {
+        val locales = if (lang.isBlank()) LocaleListCompat.getEmptyLocaleList()
+        else LocaleListCompat.forLanguageTags(lang)
+        AppCompatDelegate.setApplicationLocales(locales)
     }
 
     /** Opens the system hotspot / tethering settings so the user can turn the phone hotspot on manually. */

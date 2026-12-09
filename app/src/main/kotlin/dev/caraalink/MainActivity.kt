@@ -32,10 +32,6 @@ enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT, CHANGELOG }
 
 /** The phone app: one Compose activity; also where Android sends the car's USB attach. */
 class MainActivity : AppCompatActivity() {
-    override fun attachBaseContext(newBase: android.content.Context) {
-        super.attachBaseContext(dev.caraalink.settings.AppSettings.applyLocale(newBase))
-    }
-
     companion object {
         private const val TAG = "MainActivity"
     }
@@ -45,6 +41,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        applyUiOrientationFromPrefs()
         // Edge-to-edge may not be supported on all OEM skins / API levels -- don't let it crash launch.
         runCatching {
             enableEdgeToEdge(
@@ -216,7 +213,16 @@ class MainActivity : AppCompatActivity() {
     // the attach intent here instead of onCreate.
     override fun onResume() {
         super.onResume()
+        applyUiOrientationFromPrefs()
         carLaunchPending = false
+    }
+
+    private fun applyUiOrientationFromPrefs() {
+        requestedOrientation = when (AppSettings.uiOrientation(this)) {
+            "landscape" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            "portrait" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            else -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
     }
 
     override fun onStart() {
