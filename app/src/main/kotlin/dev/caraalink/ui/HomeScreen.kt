@@ -719,7 +719,7 @@ private fun ConnectivityToggles(
                 iconRes = R.drawable.ic_aa_server,
                 on = if (mockMode) true else AndroidAutoServer.isRunning(),
                 onClick = { AndroidAutoServer.openSettings(context); onDismissTurnOffPrompt() },
-                warning = if (mockMode) false else (turnOffServerPrompt || !AndroidAutoServer.isRunning()),
+                warning = if (mockMode) false else (!AndroidAutoServer.isRunning()),
                 modifier = Modifier.weight(1f),
             )
             ConnectivityTile(

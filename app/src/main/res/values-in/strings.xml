@@ -137,7 +137,7 @@
     <string name="home_mode_switch_hint">Ketuk untuk beralih ke %1$s</string>
     <string name="home_mode_hotspot_desc">Head unit terhubung ke hotspot HP.</string>
     <string name="home_mode_wifi_desc">HP dan head unit berada di jaringan Wi-Fi yang sama.</string>
-    <string name="home_turn_off_aa_hint">Matikan AA server jika tidak diperlukan.</string>
+    <string name="home_turn_off_aa_hint">Hemat baterai: matikan AA server, Bluetooth, dan hotspot jika tidak digunakan.</string>
     <string name="ring_searching">Stop</string>
     <string name="ring_connecting">Stop</string>
     <string name="ring_connected">Putuskan</string>
