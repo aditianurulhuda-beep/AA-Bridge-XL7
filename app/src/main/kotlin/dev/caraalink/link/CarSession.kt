@@ -62,6 +62,13 @@ class CarSession(
     private var sessionMode = "usb"
     private var retryCount = 0
 
+    /** Identity of the head unit we last completed a handshake with, used to detect a head unit restart. */
+    private var lastSeenHuid: String? = null
+    private var lastSeenUuid: String? = null
+
+    /** When true, the next transport open should treat the AA session as stale and restart it from scratch. */
+    private var aaSessionInvalidated = false
+
     fun start(): Boolean {
         sessionMode = "usb"
         sessionStartMs = System.currentTimeMillis()
@@ -122,6 +129,18 @@ class CarSession(
             dev.caraalink.diagnostics.ConnectionHistory.record(context, sessionMode, dur)
             sessionStartMs = 0L
         }
+        // A car power cycle (engine off then on) drops the TCP link but the phone
+        // may still think its AA session is valid. Mark the session stale so the
+        // next transport open invalidates the old AA session and starts a fresh
+        // handshake instead of resurrecting a dead one.
+        val isLikelyCarPowerCycle = reason.contains("car closed", ignoreCase = true)
+            || reason.contains("read failed", ignoreCase = true)
+            || reason.contains("broken pipe", ignoreCase = true)
+            || reason.contains("connection reset", ignoreCase = true)
+        if (isLikelyCarPowerCycle) {
+            aaSessionInvalidated = true
+            logger.log("Transport closed by car power cycle -- AA session marked stale for restart")
+        }
         // Auto-reconnect with exponential backoff (max 3 retries), unless user stopped.
         if (!released && !reason.contains("stopped by user", ignoreCase = true) && retryCount < 3) {
             retryCount++
@@ -130,6 +149,12 @@ class CarSession(
             ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.RECONNECTING, lastError = "reconnecting...") }
             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                 if (released) return@postDelayed
+                // Invalidate any stale AA session before opening a new transport,
+                // so the new handshake starts from scratch.
+                if (aaSessionInvalidated) {
+                    invalidateAaSessionForHeadUnitRestart()
+                    aaSessionInvalidated = false
+                }
                 val ok = if (sessionMode == "wireless") { startWireless(); true } else start()
                 if (!ok) {
                     ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ERROR, lastError = reason) }
@@ -141,6 +166,21 @@ class CarSession(
         release()
         ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ERROR, lastError = reason) }
         onEnded(reason)
+    }
+
+    /**
+     * Tears down a stale Android Auto session so the next transport open
+     * performs a fresh handshake with the (possibly restarted) head unit.
+     * Called before a reconnect after a likely car power cycle.
+     */
+    private fun invalidateAaSessionForHeadUnitRestart() {
+        logger.log("Invalidating stale AA session due to head unit restart")
+        dev.caraalink.aa.AaSessionProbe.active?.stop()
+        // Reset the flag so openAndroidAuto() is allowed to run again on the
+        // next CONFIG_CAPTURE / transport open.
+        autoLaunchedAa = false
+        // Reset watchdog backoff so the new session isn't immediately killed.
+        watchdogRestartStreak = 0
     }
 
     fun stop() {
@@ -166,6 +206,25 @@ class CarSession(
     }
 
     private fun onClientInfo(info: JSONObject) {
+        val huid = info.optString("HUID").ifBlank { null }
+        val uuid = info.optString("uuid").ifBlank { null }
+
+        // Detect a head unit restart: HUID or UUID changed since last handshake.
+        // When the head unit loses power, it generates a fresh session identity;
+        // if we still carry the old AA session state, the head unit will reject
+        // it and the screen stays black. Mark the AA session stale so it gets
+        // torn down and rebuilt on the next transport open.
+        val isNewHeadUnit = (lastSeenHuid != null && lastSeenHuid != huid)
+            || (lastSeenUuid != null && lastSeenUuid != uuid)
+        if (isNewHeadUnit && transport != null) {
+            logger.log("Head unit identity changed (HUID: $lastSeenHuid -> $huid, UUID: $lastSeenUuid -> $uuid) " +
+                "-- marking AA session stale for restart")
+            aaSessionInvalidated = true
+        }
+
+        lastSeenHuid = huid
+        lastSeenUuid = uuid
+
         logger.log("Head unit: ${info.optString("HUName")} screenType=${info.optInt("screenType")} " +
             "mirror=${info.optBoolean("supportScreenMirroring")} touch=${info.optBoolean("supportScreenTouch")}")
         ConnectionStateHolder.update {
