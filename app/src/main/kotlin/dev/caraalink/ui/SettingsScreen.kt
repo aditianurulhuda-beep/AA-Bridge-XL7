@@ -97,7 +97,7 @@ fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit) 
         AutoStartRow()
         CarNameRow()
         PhoneMusicRow()
-        AutoCropRow()
+        CarOrientationRow()
         if (BuildConfig.DEBUG) {
             SectionHeader(stringResource(R.string.settings_section_tools))
             MockModeRow()
@@ -321,21 +321,32 @@ private fun PhoneMusicRow() {
 }
 
 @Composable
-private fun AutoCropRow() {
+private fun CarOrientationRow() {
     val context = LocalContext.current
-    var on by remember { mutableStateOf(AppSettings.aaAutoCrop(context)) }
+    val options = listOf("auto" to "Auto", "landscape" to "Landscape", "portrait" to "Portrait")
+    var mode by remember { mutableStateOf(
+        when (AppSettings.carOrientation(context)) {
+            AppSettings.CarOrientation.LANDSCAPE -> "landscape"
+            AppSettings.CarOrientation.PORTRAIT -> "portrait"
+            else -> "auto"
+        }
+    ) }
     DashGroup {
-        ListItem(
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            headlineContent = { Text("Auto-crop to car screen shape", style = MaterialTheme.typography.bodyLarge) },
-            supportingContent = { Text(if (on) "On: AA video cropped to car screen shape." else "Off: plain letterbox (turn off if picture looks worse).") },
-            trailingContent = {
-                Switch(checked = on, onCheckedChange = { v ->
-                    on = v
-                    AppSettings.setAaAutoCrop(context, v)
-                })
-            },
-        )
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Car screen shape", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                options.forEach { (v, label) ->
+                    OutlinedButton(
+                        onClick = {
+                            mode = v
+                            AppSettings.setCarOrientation(context, v)
+                        },
+                        colors = ButtonDefaults.outlinedButtonColors(containerColor = if (mode == v) Dash.Teal.copy(alpha = 0.15f) else Color.Transparent),
+                    ) { Text(label, fontWeight = if (mode == v) FontWeight.Bold else FontWeight.Normal) }
+                }
+            }
+            Text("Detected from head unit automatically; override only if wrong.", style = MaterialTheme.typography.bodySmall, color = Dash.Muted)
+        }
     }
 }
 

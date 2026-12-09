@@ -3,13 +3,6 @@
 
     <PreferenceCategory android:title="Video">
         <ListPreference
-            android:key="car_orientation"
-            android:title="Car screen shape"
-            android:summary="Detected from your head unit automatically; override only if it's wrong"
-            android:entries="@array/car_orientation_entries"
-            android:entryValues="@array/car_orientation_values"
-            android:defaultValue="auto" />
-        <ListPreference
             android:key="video_resolution_mode"
             android:title="Resolution"
             android:summary="Match the head unit's reported display, or force a size"
@@ -46,6 +39,11 @@
             android:summary="Only used when auto-detect is off"
             android:inputType="number"
             android:defaultValue="160" />
+        <SwitchPreferenceCompat
+            android:key="aa_auto_crop"
+            android:title="Auto-crop to car screen shape"
+            android:summary="Computes the AA video crop automatically from this car's real screen size, instead of a plain letterbox. Turn off if the picture looks worse than Fit/Fill alone."
+            android:defaultValue="true" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="Audio">

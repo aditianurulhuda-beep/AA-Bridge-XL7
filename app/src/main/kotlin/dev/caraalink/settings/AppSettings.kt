@@ -113,6 +113,7 @@ object AppSettings {
             "portrait" -> CarOrientation.PORTRAIT
             else -> CarOrientation.AUTO
         }
+    fun setCarOrientation(context: Context, value: String) = prefs(context).edit { putString(PreferenceKeys.CAR_ORIENTATION, value) }
 
     fun frameRate(context: Context): Int =
         prefs(context).getString(PreferenceKeys.VIDEO_FRAME_RATE, VideoConstants.DEFAULT_FRAME_RATE.toString())
