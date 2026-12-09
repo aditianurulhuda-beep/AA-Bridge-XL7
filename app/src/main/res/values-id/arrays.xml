@@ -1,6 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Keep values-id and values-in in sync: API<35 java.util.Locale rewrites "id" to legacy "in". -->
 <resources>
+    <string-array name="resolution_mode_entries">
+        <item>Sesuai head unit (auto)</item>
+        <item>Kustom</item>
+    </string-array>
+    <string-array name="resolution_mode_values">
+        <item>auto</item>
+        <item>custom</item>
+    </string-array>
+
+    <string-array name="car_orientation_entries">
+        <item>Deteksi otomatis dari mobil</item>
+        <item>Lanskap (layar lebar)</item>
+        <item>Potret (layar tinggi)</item>
+    </string-array>
+    <string-array name="car_orientation_values">
+        <item>auto</item>
+        <item>landscape</item>
+        <item>portrait</item>
+    </string-array>
+
+    <string-array name="frame_rate_entries">
+        <item>24 fps</item>
+        <item>30 fps</item>
+        <item>60 fps</item>
+    </string-array>
+    <string-array name="frame_rate_values">
+        <item>24</item>
+        <item>30</item>
+        <item>60</item>
+    </string-array>
+
+    <string-array name="sample_rate_entries">
+        <item>44,1 kHz</item>
+        <item>48 kHz</item>
+    </string-array>
+    <string-array name="sample_rate_values">
+        <item>44100</item>
+        <item>48000</item>
+    </string-array>
+
+    <string-array name="aa_fill_mode_entries">
+        <item>Fit (tampilkan semua, hitam di sisi)</item>
+        <item>Fill (penuh, sedikit terpotong)</item>
+    </string-array>
+    <string-array name="aa_fill_mode_values">
+        <item>fit</item>
+        <item>fill</item>
+    </string-array>
+
     <string-array name="aa_audio_route_entries">
         <item>Bluetooth jika tersedia, lain ponsel</item>
         <item>Selalu mic/speaker ponsel</item>
@@ -10,5 +59,18 @@
         <item>bt_preferred</item>
         <item>device_only</item>
         <item>phone_direct</item>
+    </string-array>
+
+    <!-- USB role is CONFIRMED: phone is the accessory, head unit is the host.
+         This override exists for debugging only. -->
+    <string-array name="usb_role_entries">
+        <item>Otomatis (terkonfirmasi: aksesori)</item>
+        <item>Paksa aksesori</item>
+        <item>Paksa host</item>
+    </string-array>
+    <string-array name="usb_role_values">
+        <item>auto</item>
+        <item>accessory</item>
+        <item>host</item>
     </string-array>
 </resources>

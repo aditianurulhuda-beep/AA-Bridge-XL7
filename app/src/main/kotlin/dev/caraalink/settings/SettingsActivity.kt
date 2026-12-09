@@ -79,7 +79,11 @@ class SettingsActivity : AppCompatActivity() {
         private fun showCarProfilesDialog() {
             val context = requireContext()
             val profiles = CarProfiles.listProfiles(context)
-            val items = (profiles + "+ Save current settings as...").toTypedArray()
+            val saveEntry = context.getString(
+                dev.aditixl7.R.string.pref_save_current_entry,
+                context.getString(dev.aditixl7.R.string.save_profile_title),
+            )
+            val items = (profiles + saveEntry).toTypedArray()
             android.app.AlertDialog.Builder(context)
                 .setTitle(dev.aditixl7.R.string.car_profiles_title)
                 .setItems(items) { _, index ->
@@ -89,7 +93,7 @@ class SettingsActivity : AppCompatActivity() {
                         showProfileActionsDialog(profiles[index])
                     }
                 }
-                .setNegativeButton("Close", null)
+                .setNegativeButton(dev.aditixl7.R.string.settings_close, null)
                 .show()
         }
 
@@ -99,14 +103,14 @@ class SettingsActivity : AppCompatActivity() {
             android.app.AlertDialog.Builder(context)
                 .setTitle(dev.aditixl7.R.string.save_profile_title)
                 .setView(input)
-                .setPositiveButton("Save") { _, _ ->
+                .setPositiveButton(dev.aditixl7.R.string.action_save) { _, _ ->
                     val name = input.text.toString().trim()
                     if (name.isNotEmpty()) {
                         CarProfiles.saveProfile(context, name)
                         Toast.makeText(context, context.getString(dev.aditixl7.R.string.profile_saved, name), Toast.LENGTH_SHORT).show()
                     }
                 }
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(dev.aditixl7.R.string.action_cancel, null)
                 .show()
         }
 
@@ -123,7 +127,7 @@ class SettingsActivity : AppCompatActivity() {
                         Toast.makeText(context, context.getString(dev.aditixl7.R.string.profile_deleted, name), Toast.LENGTH_SHORT).show()
                     }
                 }
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(dev.aditixl7.R.string.action_cancel, null)
                 .show()
         }
 
@@ -140,20 +144,20 @@ class SettingsActivity : AppCompatActivity() {
             val context = requireContext()
             val prefs = preferenceManager.sharedPreferences
             findPreference<androidx.preference.ListPreference>("video_resolution_mode")?.summary =
-                "Mode: ${prefs?.getString("video_resolution_mode", "auto") ?: "auto"}"
+                context.getString(dev.aditixl7.R.string.pref_summary_mode, prefs?.getString("video_resolution_mode", "auto") ?: "auto")
             findPreference<androidx.preference.ListPreference>("video_frame_rate")?.summary =
-                "Target: ${prefs?.getString("video_frame_rate", "30") ?: "30"} fps"
+                context.getString(dev.aditixl7.R.string.pref_summary_frame_rate, prefs?.getString("video_frame_rate", "30") ?: "30")
             findPreference<androidx.preference.ListPreference>("car_orientation")?.summary =
-                "Shape: ${prefs?.getString("car_orientation", "auto") ?: "auto"}"
+                context.getString(dev.aditixl7.R.string.pref_summary_shape, prefs?.getString("car_orientation", "auto") ?: "auto")
         }
 
         private fun updateDpiSummary() {
             val context = requireContext()
             val config = dev.caraalink.aa.AaServiceDiscovery.configFromSettings(context)
             findPreference<androidx.preference.SwitchPreferenceCompat>("video_dpi_auto")?.summary =
-                "Scale density to the chosen resolution (currently sending density=${config.density})"
+                context.getString(dev.aditixl7.R.string.pref_summary_dpi_auto, config.density.toString())
             findPreference<Preference>("video_dpi_manual")?.summary =
-                "Only used when auto-detect is off (currently sending density=${config.density})"
+                context.getString(dev.aditixl7.R.string.pref_summary_dpi_manual, config.density.toString())
         }
     }
 }

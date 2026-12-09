@@ -148,12 +148,15 @@ object UpdateChecker {
         AlertDialog.Builder(activity)
             .setTitle(info.title)
             .setMessage(
-                if (info.apkUrl != null) "Download and install now?" else "No APK attached to this release -- opening its GitHub page instead.",
+                context.getString(
+                    if (info.apkUrl != null) dev.aditixl7.R.string.update_download_prompt
+                    else dev.aditixl7.R.string.update_no_apk,
+                ),
             )
-            .setPositiveButton("Download") { _, _ ->
+            .setPositiveButton(dev.aditixl7.R.string.update_download_button) { _, _ ->
                 if (info.apkUrl != null) downloadAndInstall(context, info.apkUrl, info.title) else openPage(context, info.htmlUrl)
             }
-            .setNegativeButton("Later", null)
+            .setNegativeButton(dev.aditixl7.R.string.update_later, null)
             .show()
     }
 
@@ -175,7 +178,7 @@ object UpdateChecker {
         dest.delete()
         val request = DownloadManager.Request(Uri.parse(apkUrl))
             .setTitle(title)
-            .setDescription("Downloading AA Bridge update")
+            .setDescription(context.getString(dev.aditixl7.R.string.update_notification_title))
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationUri(Uri.fromFile(dest))
         val manager = context.getSystemService(DownloadManager::class.java)

@@ -147,12 +147,12 @@ private fun LanguageRow(onLanguageChange: (String) -> Unit) {
                         isEnglish = true
                         AppSettings.setAppLanguage(context, "en")
                         onLanguageChange("en")
-                    }, colors = ButtonDefaults.outlinedButtonColors(containerColor = if (isEnglish) Dash.Teal.copy(alpha = 0.15f) else Color.Transparent)) { Text("EN", fontWeight = if (isEnglish) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) }
+                    }, colors = ButtonDefaults.outlinedButtonColors(containerColor = if (isEnglish) Dash.Teal.copy(alpha = 0.15f) else Color.Transparent)) { Text(stringResource(R.string.language_short_en), fontWeight = if (isEnglish) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) }
                     OutlinedButton(onClick = {
                         isEnglish = false
                         AppSettings.setAppLanguage(context, "id")
                         onLanguageChange("id")
-                    }, colors = ButtonDefaults.outlinedButtonColors(containerColor = if (!isEnglish) Dash.Teal.copy(alpha = 0.15f) else Color.Transparent)) { Text("ID", fontWeight = if (!isEnglish) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) }
+                    }, colors = ButtonDefaults.outlinedButtonColors(containerColor = if (!isEnglish) Dash.Teal.copy(alpha = 0.15f) else Color.Transparent)) { Text(stringResource(R.string.language_short_id), fontWeight = if (!isEnglish) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) }
                 }
             },
         )
@@ -167,8 +167,8 @@ private fun MockModeRow() {
     DashGroup {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            headlineContent = { Text("Mock mode (debug)", style = MaterialTheme.typography.bodyLarge) },
-            supportingContent = { Text(if (on) "Simulating connection" else "Off") },
+            headlineContent = { Text(stringResource(R.string.settings_mock_mode), style = MaterialTheme.typography.bodyLarge) },
+            supportingContent = { Text(stringResource(if (on) R.string.settings_mock_mode_on else R.string.settings_mock_mode_off)) },
             trailingContent = {
                 Switch(checked = on, onCheckedChange = { v ->
                     on = v
@@ -286,7 +286,7 @@ private fun CarNameRow() {
     var name by remember { mutableStateOf(AppSettings.carDisplayName(context)) }
     DashGroup {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Car name", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.settings_car_name), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
             val focusManager = LocalFocusManager.current
             OutlinedTextField(
                 value = name,
@@ -301,7 +301,7 @@ private fun CarNameRow() {
                 keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                 modifier = Modifier.fillMaxWidth(),
             )
-            Text("Max 20 characters. Default: Suzuki XL7", style = MaterialTheme.typography.bodySmall, color = Dash.Muted)
+            Text(stringResource(R.string.settings_car_name_hint), style = MaterialTheme.typography.bodySmall, color = Dash.Muted)
         }
     }
 }
