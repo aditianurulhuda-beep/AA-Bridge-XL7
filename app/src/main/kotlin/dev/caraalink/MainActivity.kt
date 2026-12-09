@@ -66,9 +66,14 @@ class MainActivity : AppCompatActivity() {
                 // Language is a Compose state: changing it swaps the Context used
                 // for stringResource immediately, with no activity recreate (the
                 // black flash seen with AppCompat.setApplicationLocales).
-                var language by remember { mutableStateOf(AppSettings.effectiveLanguage(this@MainActivity)) }
-                val localizedContext = remember(language) {
-                    AppSettings.contextWithLanguage(this@MainActivity, language)
+                // Hold the MutableState separately so we can key remember() on the actual String value.
+                // Keying on the MutableState object itself (remember(language)) would never re-run,
+                // because that object reference is stable -- the localized LocalContext would stay on
+                // the original language after a user language switch, keeping the UI in English.
+                val languageState = remember { mutableStateOf(AppSettings.effectiveLanguage(this@MainActivity)) }
+                var language by languageState
+                val localizedContext = remember(languageState.value) {
+                    AppSettings.contextWithLanguage(this@MainActivity, languageState.value)
                 }
                 CompositionLocalProvider(LocalContext provides localizedContext) {
                 AaBridgeTheme {
