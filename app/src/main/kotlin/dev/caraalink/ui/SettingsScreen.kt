@@ -119,7 +119,14 @@ fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit, 
             SettingsRow(painterResource(R.drawable.ic_help), stringResource(R.string.help), onClick = onHelp)
             SettingsRow(rememberVectorPainter(Icons.Rounded.Info), stringResource(R.string.settings_about), onClick = onAbout)
             SettingsRow(painterResource(R.drawable.ic_tune), stringResource(R.string.settings_advanced)) {
-                context.startActivity(Intent(context, SettingsActivity::class.java))
+                // LocalContext is a language-wrapped ConfigurationContext (not an
+                // Activity), so unwrap to the Activity or startActivity crashes
+                // with "requires FLAG_ACTIVITY_NEW_TASK".
+                val activity = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }
+                    .filterIsInstance<android.app.Activity>().firstOrNull()
+                val intent = Intent(context, SettingsActivity::class.java)
+                if (activity == null) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                (activity ?: context).startActivity(intent)
             }
         }
         Byline(Modifier.padding(horizontal = 24.dp, vertical = 16.dp))
