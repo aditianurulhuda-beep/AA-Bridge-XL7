@@ -502,7 +502,9 @@ class CarSession(
         logger.log("car key $key")
         if (key == MirrorControlChannel.KEY_HOME || key == MirrorControlChannel.KEY_BACK) {
             closeAa()
-        } else {
+        } else if (dev.caraalink.settings.AppSettings.keepPhoneMusicControl(context)) {
+            // Steering-wheel music control: only dispatch media keys when the
+            // toggle is on. When off, AA handles media through its own channel.
             CarKeyDispatcher.dispatch(context, logger, key)
         }
     }
