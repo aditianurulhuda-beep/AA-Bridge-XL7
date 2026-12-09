@@ -420,7 +420,7 @@ object AppSettings {
         if (stored.isNotBlank()) return stored
         val appLocales = AppCompatDelegate.getApplicationLocales()
         val system = if (appLocales.isEmpty) java.util.Locale.getDefault().language
-        else appLocales[0].language
+        else appLocales[0]?.language ?: java.util.Locale.getDefault().language
         return if (system.equals("id", ignoreCase = true) || system.equals("in", ignoreCase = true)) "id" else "en"
     }
 

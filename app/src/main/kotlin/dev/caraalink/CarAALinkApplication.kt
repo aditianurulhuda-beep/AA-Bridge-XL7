@@ -30,11 +30,11 @@ class CarAALinkApplication : Application() {
         // The old manual Configuration wrapper rewrote "id" to the legacy "in"
         // code on API < 35 and stopped matching values-id/ when values-in/ was
         // removed; AppCompat applies the BCP-47 tag directly.
-        runCatching {
-            dev.caraalink.settings.AppSettings.applyAppLanguage(
-                dev.caraalink.settings.AppSettings.appLanguage(this)
-            )
-        }.onFailure { Log.w(TAG, "applyAppLanguage failed", it) }
+        val storedLanguage = dev.caraalink.settings.AppSettings.appLanguage(this)
+        if (storedLanguage.isNotBlank()) {
+            runCatching { dev.caraalink.settings.AppSettings.applyAppLanguage(storedLanguage) }
+                .onFailure { Log.w(TAG, "applyAppLanguage failed", it) }
+        }
         runCatching { dev.caraalink.settings.AppSettings.applyFastVideoDefaults(this) }
             .onFailure { Log.w(TAG, "applyFastVideoDefaults failed", it) }
         runCatching { dev.caraalink.settings.AppSettings.applyXl7VideoDefaults(this) }
