@@ -412,7 +412,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                     val title = when (displayState) {
                         HomeState.READY -> stringResource(R.string.home_ready_title)
                         HomeState.NEEDS_TAP -> stringResource(R.string.home_needs_tap_title)
-                        HomeState.CONNECTED -> stringResource(R.string.home_connected_title)
+                        HomeState.CONNECTED -> AppSettings.carDisplayName(context)
                         HomeState.SEARCHING, HomeState.CONNECTING -> searchName
                         HomeState.NOT_FOUND -> if (connection.wireless == WirelessPhase.FAILED) {
                             stringResource(R.string.home_failed_title, searchName)
@@ -554,7 +554,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
             val title = when (displayState) {
                 HomeState.READY -> stringResource(R.string.home_ready_title)
                 HomeState.NEEDS_TAP -> stringResource(R.string.home_needs_tap_title)
-                HomeState.CONNECTED -> stringResource(R.string.home_connected_title)
+                HomeState.CONNECTED -> AppSettings.carDisplayName(context)
                 HomeState.SEARCHING, HomeState.CONNECTING -> searchName
                 HomeState.NOT_FOUND -> if (connection.wireless == WirelessPhase.FAILED) {
                     stringResource(R.string.home_failed_title, searchName)

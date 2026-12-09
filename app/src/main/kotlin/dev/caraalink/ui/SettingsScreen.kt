@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ButtonDefaults
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
@@ -89,6 +90,7 @@ fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit) 
         WirelessCarRow()
         ConnectionModeRow()
         AutoStartRow()
+        CarNameRow()
         if (BuildConfig.DEBUG) {
             SectionHeader(stringResource(R.string.settings_section_tools))
             MockModeRow()
@@ -265,6 +267,29 @@ private fun ConnectionModeRow() {
     }
 }
 
+
+@Composable
+private fun CarNameRow() {
+    val context = LocalContext.current
+    var name by remember { mutableStateOf(AppSettings.carDisplayName(context)) }
+    DashGroup {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Car name", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+            OutlinedTextField(
+                value = name,
+                onValueChange = { v ->
+                    if (v.length <= 20) {
+                        name = v
+                        AppSettings.setCarDisplayName(context, v)
+                    }
+                },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text("Max 20 characters. Default: Suzuki XL7", style = MaterialTheme.typography.bodySmall, color = Dash.Muted)
+        }
+    }
+}
 
 @Composable
 private fun AutoStartRow() {

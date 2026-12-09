@@ -33,6 +33,8 @@ object AppSettings {
     fun devModeConfirmed(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.DEV_MODE_CONFIRMED, false)
     fun setDevModeConfirmed(context: Context, value: Boolean) = prefs(context).edit { putBoolean(PreferenceKeys.DEV_MODE_CONFIRMED, value) }
     fun carConnectedOnce(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.CAR_CONNECTED_ONCE, false)
+    fun carDisplayName(context: Context): String = prefs(context).getString(PreferenceKeys.CAR_DISPLAY_NAME, "Suzuki XL7") ?: "Suzuki XL7"
+    fun setCarDisplayName(context: Context, name: String) = prefs(context).edit { putString(PreferenceKeys.CAR_DISPLAY_NAME, name) }
     fun autoStartOnHeadUnit(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.AUTO_START_ON_HEAD_UNIT, false)
     fun setAutoStartOnHeadUnit(context: Context, value: Boolean) = prefs(context).edit { putBoolean(PreferenceKeys.AUTO_START_ON_HEAD_UNIT, value) }
 
