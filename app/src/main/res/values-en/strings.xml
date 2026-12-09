@@ -126,6 +126,9 @@
     <string name="settings_section_language">Language</string>
     <string name="settings_section_connection">Connection</string>
     <string name="settings_auto_start_head_unit">Auto-start when head unit detected</string>
+    <string name="settings_steering_music_control">Steering-wheel music control</string>
+    <string name="settings_steering_music_control_on">On: steering-wheel controls the music app (on-screen media off).</string>
+    <string name="settings_steering_music_control_off">Off: AA on-screen media controls available.</string>
     <string name="settings_connection_mode">Connection mode</string>
     <string name="settings_connection_mode_auto_desc">Auto (USB if cable connected)</string>
     <string name="settings_connection_mode_usb_desc">USB (forced)</string>

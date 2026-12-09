@@ -307,8 +307,8 @@ private fun PhoneMusicRow() {
     DashGroup {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            headlineContent = { Text("Steering-wheel music control", style = MaterialTheme.typography.bodyLarge) },
-            supportingContent = { Text(if (on) "On: steering-wheel controls the music app (on-screen media off)." else "Off: AA on-screen media controls available.") },
+            headlineContent = { Text(stringResource(R.string.settings_steering_music_control), style = MaterialTheme.typography.bodyLarge) },
+            supportingContent = { Text(if (on) stringResource(R.string.settings_steering_music_control_on) else stringResource(R.string.settings_steering_music_control_off)) },
             trailingContent = {
                 Switch(checked = on, onCheckedChange = { v ->
                     on = v

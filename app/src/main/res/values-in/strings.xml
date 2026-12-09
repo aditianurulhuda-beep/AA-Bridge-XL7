@@ -39,6 +39,9 @@
     <string name="open_aa">Buka Android Auto</string>
     <string name="settings">Pengaturan</string>\n    <string name="settings_section_language">Bahasa</string>\n    <string name="settings_section_connection">Koneksi</string>
     <string name="settings_auto_start_head_unit">Mulai otomatis saat head unit terdeteksi</string>
+    <string name="settings_steering_music_control">Kontrol musik setir</string>
+    <string name="settings_steering_music_control_on">Aktif: setir mengontrol app musik (kontrol on-screen AA mati).</string>
+    <string name="settings_steering_music_control_off">Nonaktif: kontrol media on-screen AA tersedia.</string>
     <string name="settings_connection_mode">Mode koneksi</string>
     <string name="settings_connection_mode_auto_desc">Otomatis (USB jika kabel terhubung)</string>
     <string name="settings_connection_mode_usb_desc">USB (dipaksa)</string>
