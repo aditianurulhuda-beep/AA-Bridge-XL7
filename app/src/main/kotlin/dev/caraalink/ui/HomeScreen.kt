@@ -72,6 +72,7 @@ import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.ConnectionStateHolder
+import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.WirelessPhase
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.service.UsbLinkForegroundService
@@ -387,8 +388,8 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                                     }
                                 }
                             })
-                            HomeState.SEARCHING -> StatusRing(RingMode.SEARCHING, car, stringResource(R.string.ring_searching), onClick = { android.util.Log.i("HomeScreen", "tap stop while SEARCHING"); if (mockMode) mockState = HomeState.READY else stopLink(context) })
-                            HomeState.CONNECTING -> StatusRing(RingMode.CONNECTING, car, stringResource(R.string.ring_connecting), onClick = { android.util.Log.i("HomeScreen", "tap stop while CONNECTING"); if (mockMode) mockState = HomeState.READY else stopLink(context) })
+                            HomeState.SEARCHING -> StatusRing(RingMode.SEARCHING, car, stringResource(R.string.ring_searching), onClick = { android.util.Log.i("HomeScreen", "tap stop while SEARCHING"); if (mockMode) mockState = HomeState.READY else { ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.DISCONNECTED, wireless = WirelessPhase.IDLE) }; stopLink(context) } })
+                            HomeState.CONNECTING -> StatusRing(RingMode.CONNECTING, car, stringResource(R.string.ring_connecting), onClick = { android.util.Log.i("HomeScreen", "tap stop while CONNECTING"); if (mockMode) mockState = HomeState.READY else { ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.DISCONNECTED, wireless = WirelessPhase.IDLE) }; stopLink(context) } })
                             HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected), onClick = { if (mockMode) { mockState = HomeState.READY; showTurnOffServerPrompt = true } else { stopLink(context); showTurnOffServerPrompt = true } })
                             HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, touchApp, stringResource(R.string.ring_needs_tap), onClick = { AndroidAutoServer.openSettings(context) })
                             HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, rememberVectorPainter(Icons.Rounded.Refresh), stringResource(R.string.ring_not_found), onClick = {
@@ -529,8 +530,8 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                             }
                         }
                     })
-                    HomeState.SEARCHING -> StatusRing(RingMode.SEARCHING, car, stringResource(R.string.ring_searching), onClick = { android.util.Log.i("HomeScreen", "tap stop while SEARCHING"); if (mockMode) mockState = HomeState.READY else stopLink(context) })
-                    HomeState.CONNECTING -> StatusRing(RingMode.CONNECTING, car, stringResource(R.string.ring_connecting), onClick = { android.util.Log.i("HomeScreen", "tap stop while CONNECTING"); if (mockMode) mockState = HomeState.READY else stopLink(context) })
+                    HomeState.SEARCHING -> StatusRing(RingMode.SEARCHING, car, stringResource(R.string.ring_searching), onClick = { android.util.Log.i("HomeScreen", "tap stop while SEARCHING"); if (mockMode) mockState = HomeState.READY else { ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.DISCONNECTED, wireless = WirelessPhase.IDLE) }; stopLink(context) } })
+                    HomeState.CONNECTING -> StatusRing(RingMode.CONNECTING, car, stringResource(R.string.ring_connecting), onClick = { android.util.Log.i("HomeScreen", "tap stop while CONNECTING"); if (mockMode) mockState = HomeState.READY else { ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.DISCONNECTED, wireless = WirelessPhase.IDLE) }; stopLink(context) } })
                     HomeState.CONNECTED -> StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected), onClick = { if (mockMode) { mockState = HomeState.READY; showTurnOffServerPrompt = true } else { stopLink(context); showTurnOffServerPrompt = true } })
                     HomeState.NEEDS_TAP -> StatusRing(RingMode.ALERT, touchApp, stringResource(R.string.ring_needs_tap), onClick = { AndroidAutoServer.openSettings(context) })
                     HomeState.NOT_FOUND -> StatusRing(RingMode.ALERT, rememberVectorPainter(Icons.Rounded.Refresh), stringResource(R.string.ring_not_found), onClick = {
