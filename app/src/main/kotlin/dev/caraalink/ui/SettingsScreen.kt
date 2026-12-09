@@ -97,6 +97,7 @@ fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit) 
         AutoStartRow()
         CarNameRow()
         PhoneMusicRow()
+        AutoCropRow()
         if (BuildConfig.DEBUG) {
             SectionHeader(stringResource(R.string.settings_section_tools))
             MockModeRow()
@@ -313,6 +314,25 @@ private fun PhoneMusicRow() {
                 Switch(checked = on, onCheckedChange = { v ->
                     on = v
                     AppSettings.setKeepPhoneMusicControl(context, v)
+                })
+            },
+        )
+    }
+}
+
+@Composable
+private fun AutoCropRow() {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(AppSettings.aaAutoCrop(context)) }
+    DashGroup {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = { Text("Auto-crop to car screen shape", style = MaterialTheme.typography.bodyLarge) },
+            supportingContent = { Text(if (on) "On: AA video cropped to car screen shape." else "Off: plain letterbox (turn off if picture looks worse).") },
+            trailingContent = {
+                Switch(checked = on, onCheckedChange = { v ->
+                    on = v
+                    AppSettings.setAaAutoCrop(context, v)
                 })
             },
         )

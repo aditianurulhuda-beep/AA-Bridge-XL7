@@ -183,6 +183,7 @@ object AppSettings {
      */
     fun aaAutoCrop(context: Context): Boolean =
         prefs(context).getBoolean(PreferenceKeys.AA_AUTO_CROP, true)
+    fun setAaAutoCrop(context: Context, value: Boolean) = prefs(context).edit { putBoolean(PreferenceKeys.AA_AUTO_CROP, value) }
 
     /**
      * Separate from Custom resolution (which is an exact owner-typed WxH):
