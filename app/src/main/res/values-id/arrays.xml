@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Keep values-id and values-in in sync: API<35 java.util.Locale rewrites "id" to legacy "in". -->
 <resources>
     <string-array name="aa_audio_route_entries">
         <item>Bluetooth jika tersedia, lain ponsel</item>
