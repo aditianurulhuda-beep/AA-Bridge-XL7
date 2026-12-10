@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import dev.caraalink.link.CarKeyDispatcher
 import dev.caraalink.link.CarSession
 import android.hardware.usb.UsbAccessory
 import android.hardware.usb.UsbManager
@@ -134,9 +135,9 @@ class UsbLinkForegroundService : Service() {
     }
 
     // Passive research capture: log Bluetooth AVRCP / media-button key events so
-    // steering-wheel next/prev behaviour can be analysed from tester logs without
-    // changing how media keys are handled today. We never consume/abort the
-    // broadcast, so the active media session keeps receiving the keys as before.
+    // steering-wheel next/prev behaviour can be analysed from tester logs.
+    // When keepPhoneMusicControl is ON, also forward the media key to the
+    // active media session so steering-wheel buttons control phone music.
     private val mediaButtonReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action != Intent.ACTION_MEDIA_BUTTON) return
@@ -151,6 +152,12 @@ class UsbLinkForegroundService : Service() {
                 else -> "KEY_${event.keyCode}"
             }
             mediaLog.log("avrcp ${codeName} action=${event.action} repeat=${event.repeatCount} downTime=${event.downTime}")
+            // Forward to the active media session when the driver opted in, so
+            // steering-wheel AVRCP keys control the phone's music app instead
+            // of Android Auto taking them over.
+            if (AppSettings.keepPhoneMusicControl(context)) {
+                CarKeyDispatcher.dispatch(context, phoneLog, event.keyCode)
+            }
         }
     }
 
@@ -604,6 +611,15 @@ class UsbLinkForegroundService : Service() {
             // keep tracking how many reconnect attempts we've made across this
             // whole reconnect window.
             val attempts = wirelessReconnectAttempts
+            // Capture the cached car IP BEFORE closeWireless: it clears
+            // SocketTransport.lastCarAddress, so reading it afterwards (the old
+            // order) always missed tier-1 and fell back to a full scan.
+            val cachedCarIp = if (lanMode) SocketTransport.lastCarAddress else null
+            // Same for the target: closeWireless nulls it, but onWirelessStreaming
+            // needs it when the reconnected car streams -- without restoring it
+            // that callback returns early and the connect timeout kills the
+            // recovered stream 30s later.
+            val target = wirelessTarget
             // Fully tear down the old transport — including an explicit
             // disconnect() so the head unit releases its mirror ports / mDNS
             // announcement. Without this disconnect phase, a fresh connect-back
@@ -612,6 +628,7 @@ class UsbLinkForegroundService : Service() {
             // tapping the status ring to disconnect.
             closeWireless(disconnect = true)
             wirelessReconnectAttempts = attempts
+            wirelessTarget = target
             wirelessStreamed = false
             ConnectionStateHolder.update {
                 it.copy(wireless = WirelessPhase.SEARCHING, phase = ConnectionPhase.DISCONNECTED)
@@ -620,7 +637,7 @@ class UsbLinkForegroundService : Service() {
             if (lanMode) {
                 // Tiered reconnect: try the last known car IP first (fast path),
                 // fall back to a full LAN scan only if that misses.
-                val cached = SocketTransport.lastCarAddress
+                val cached = cachedCarIp
                 if (cached != null) {
                     wirelessLog.log("tier1: trying cached car IP $cached")
                     tieredCachedAttempt = true
@@ -634,9 +651,15 @@ class UsbLinkForegroundService : Service() {
             armWirelessTimeout(CONNECT_TIMEOUT_MS) { onAttemptFailed() }
         }
         wirelessReconnectRunnable = r
+        // Show RECONNECTING for the whole backoff window (ring spins, notification
+        // says reconnecting); the runnable switches to SEARCHING once the scan
+        // actually starts. WirelessPhase.RECONNECTING was previously never set.
+        ConnectionStateHolder.update {
+            it.copy(wireless = WirelessPhase.RECONNECTING, phase = ConnectionPhase.DISCONNECTED)
+        }
         // Back off a bit longer each attempt so the head unit has time to release
         // the old ports and be ready to accept a new connect-back.
-        val delayMs = WIRELESS_RECONNECT_DELAY_MS * wirelessReconnectAttempts
+        val delayMs = wirelessReconnectDelayMs(wirelessReconnectAttempts)
         handler.postDelayed(r, delayMs)
     }
 
@@ -852,6 +875,10 @@ class UsbLinkForegroundService : Service() {
          * so a failed attempt always gives up instead of retrying with backoff.
          */
         internal fun phaseAfterFailedAttempt(): WirelessPhase = WirelessPhase.FAILED
+
+        /** Backoff before wireless reconnect attempt [attempt] (1-based): 5s, 10s, 15s. */
+        internal fun wirelessReconnectDelayMs(attempt: Int): Long =
+            WIRELESS_RECONNECT_DELAY_MS * attempt.coerceAtLeast(1)
 
         const val ACTION_START_WIRELESS = "dev.caraalink.service.action.START_WIRELESS"
         const val ACTION_START_LAN = "dev.caraalink.service.action.START_LAN"
