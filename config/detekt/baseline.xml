@@ -47,7 +47,7 @@
     <ID>LongParameterList:HomeScreen.kt$( hotspotEnabled: Boolean, bluetoothEnabled: Boolean, wifiEnabled: Boolean, lanMode: String = "hotspot", mockMode: Boolean = false, context: Context, onDismissTurnOffPrompt: () -&gt; Unit = {}, )</ID>
     <ID>LongParameterList:HomeScreen.kt$( label: String, iconRes: Int, on: Boolean, onClick: () -&gt; Unit, warning: Boolean = false, modifier: Modifier = Modifier, )</ID>
     <ID>LongParameterList:QdTransport.kt$QdFrames$(w: Int, h: Int, encodingType: Int, fps: Int, bitRate: Int, interval: Int)</ID>
-    <ID>LongParameterList:QdTransport.kt$QdTransport.Companion$(now: Long, startedAt: Long, lastReadAt: Long, carSpoke: Boolean, carInfo: Boolean, writeSince: Long)</ID>
+    <ID>LongParameterList:QdTransport.kt$QdTransport.Companion$( now: Long, startedAt: Long, lastReadAt: Long, carSpoke: Boolean, carInfo: Boolean, writeSince: Long, )</ID>
     <ID>LongParameterList:WorkflowStepper.kt$( serverRunning: Boolean, connection: ConnectionSnapshot, hotspotEnabled: Boolean, bluetoothEnabled: Boolean, connectionMode: String = "wireless", lanMode: String = "hotspot", wifiEnabled: Boolean = false, )</ID>
     <ID>LongParameterList:WorkflowStepper.kt$( state: HomeState, serverRunning: Boolean, hotspotEnabled: Boolean, bluetoothEnabled: Boolean, connection: ConnectionSnapshot, connectionMode: String = "wireless", lanMode: String = "hotspot", wifiEnabled: Boolean = false, )</ID>
     <ID>LoopWithTooManyJumpStatements:AaTlsChannel.kt$AaTlsChannel$while</ID>
@@ -554,25 +554,6 @@
     <ID>MaxLineLength:HomeScreen.kt$stringResource(workflowHint(displayState, serverRunning, hotspotEnabled, bluetoothEnabled, connection, connectionMode, lanMode, wifiEnabled))</ID>
     <ID>MaxLineLength:HomeScreen.kt$val alert = displayState == HomeState.NEEDS_TAP || displayState == HomeState.NOT_FOUND || displayState == HomeState.WIFI_OFF</ID>
     <ID>MaxLineLength:HomeScreen.kt$val cm = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager</ID>
-    <ID>MaxLineLength:QdTransport.kt$QdBin$fun speech(): ByteArray</ID>
-    <ID>MaxLineLength:QdTransport.kt$QdBin$put("!BIN".toByteArray()).putInt(type).putInt(SIZE).putInt(SIZE).putInt(64).putInt(requestSize).putInt(responseSize).putInt(action)</ID>
-    <ID>MaxLineLength:QdTransport.kt$QdBin$return ByteBuffer.allocate(total).put(block(TYPE_HU, 2, 64, 0).putInt(8, total).putInt(64, text.size).array()).put(text).array()</ID>
-    <ID>MaxLineLength:QdTransport.kt$QdBin$val body = StringBuilder().append(hex(APP.length, 2)).append(APP).append(hex(logic.length, 2)).append(logic).append(hex(args.size, 2))</ID>
-    <ID>MaxLineLength:QdTransport.kt$QdReader$if (buf[i] == 0x35.toByte() &amp;&amp; buf[i + 1] == 0x41.toByte() &amp;&amp; buf[i + 2] == 0x35.toByte() &amp;&amp; buf[i + 3] == 0x41.toByte()) return i</ID>
-    <ID>MaxLineLength:QdTransport.kt$QdTransport$.</ID>
-    <ID>MaxLineLength:QdTransport.kt$QdTransport$// ponytail: always "this phone is on the car's Bluetooth"; QDLink checks A2DP, which needs BLUETOOTH_CONNECT.</ID>
-    <ID>MaxLineLength:QdTransport.kt$QdTransport$else -&gt; logger.logBytes("QD RX type=$msgType format=$payloadFormat size=${payload.size}", payload, minOf(payload.size, 64))</ID>
-    <ID>MaxLineLength:QdTransport.kt$QdTransport$if (tick % 10 == 0) logger.log("QD stats: reads=$reads videoFrames=$framesSent videoBytes=$videoBytes backlog=${backlog.get()}")</ID>
-    <ID>MaxLineLength:QdTransport.kt$QdTransport$if (touches++ &lt; TOUCHES_LOGGED) logger.log("QD touch action=$action fingers=${p[4]} id=${p[5]} fingerAction=$fingerAction x=$x y=$y")</ID>
-    <ID>MaxLineLength:QdTransport.kt$QdTransport$if (touches++ &lt; TOUCHES_LOGGED) logger.log("QD touch event=0x${event.toString(16)} count=${bb.getShort(64)} x=$x y=$y")</ID>
-    <ID>MaxLineLength:QdTransport.kt$QdTransport$logger.log("QD TX: AppStatus again ($appStatusResends/$APP_STATUS_RESENDS), the car sends heartbeats but no CAR_INFO")</ID>
-    <ID>MaxLineLength:QdTransport.kt$QdTransport$logger.log("QD car: ${w}x$h version='${String(b, 72, 32).trim('\u0000', ' ')}' type='${String(b, 104, 16).trim('\u0000', ' ')}'")</ID>
-    <ID>MaxLineLength:QdTransport.kt$QdTransport$logger.log("QD video: ${carW}x$carH fps=${videoFps()} bitRate=${videoBitRate()} (car asked fps=$fps bitRate=$bitRate interval=$interval type=$encodingType)")</ID>
-    <ID>MaxLineLength:QdTransport.kt$QdTransport$return</ID>
-    <ID>MaxLineLength:QdTransport.kt$QdTransport$sendJson(QdFrames.TYPE_CMD, JSONObject().put("CMD", name).apply { if (para != null) put("PARA", para) }.toString())</ID>
-    <ID>MaxLineLength:QdTransport.kt$QdTransport.Companion$internal</ID>
-    <ID>MaxLineLength:QdTransport.kt$QdTransport.Companion$private const val WHITELIST_ON = """{"AppID":"Mirror","FunctionID":"WhitelistAppOn","Para":{"WhitelistAppOn":1}}"""</ID>
-    <ID>MaxLineLength:QdTransport.kt$QdTransport.VideoStream$.</ID>
     <ID>MaxLineLength:SettingsScreen.kt$// Each label reads in its own script's direction (the support row is Arabic on every phone) but stays on the list's side.</ID>
     <ID>MaxLineLength:SettingsScreen.kt$IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, tint = Dash.Teal) }</ID>
     <ID>MaxLineLength:SettingsScreen.kt$Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(shape).background(Dash.Tile).border(1.dp, Dash.TileBorder, shape)</ID>

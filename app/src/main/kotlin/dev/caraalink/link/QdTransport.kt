@@ -91,7 +91,8 @@ object QdBin {
     /** A new phone block: magic, sizes, [action] and the phone's mark 0x20..0x3F. */
     fun block(type: Int, action: Int, requestSize: Int = 128, responseSize: Int = 128): ByteBuffer =
         ByteBuffer.allocate(SIZE).apply {
-            put("!BIN".toByteArray()).putInt(type).putInt(SIZE).putInt(SIZE).putInt(64).putInt(requestSize).putInt(responseSize).putInt(action)
+            put("!BIN".toByteArray()).putInt(type).putInt(SIZE).putInt(SIZE).putInt(64)
+                .putInt(requestSize).putInt(responseSize).putInt(action)
             for (i in 0 until 32) put((i + 32).toByte())
         }
 
@@ -100,17 +101,24 @@ object QdBin {
 
     fun upgrade(): ByteArray = block(TYPE_CMD, 2).putInt(68, CMD_UPGRADE).putInt(72, 5).array()
 
-    fun speech(): ByteArray = block(TYPE_SPEECH, 0, 16, 16).putInt(64, 1).putInt(68, 16000).putInt(72, 1).putInt(76, 16).array()
+    fun speech(): ByteArray =
+        block(TYPE_SPEECH, 0, 16, 16)
+            .putInt(64, 1).putInt(68, 16000).putInt(72, 1).putInt(76, 16).array()
 
     /** Phone HuMsg: the block, then [text] at 512 padded to 512. */
     fun huMsg(text: ByteArray): ByteArray {
         val total = SIZE + (text.size + SIZE - 1) / SIZE * SIZE
-        return ByteBuffer.allocate(total).put(block(TYPE_HU, 2, 64, 0).putInt(8, total).putInt(64, text.size).array()).put(text).array()
+        return ByteBuffer.allocate(total)
+            .put(block(TYPE_HU, 2, 64, 0).putInt(8, total).putInt(64, text.size).array())
+            .put(text)
+            .array()
     }
 
     /** `A6A6`, flow 00, total length, app and logic ids and each arg behind hex lengths, then CRC-16/XMODEM. */
     fun a6a6(logic: String, vararg args: String): ByteArray {
-        val body = StringBuilder().append(hex(APP.length, 2)).append(APP).append(hex(logic.length, 2)).append(logic).append(hex(args.size, 2))
+        val body = StringBuilder()
+            .append(hex(APP.length, 2)).append(APP)
+            .append(hex(logic.length, 2)).append(logic).append(hex(args.size, 2))
         args.forEach { body.append(hex(it.toByteArray().size, 8)).append(it) }
         val text = "A6A600" + hex(14 + body.toString().toByteArray().size + 4, 8) + body
         return (text + hex(crc16(text.toByteArray()), 4)).toByteArray()
@@ -195,7 +203,10 @@ class QdReader(
 
     private fun indexOfMagic(from: Int): Int {
         for (i in from..buf.size - 4) {
-            if (buf[i] == 0x35.toByte() && buf[i + 1] == 0x41.toByte() && buf[i + 2] == 0x35.toByte() && buf[i + 3] == 0x41.toByte()) return i
+            if (
+                buf[i] == 0x35.toByte() && buf[i + 1] == 0x41.toByte() &&
+                buf[i + 2] == 0x35.toByte() && buf[i + 3] == 0x41.toByte()
+            ) return i
             if (QdBin.isBin(buf, i)) return i
         }
         return -1
@@ -289,7 +300,10 @@ class QdTransport(
     }
 
     private fun sendCmd(name: String, para: JSONObject? = null) =
-        sendJson(QdFrames.TYPE_CMD, JSONObject().put("CMD", name).apply { if (para != null) put("PARA", para) }.toString())
+        sendJson(
+            QdFrames.TYPE_CMD,
+            JSONObject().put("CMD", name).apply { if (para != null) put("PARA", para) }.toString(),
+        )
 
     private fun writeLoop() {
         try {
@@ -347,7 +361,12 @@ class QdTransport(
                     silent = false
                     logger.log("QD: the car is sending again")
                 }
-                if (tick % 10 == 0) logger.log("QD stats: reads=$reads videoFrames=$framesSent videoBytes=$videoBytes backlog=${backlog.get()}")
+                if (tick % 10 == 0) {
+                    logger.log(
+                        "QD stats: reads=$reads videoFrames=$framesSent " +
+                            "videoBytes=$videoBytes backlog=${backlog.get()}",
+                    )
+                }
                 watchdog(System.currentTimeMillis(), startedAt, lastReadAt, reads > 0, carInfo, writeSince)?.let {
                     stop(it)
                     return
@@ -368,7 +387,11 @@ class QdTransport(
                 }
             }
             msgType == QdFrames.TYPE_TOUCH -> onTouch(payload)
-            else -> logger.logBytes("QD RX type=$msgType format=$payloadFormat size=${payload.size}", payload, minOf(payload.size, 64))
+            else -> logger.logBytes(
+                "QD RX type=$msgType format=$payloadFormat size=${payload.size}",
+                payload,
+                minOf(payload.size, 64),
+            )
         }
     }
 
@@ -457,7 +480,10 @@ class QdTransport(
                 lastCapture = null // A full handshake: the car will ask again.
                 val w = bb.getInt(128)
                 val h = bb.getInt(132)
-                logger.log("QD car: ${w}x$h version='${String(b, 72, 32).trim('\u0000', ' ')}' type='${String(b, 104, 16).trim('\u0000', ' ')}'")
+                logger.log(
+                    "QD car: ${w}x$h version='${String(b, 72, 32).trim('\u0000', ' ')}' " +
+                        "type='${String(b, 104, 16).trim('\u0000', ' ')}'",
+                )
                 if (w > 0 && h > 0) {
                     carW = even(maxOf(w, h))
                     carH = even(minOf(w, h))
@@ -537,7 +563,8 @@ class QdTransport(
                 whitelist = Regex("legal_app_watch\\W+1").containsMatchIn(String(p))
             }
             "BTADDRESS" -> sendHu("BTADDRESS", """{"D":0,"T":"s","V":"00:00:00:00:00:00"}""")
-            // ponytail: always "this phone is on the car's Bluetooth"; QDLink checks A2DP, which needs BLUETOOTH_CONNECT.
+            // ponytail: always "this phone is on the car's Bluetooth"; QDLink checks A2DP, which
+            // needs BLUETOOTH_CONNECT.
             "CARBTADDRESS" -> sendHu("COMPARE_OK")
         }
     }
@@ -547,7 +574,9 @@ class QdTransport(
         val event = bb.getShort(66).toInt() and 0xFFFF
         val x = bb.getShort(68).toInt()
         val y = bb.getShort(70).toInt()
-        if (touches++ < TOUCHES_LOGGED) logger.log("QD touch event=0x${event.toString(16)} count=${bb.getShort(64)} x=$x y=$y")
+        if (touches++ < TOUCHES_LOGGED) {
+            logger.log("QD touch event=0x${event.toString(16)} count=${bb.getShort(64)} x=$x y=$y")
+        }
         val ev = when (event) {
             0x8000 -> MotionEvent.ACTION_DOWN
             0x8001 -> MotionEvent.ACTION_MOVE
@@ -567,14 +596,20 @@ class QdTransport(
         if (appStatusResends >= APP_STATUS_RESENDS || now - appStatusAt < APP_STATUS_GAP_MS) return
         appStatusResends++
         appStatusAt = now
-        logger.log("QD TX: AppStatus again ($appStatusResends/$APP_STATUS_RESENDS), the car sends heartbeats but no CAR_INFO")
+        logger.log(
+            "QD TX: AppStatus again ($appStatusResends/$APP_STATUS_RESENDS), " +
+                "the car sends heartbeats but no CAR_INFO",
+        )
         send(QdFrames.appStatus(Build.VERSION.SDK_INT))
     }
 
     private fun configure() {
         configured = true
         binScreen?.let { lastCapture = Capture(it, fps, bitRate, interval) }
-        logger.log("QD video: ${carW}x$carH fps=${videoFps()} bitRate=${videoBitRate()} (car asked fps=$fps bitRate=$bitRate interval=$interval type=$encodingType)")
+        logger.log(
+            "QD video: ${carW}x$carH fps=${videoFps()} bitRate=${videoBitRate()} " +
+                "(car asked fps=$fps bitRate=$bitRate interval=$interval type=$encodingType)",
+        )
         host.onCaptureConfig(CaptureConfig(carW, carH, videoFps(), 1, videoBitRate(), 0, 0, 0, align = 2))
     }
 
@@ -595,9 +630,12 @@ class QdTransport(
 
     private fun phoneInfo(w: Int, h: Int, mirrorType: Int): JSONObject {
         val (long, short, mw, mh) = phoneSizes()
-        return JSONObject().put("PhoneWidth", long).put("PhoneHeight", short).put("MirrorWidth", mw).put("MirrorHeight", mh)
+        return JSONObject()
+            .put("PhoneWidth", long).put("PhoneHeight", short)
+            .put("MirrorWidth", mw).put("MirrorHeight", mh)
             .put("PhoneWidthInApp", w).put("PhoneHeightInApp", h).put("MirrorWidthInApp", w).put("MirrorHeightInApp", h)
-            .put("MirrorTypeSupport", mirrorType).put("Platform", 0).put("PlatformVersion", Build.VERSION.SDK_INT.toString())
+            .put("MirrorTypeSupport", mirrorType).put("Platform", 0)
+            .put("PlatformVersion", Build.VERSION.SDK_INT.toString())
             .put("Version", QDLINK_VERSION).put("PhoneBrand", Build.MANUFACTURER).put("PhoneModel", Build.MODEL)
             .put("PhoneUUID", "").put("PhoneName", "").put("PhoneFeature", JSONObject().put("PassistMobileNum", ""))
             .put("PhoneSystemTime", 0)
@@ -613,7 +651,9 @@ class QdTransport(
         val fingerAction = p[6].toInt()
         val x = bb.getFloat(7)
         val y = bb.getFloat(11)
-        if (touches++ < TOUCHES_LOGGED) logger.log("QD touch action=$action fingers=${p[4]} id=${p[5]} fingerAction=$fingerAction x=$x y=$y")
+        if (touches++ < TOUCHES_LOGGED) {
+            logger.log("QD touch action=$action fingers=${p[4]} id=${p[5]} fingerAction=$fingerAction x=$x y=$y")
+        }
         // 1.9.8 reads the per-finger action (1 down, 2 up, 3 move); 1.4.4 passed the int as an Android action.
         val ev = when (fingerAction) {
             1 -> MotionEvent.ACTION_DOWN
@@ -668,7 +708,8 @@ class QdTransport(
             val rate = header.getInt(180).takeIf { it > 0 } ?: 24
             val gop = header.getInt(188).takeIf { it > 0 } ?: 4
             header.putInt(8, total).putInt(92, au.size).putInt(100, long).putInt(104, short)
-                .putInt(116, carW).putInt(120, carH).putInt(132, 3).putInt(136, 90).putInt(140, 1).putInt(148, 1920).putInt(152, 1080)
+                .putInt(116, carW).putInt(120, carH).putInt(132, 3).putInt(136, 90)
+                .putInt(140, 1).putInt(148, 1920).putInt(152, 1080)
                 .putInt(180, rate).putInt(188, gop)
                 .putInt(192, rate).putInt(196, header.getInt(184)).putInt(200, gop).putInt(204, 1)
             if (framesSent == 0L) logger.logBytes("QD TX !BIN video header", header.array(), 208)
@@ -694,7 +735,8 @@ class QdTransport(
         private const val RAW_READS_LOGGED = 12
         private const val TOUCHES_LOGGED = 200
         private const val SILENCE_MS = 5_000L
-        private const val WHITELIST_ON = """{"AppID":"Mirror","FunctionID":"WhitelistAppOn","Para":{"WhitelistAppOn":1}}"""
+        private const val WHITELIST_ON =
+            """{"AppID":"Mirror","FunctionID":"WhitelistAppOn","Para":{"WhitelistAppOn":1}}"""
 
         private const val CONSENT_MS = 2_500L
         private const val APP_STATUS_RESENDS = 3
@@ -707,7 +749,14 @@ class QdTransport(
         private const val HANDSHAKE_MS = 12_000L
 
         /** Why to end a session the car stopped serving, so the service can reopen it; null while it's healthy. */
-        internal fun watchdog(now: Long, startedAt: Long, lastReadAt: Long, carSpoke: Boolean, carInfo: Boolean, writeSince: Long): String? {
+        internal fun watchdog(
+            now: Long,
+            startedAt: Long,
+            lastReadAt: Long,
+            carSpoke: Boolean,
+            carInfo: Boolean,
+            writeSince: Long,
+        ): String? {
             val silent = now - lastReadAt
             val stuck = if (writeSince == 0L) 0L else now - writeSince
             return when {
