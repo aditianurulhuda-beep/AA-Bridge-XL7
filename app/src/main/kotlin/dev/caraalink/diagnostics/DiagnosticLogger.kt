@@ -36,7 +36,7 @@ class DiagnosticLogger(private val context: Context, private val tag: String) {
         val ascii = StringBuilder()
         for (i in 0 until length) {
             val b = bytes[i]
-            hex.append(String.format("%02X ", b))
+            hex.append(String.format(Locale.ROOT, "%02X ", b))
             ascii.append(if (b in 0x20..0x7e) b.toInt().toChar() else '.')
         }
         log("$direction ($length bytes): $hex | $ascii")

@@ -33,7 +33,6 @@
     <ID>EmptyFunctionBlock:LanLink.kt$LanLink.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:WirelessLink.kt$WirelessLink.&lt;no name provided&gt;${}</ID>
     <ID>HasPlatformType:AaTouchSender.kt$AaTouchSender$fun shutdown()</ID>
-    <ID>ImplicitDefaultLocale:DiagnosticLogger.kt$DiagnosticLogger$String.format("%02X ", b)</ID>
     <ID>InjectDispatcher:HomeScreen.kt$IO</ID>
     <ID>InjectDispatcher:SetupScreen.kt$IO</ID>
     <ID>LongMethod:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun setCodecConfig(csd0: ByteArray)</ID>

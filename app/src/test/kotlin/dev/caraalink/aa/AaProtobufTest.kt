@@ -3,6 +3,7 @@ package dev.caraalink.aa
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 /**
  * Protobuf wire-format tests. Field numbers come from the `aap_protobuf`
@@ -11,7 +12,7 @@ import org.junit.Test
 class AaProtobufTest {
 
     private fun hex(bytes: ByteArray): String =
-        bytes.joinToString(" ") { String.format("%02X", it) }
+        bytes.joinToString(" ") { String.format(Locale.ROOT, "%02X", it) }
 
     @Test
     fun `string field encodes tag then length then utf8`() {

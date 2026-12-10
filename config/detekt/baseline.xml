@@ -33,9 +33,6 @@
     <ID>EmptyFunctionBlock:FakeStream.kt$FakeStream${}</ID>
     <ID>EmptyFunctionBlock:LanLink.kt$LanLink.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:WirelessLink.kt$WirelessLink.&lt;no name provided&gt;${}</ID>
-    <ID>ImplicitDefaultLocale:AaFramingTest.kt$AaFramingTest$String.format("%02X", it)</ID>
-    <ID>ImplicitDefaultLocale:AaProtobufTest.kt$AaProtobufTest$String.format("%02X", it)</ID>
-    <ID>ImplicitDefaultLocale:DiagnosticLogger.kt$DiagnosticLogger$String.format("%02X ", b)</ID>
     <ID>LongMethod:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun setCodecConfig(csd0: ByteArray)</ID>
     <ID>LongMethod:AaCarPresentation.kt$AaCarPresentation$@SuppressLint("ClickableViewAccessibility") override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:AaServiceDiscovery.kt$AaServiceDiscovery$fun build(config: Config = Config()): ByteArray</ID>

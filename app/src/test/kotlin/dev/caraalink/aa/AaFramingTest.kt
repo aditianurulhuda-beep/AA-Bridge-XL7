@@ -4,6 +4,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 /**
  * Pure-JVM tests for the AA wire codec. These need no device: they pin the
@@ -15,7 +16,7 @@ import org.junit.Test
 class AaFramingTest {
 
     private fun hex(bytes: ByteArray): String =
-        bytes.joinToString(" ") { String.format("%02X", it) }
+        bytes.joinToString(" ") { String.format(Locale.ROOT, "%02X", it) }
 
     @Test
     fun `version request matches aasdk byte for byte`() {
