@@ -1,5 +1,6 @@
 package dev.caraalink.ui
 
+import android.app.Activity
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -11,6 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -30,7 +32,10 @@ class LanguageSwitchTest {
 
         composeRule.setContent {
             AaBridgeTheme {
-                SettingsScreen(onBack = {}, onHelp = {}, onAbout = {}, onLanguageChange = { changed += it })
+                SettingsScreen(
+                    activity = Robolectric.buildActivity(Activity::class.java).create().get(),
+                    onBack = {}, onHelp = {}, onAbout = {}, onLanguageChange = { changed += it }
+                )
             }
         }
 

@@ -1,11 +1,13 @@
 package dev.caraalink.ui
 
+import android.app.Activity
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import dev.caraalink.ui.theme.AaBridgeTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -34,7 +36,10 @@ class SmokeUITest {
     fun setupScreenRendersWithoutCrashing() {
         composeRule.setContent {
             AaBridgeTheme {
-                SetupScreen(onDone = {})
+                SetupScreen(
+                    onDone = {},
+                    activity = Robolectric.buildActivity(Activity::class.java).create().get()
+                )
             }
         }
         composeRule.onNodeWithText("Let's set it up").assertExists()
@@ -55,7 +60,10 @@ class SmokeUITest {
     fun settingsScreenRendersWithoutCrashing() {
         composeRule.setContent {
             AaBridgeTheme {
-                SettingsScreen(onBack = {}, onHelp = {}, onAbout = {}, onLanguageChange = {})
+                SettingsScreen(
+                    activity = Robolectric.buildActivity(Activity::class.java).create().get(),
+                    onBack = {}, onHelp = {}, onAbout = {}, onLanguageChange = {}
+                )
             }
         }
         // SubScreen uppercases judul: "Settings" -> "SETTINGS"
