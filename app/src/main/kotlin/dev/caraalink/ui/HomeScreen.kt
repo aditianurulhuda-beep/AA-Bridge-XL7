@@ -7,7 +7,6 @@ import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -364,8 +363,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                     val car = painterResource(R.drawable.ic_start_stop)
                     val warning = rememberVectorPainter(Icons.Rounded.Warning)
                      val touchApp = painterResource(R.drawable.ic_touch_app)
-                    AnimatedContent(targetState = displayState, label = "ring") { state ->
-                        when (state) {
+                    when (displayState) {
                             HomeState.READY -> StatusRing(RingMode.IDLE, car, stringResource(if (allPrereqsReady) R.string.ring_ready else R.string.ring_ready_setup), onClick = {
                                 if (mockMode) mockState = HomeState.SEARCHING
                                 else if (modeReady && AndroidAutoServer.isRunning() && AppSettings.isBluetoothEnabled(context)) startLan(context)
@@ -397,9 +395,8 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                                      }
                                  } else if (AppSettings.isLanReady(context)) retryLan(context) else hotspotHint = true
                             })
-                            HomeState.WIFI_OFF -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_wifi_off))
-                        }
-                    }
+            HomeState.WIFI_OFF -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_wifi_off))
+        }
                     Spacer(Modifier.height(8.dp))
                     val title = when (displayState) {
                         HomeState.READY -> stringResource(R.string.home_ready_title)
@@ -506,8 +503,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
             val car = painterResource(R.drawable.ic_start_stop)
             val warning = rememberVectorPainter(Icons.Rounded.Warning)
                      val touchApp = painterResource(R.drawable.ic_touch_app)
-            AnimatedContent(targetState = displayState, label = "ring") { state ->
-                when (state) {
+            when (displayState) {
                     HomeState.READY -> StatusRing(RingMode.IDLE, car, stringResource(if (allPrereqsReady) R.string.ring_ready else R.string.ring_ready_setup), onClick = {
                         if (mockMode) mockState = HomeState.SEARCHING
                         else if (modeReady && AndroidAutoServer.isRunning() && AppSettings.isBluetoothEnabled(context)) startLan(context)
@@ -540,7 +536,6 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                                  } else if (AppSettings.isLanReady(context)) retryLan(context) else hotspotHint = true
                     })
                     HomeState.WIFI_OFF -> StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_wifi_off))
-                }
             }
             Spacer(Modifier.height(22.dp))
             val title = when (displayState) {

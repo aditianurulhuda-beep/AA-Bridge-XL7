@@ -44,13 +44,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size as UiSize
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -74,35 +68,11 @@ fun Modifier.dashGlow(glow: Color): Modifier = background(Dash.Background).drawB
     drawRect(Brush.radialGradient(listOf(glow, Dash.Background), center = Offset(size.width / 2, size.height * 0.3f), radius = size.width * 1.1f))
 }
 
-/** Trapezoidal plastic binnacle around the ring (wider base, narrower top) like a car instrument hood. */
-private object TrapezoidShape : Shape {
-    override fun createOutline(size: UiSize, layoutDirection: LayoutDirection, density: Density): Outline {
-        val w = size.width
-        val h = size.height
-        val inset = w * 0.14f
-        val r = 16f * density.density
-        val slopeX = inset * (r / h)
-        val path = Path().apply {
-            moveTo(inset + r, 0f)
-            lineTo(w - inset - r, 0f)
-            quadraticBezierTo(w - inset, 0f, w - inset + slopeX, r)
-            lineTo(w - r, h - r)
-            quadraticBezierTo(w, h, w - r, h)
-            lineTo(r, h)
-            quadraticBezierTo(0f, h, slopeX, h - r)
-            lineTo(inset, r)
-            quadraticBezierTo(inset, 0f, inset + r, 0f)
-            close()
-        }
-        return Outline.Generic(path)
-    }
-}
-
 /** The status ring: spins while searching, fills and breathes when connected, turns amber when it needs the driver. */
 @Composable
 fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val motion = rememberInfiniteTransition(label = "ring")
-    val breath by motion.animateFloat(0.55f, 1f, infiniteRepeatable(tween(1800), RepeatMode.Reverse), label = "breath")
+    // Only the ring colour blinks (searching/connecting); everything else stays static.
     val pulse by motion.animateFloat(0f, 1f, infiniteRepeatable(tween(400), RepeatMode.Reverse), label = "pulse")
     // Searching: red <-> gray; connecting: gray <-> green.
     val searchingColor = if (pulse < 0.5f) Color(0xFFEF4444) else Color(0xFF9CA3AF)
@@ -124,20 +94,21 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
         RingMode.FULL -> Color(0xFFEF4444)
     }
     // Solid arc color; shading comes from the layered glow strokes below.
-    val colors = listOf(arcColor)
-    Box(modifier.size(208.dp, 176.dp).border(BorderStroke(3.dp, Brush.sweepGradient(listOf(Color(0xFF555555), Color(0xFF222222), Color(0xFF555555)))), TrapezoidShape).clip(TrapezoidShape).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier), contentAlignment = Alignment.Center) {
+    // Two identical stops keep sweepGradient valid (it needs >= 2 colors).
+    val colors = listOf(arcColor, arcColor)
+    Box(modifier.size(216.dp).background(Brush.radialGradient(listOf(Color(0xFF6E6A60), Color(0xFF4A463C))), CircleShape).border(BorderStroke(2.dp, Brush.linearGradient(listOf(Color(0xFF8D887C), Color(0xFF33302A), Color(0xFF8D887C)))), CircleShape).clip(CircleShape).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val width = 11.dp.toPx()
-            val inset = 14.dp.toPx()
+            val inset = 28.dp.toPx()
             val diameter = size.minDimension - inset * 2
             val arcSize = androidx.compose.ui.geometry.Size(diameter, diameter)
             val topLeft = Offset((size.width - diameter) / 2, inset)
-            drawCircle(Brush.radialGradient(listOf(Color(0xFF4A4A4A), Color(0xFF1F1F1F))), center = Offset(size.width/2f, size.height/2f), radius = size.minDimension/2f)
+            drawCircle(Brush.radialGradient(listOf(Color(0xFF4A4A4A), Color(0xFF1F1F1F))), center = Offset(size.width/2f, size.height/2f), radius = (size.minDimension - inset * 2) / 2f + width / 2f)
             drawArc(Dash.Track, 0f, 360f, false, topLeft, arcSize, style = Stroke(width))
             val isSearchingOrConnecting = mode == RingMode.SEARCHING || mode == RingMode.CONNECTING
             val brush = Brush.sweepGradient(colors)
             val sweep = if (isSearchingOrConnecting) 360f else 360f
-            val glowAlpha = if (isSearchingOrConnecting) 0.35f else 0.3f * breath
+            val glowAlpha = 0.35f
             // No rotation: color alternates instead of a spinning arc.
             // Wide faint strokes under the ring read as glow without a blur pass.
             drawArc(brush, 0f, sweep, false, topLeft, arcSize, alpha = glowAlpha * 0.5f, style = Stroke(width * 3.2f, cap = StrokeCap.Round))
