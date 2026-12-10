@@ -137,10 +137,9 @@ fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit, 
 @Composable
 private fun LanguageRow(onLanguageChange: (String) -> Unit) {
     val context = LocalContext.current
-    // Initial state must reflect the language actually in use; with no stored
-    // choice the app follows the system, which can be English while the old
-    // code defaulted the ID button to selected.
-    var isEnglish by remember {
+    // Re-evaluate when the stored language preference changes so the button
+    // visual states stay in sync after a user switch.
+    var isEnglish by remember(AppSettings.appLanguage(context)) {
         mutableStateOf(AppSettings.effectiveLanguage(context) == "en")
     }
     DashGroup {

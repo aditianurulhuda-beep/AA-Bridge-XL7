@@ -50,7 +50,7 @@
         <activity
             android:name="dev.caraalink.MainActivity"
             android:launchMode="singleTask"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|fontScale"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -67,18 +67,18 @@
         <activity
             android:name="dev.caraalink.settings.SettingsActivity"
             android:label="@string/settings_advanced"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|fontScale"
             android:exported="false" />
 
 
         <activity
             android:name="dev.caraalink.diagnostics.ConnectionDiagnosticsActivity"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|fontScale"
             android:exported="false" />
 
         <activity
             android:name="dev.caraalink.diagnostics.DeveloperToolsActivity"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|fontScale"
             android:exported="false" />
 
         <activity

@@ -1,6 +1,7 @@
 package dev.caraalink
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.hardware.usb.UsbAccessory
 import android.hardware.usb.UsbManager
 import android.os.Bundle
@@ -104,7 +105,10 @@ class MainActivity : AppCompatActivity() {
                             onBack = back,
                             onHelp = { fromSettings = true; screen = Screen.HELP },
                             onAbout = { fromSettings = true; screen = Screen.ABOUT },
-                            onLanguageChange = { lang -> language = lang },
+                            onLanguageChange = { lang ->
+                                AppSettings.setAppLanguage(this@MainActivity, lang)
+                                language = lang
+                            },
                         )
                         Screen.HELP -> HelpScreen(onBack = back, onRunSetup = { fromSettings = false; screen = Screen.SETUP })
                         Screen.ABOUT -> AboutScreen(onBack = back, onChangelog = { fromSettings = true; screen = Screen.CHANGELOG })
@@ -233,6 +237,14 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         applyUiOrientationFromPrefs()
         carLaunchPending = false
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // Re-apply orientation preference after any configuration change
+        // (rotation, dark/light mode, font scale, etc.) so the activity is
+        // not recreated and the UI stays in place.
+        applyUiOrientationFromPrefs()
     }
 
     private fun applyUiOrientationFromPrefs() {

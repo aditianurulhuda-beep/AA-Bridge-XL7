@@ -380,14 +380,17 @@ class UsbLinkForegroundService : Service() {
 
     /** LAN mode: find the car on the current Wi-Fi network, not over Wi-Fi Direct. */
     private fun beginLan() {
-        // A second tap while a search is already running only tears down the
-        // live session (and the car's connect-back window) — ignore it.
+        // A tap while a search/connect/reconnect is already running: tear down
+        // the in-flight attempt first so a single tap stops the search, then
+        // start a fresh scan. Previously this was ignored entirely, which made
+        // the user tap twice to stop searching.
         val w = ConnectionStateHolder.snapshot.wireless
         if (w == WirelessPhase.SEARCHING || w == WirelessPhase.CONNECTING || w == WirelessPhase.RECONNECTING) {
-            wirelessLog.log("beginLan ignored: already $w")
-            return
+            wirelessLog.log("beginLan: stopping in-flight $w before restarting scan")
+            stopping = true
+            closeWireless(disconnect = true)
+            wirelessReconnectAttempts = 0
         }
-        wirelessReconnectAttempts = 0
         beginWireless(RememberedCar("CarbitLink", ""), lan = true)
     }
 
