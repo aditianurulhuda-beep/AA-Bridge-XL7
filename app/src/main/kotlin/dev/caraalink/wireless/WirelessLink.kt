@@ -53,12 +53,16 @@ class WirelessLink(
             if (closed) return
             when (intent.action) {
                 WifiP2pManager.WIFI_P2P_STATE_CHANGED_ACTION ->
-                    if (intent.getIntExtra(WifiP2pManager.EXTRA_WIFI_STATE, -1) != WifiP2pManager.WIFI_P2P_STATE_ENABLED) {
+                    if (
+                        intent.getIntExtra(WifiP2pManager.EXTRA_WIFI_STATE, -1) !=
+                            WifiP2pManager.WIFI_P2P_STATE_ENABLED
+                    ) {
                         logger.log("Wi-Fi Direct off")
                         listener.onWifiOff()
                     }
                 WifiP2pManager.WIFI_P2P_PEERS_CHANGED_ACTION -> manager.requestPeers(channel, ::onPeerList)
-                WifiP2pManager.WIFI_P2P_CONNECTION_CHANGED_ACTION -> manager.requestConnectionInfo(channel, ::onConnectionInfo)
+                WifiP2pManager.WIFI_P2P_CONNECTION_CHANGED_ACTION ->
+                    manager.requestConnectionInfo(channel, ::onConnectionInfo)
             }
         }
     }
@@ -161,7 +165,8 @@ class WirelessLink(
             override fun onServiceFound(s: NsdServiceInfo) {
                 @Suppress("DEPRECATION")
                 nsd.resolveService(s, object : NsdManager.ResolveListener {
-                    override fun onResolveFailed(s: NsdServiceInfo, code: Int) = logger.log("mDNS: resolve failed $code")
+                    override fun onResolveFailed(s: NsdServiceInfo, code: Int) =
+                        logger.log("mDNS: resolve failed $code")
                     override fun onServiceResolved(s: NsdServiceInfo) {
                         @Suppress("DEPRECATION")
                         val host = s.host?.hostAddress ?: return

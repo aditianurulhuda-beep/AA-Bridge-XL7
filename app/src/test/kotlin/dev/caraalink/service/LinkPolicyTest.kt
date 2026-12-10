@@ -16,8 +16,18 @@ class LinkPolicyTest {
         assertTrue(UsbLinkForegroundService.shouldStopOnError(ConnectionPhase.STREAMING, error))
         // A leftover ERROR must not stop a new cable session's first update.
         assertFalse(UsbLinkForegroundService.shouldStopOnError(ConnectionPhase.ERROR, error.copy(link = CarLink.CABLE)))
-        assertFalse(UsbLinkForegroundService.shouldStopOnError(ConnectionPhase.STREAMING, error.copy(link = CarLink.WIRELESS)))
-        assertFalse(UsbLinkForegroundService.shouldStopOnError(ConnectionPhase.ATTACHED, ConnectionSnapshot(phase = ConnectionPhase.STREAMING)))
+        assertFalse(
+            UsbLinkForegroundService.shouldStopOnError(
+                ConnectionPhase.STREAMING,
+                error.copy(link = CarLink.WIRELESS),
+            ),
+        )
+        assertFalse(
+            UsbLinkForegroundService.shouldStopOnError(
+                ConnectionPhase.ATTACHED,
+                ConnectionSnapshot(phase = ConnectionPhase.STREAMING),
+            ),
+        )
     }
 
     @Test

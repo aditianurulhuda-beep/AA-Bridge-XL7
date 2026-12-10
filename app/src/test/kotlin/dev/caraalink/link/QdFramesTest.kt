@@ -87,7 +87,8 @@ class QdFramesTest {
 
     @Test
     fun aCarThatStartedOn5A5AStaysOnIt() {
-        val onFrame = QdTransport::class.java.getDeclaredMethod("onFrame", Int::class.java, Int::class.java, ByteArray::class.java)
+        val onFrame = QdTransport::class.java
+            .getDeclaredMethod("onFrame", Int::class.java, Int::class.java, ByteArray::class.java)
             .apply { isAccessible = true }
         val onBin = QdTransport::class.java.getDeclaredMethod("onBin", ByteArray::class.java, ByteArray::class.java)
             .apply { isAccessible = true }
@@ -104,7 +105,14 @@ class QdFramesTest {
     @Test
     fun watchdogEndsOnlySessionsTheCarStoppedServing() {
         fun w(now: Long, lastRead: Long = now, spoke: Boolean = true, info: Boolean = true, writeSince: Long = 0) =
-            QdTransport.watchdog(now, startedAt = 0, lastReadAt = lastRead, carSpoke = spoke, carInfo = info, writeSince = writeSince)
+            QdTransport.watchdog(
+                now,
+                startedAt = 0,
+                lastReadAt = lastRead,
+                carSpoke = spoke,
+                carInfo = info,
+                writeSince = writeSince,
+            )
         assertNull(w(60_000, lastRead = 46_000))
         assertNotNull(w(60_000, lastRead = 45_000))
         // A car that never spoke is left to the handshake timeout.

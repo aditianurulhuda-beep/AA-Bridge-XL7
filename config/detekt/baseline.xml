@@ -571,11 +571,6 @@
     <ID>MaxLineLength:DashParts.kt$fun</ID>
     <ID>MaxLineLength:DashParts.kt$if (lamp != Lamp.OFF) drawCircle(Brush.radialGradient(listOf(color.copy(alpha = 0.3f), Color.Transparent)))</ID>
     <ID>MaxLineLength:DashParts.kt$modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp)</ID>
-    <ID>MaxLineLength:DeveloperToolsActivity.kt$DeveloperToolsActivity$.</ID>
-    <ID>MaxLineLength:DeveloperToolsActivity.kt$DeveloperToolsActivity$addView(root, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))</ID>
-    <ID>MaxLineLength:DeveloperToolsActivity.kt$DeveloperToolsActivity$val d = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(e.timestamp))</ID>
-    <ID>MaxLineLength:HelpScreen.kt$Text(stringResource(answer), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:HelpScreen.kt$Text(stringResource(question), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)</ID>
     <ID>MaxLineLength:HomeScreen.kt$!AndroidAutoServer.isRunning() -&gt; { AndroidAutoServer.openSettings(context); prereqSettingsOpened = true }</ID>
     <ID>MaxLineLength:HomeScreen.kt$!AppSettings.isBluetoothEnabled(context) -&gt; AppSettings.openBluetoothSettings(context)</ID>
     <ID>MaxLineLength:HomeScreen.kt$!AppSettings.isBluetoothEnabled(context) -&gt; { AppSettings.openBluetoothSettings(context); prereqSettingsOpened = true }</ID>
@@ -613,8 +608,6 @@
     <ID>MaxLineLength:HomeScreen.kt$stringResource(workflowHint(displayState, serverRunning, hotspotEnabled, bluetoothEnabled, connection, connectionMode, lanMode, wifiEnabled))</ID>
     <ID>MaxLineLength:HomeScreen.kt$val alert = displayState == HomeState.NEEDS_TAP || displayState == HomeState.NOT_FOUND || displayState == HomeState.WIFI_OFF</ID>
     <ID>MaxLineLength:HomeScreen.kt$val cm = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager</ID>
-    <ID>MaxLineLength:LinkPolicyTest.kt$LinkPolicyTest$assertFalse(UsbLinkForegroundService.shouldStopOnError(ConnectionPhase.ATTACHED, ConnectionSnapshot(phase = ConnectionPhase.STREAMING)))</ID>
-    <ID>MaxLineLength:LinkPolicyTest.kt$LinkPolicyTest$assertFalse(UsbLinkForegroundService.shouldStopOnError(ConnectionPhase.STREAMING, error.copy(link = CarLink.WIRELESS)))</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$AppSettings.setChangelogLastSeenVersion(this@MainActivity, dev.aditixl7.BuildConfig.VERSION_NAME)</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$Screen.ABOUT -&gt; AboutScreen(onBack = back, onChangelog = { fromSettings = true; screen = Screen.CHANGELOG })</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$Screen.HELP -&gt; HelpScreen(onBack = back, onRunSetup = { fromSettings = false; screen = Screen.SETUP })</ID>
@@ -628,10 +621,6 @@
     <ID>MaxLineLength:MirrorChannels.kt$MirrorControlChannel$logger.log("MIRROR ctrl 0x%04X len=%d [sniff] ".format(type, body.size) + dev.caraalink.diagnostics.ProtocolSniffer.hexPreview(body))</ID>
     <ID>MaxLineLength:MirrorChannels.kt$MirrorControlChannel$logger.log("MIRROR ctrl 0x%04X len=%d".format(type, body.size) + if (sniffing) " " + dev.caraalink.diagnostics.ProtocolSniffer.hexPreview(body) else "")</ID>
     <ID>MaxLineLength:MirrorChannels.kt$MirrorControlChannel$val</ID>
-    <ID>MaxLineLength:NightModeTest.kt$NightModeTest$NightMode.isNight(30.04, 31.24, ZonedDateTime.parse("2026-11-07T$time+02:00[Africa/Cairo]").toInstant().toEpochMilli())</ID>
-    <ID>MaxLineLength:NightModeTest.kt$NightModeTest$val expected = mapOf("06:06" to true, "06:20" to false, "12:00" to false, "16:56" to false, "17:10" to true, "23:00" to true)</ID>
-    <ID>MaxLineLength:QdFramesTest.kt$QdFramesTest$QdTransport.watchdog(now, startedAt = 0, lastReadAt = lastRead, carSpoke = spoke, carInfo = info, writeSince = writeSince)</ID>
-    <ID>MaxLineLength:QdFramesTest.kt$QdFramesTest$val</ID>
     <ID>MaxLineLength:QdTransport.kt$QdBin$fun speech(): ByteArray</ID>
     <ID>MaxLineLength:QdTransport.kt$QdBin$put("!BIN".toByteArray()).putInt(type).putInt(SIZE).putInt(SIZE).putInt(64).putInt(requestSize).putInt(responseSize).putInt(action)</ID>
     <ID>MaxLineLength:QdTransport.kt$QdBin$return ByteBuffer.allocate(total).put(block(TYPE_HU, 2, 64, 0).putInt(8, total).putInt(64, text.size).array()).put(text).array()</ID>
@@ -724,12 +713,6 @@
     <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService.&lt;no name provided&gt;$mediaLog.log("avrcp ${codeName} action=${event.action} repeat=${event.repeatCount} downTime=${event.downTime}")</ID>
     <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService.Companion$/** QDLink ignores a cable session within 6 s of the last one (Shams-eldin's Emgrand Auto, from QDLink's code). */</ID>
     <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService.Companion$snapshot.phase == ConnectionPhase.ERROR &amp;&amp; previous != ConnectionPhase.ERROR &amp;&amp; snapshot.link != CarLink.WIRELESS</ID>
-    <ID>MaxLineLength:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ERROR, lastError = "openAccessory() returned null") }</ID>
-    <ID>MaxLineLength:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$Log.i(TAG, "start: manufacturer=${accessory.manufacturer} model=${accessory.model} version=${accessory.version}")</ID>
-    <ID>MaxLineLength:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$logger.log("Opened accessory manufacturer=${accessory.manufacturer} model=${accessory.model} version=${accessory.version}")</ID>
-    <ID>MaxLineLength:WirelessLink.kt$WirelessLink.&lt;no name provided&gt;$WifiP2pManager.WIFI_P2P_CONNECTION_CHANGED_ACTION -&gt; manager.requestConnectionInfo(channel, ::onConnectionInfo)</ID>
-    <ID>MaxLineLength:WirelessLink.kt$WirelessLink.&lt;no name provided&gt;$if</ID>
-    <ID>MaxLineLength:WirelessLink.kt$WirelessLink.&lt;no name provided&gt;.&lt;no name provided&gt;$override fun onResolveFailed(s: NsdServiceInfo, code: Int)</ID>
     <ID>MaxLineLength:WorkflowStepper.kt$Box(Modifier.fillMaxWidth(progress).height(4.dp).clip(RoundedCornerShape(2.dp)).background(if (progress &gt; 0.99f) Color(0xFF22C55E) else Dash.Teal))</ID>
     <ID>MaxLineLength:WorkflowStepper.kt$Row</ID>
     <ID>MaxLineLength:WorkflowStepper.kt$androidx.compose.material3.Icon(painterResource(res), contentDescription = null, tint = color, modifier = Modifier.size(20.dp))</ID>

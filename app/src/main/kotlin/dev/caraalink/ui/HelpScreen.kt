@@ -44,9 +44,17 @@ fun HelpScreen(onBack: () -> Unit, onRunSetup: () -> Unit) {
 private fun HelpCard(question: Int, answer: Int, showMenu: Boolean) {
     Card(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
         Column(Modifier.padding(16.dp)) {
-            Text(stringResource(question), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                stringResource(question),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
             Spacer(Modifier.height(6.dp))
-            Text(stringResource(answer), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(answer),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             if (showMenu) {
                 Spacer(Modifier.height(12.dp))
                 MenuHint(stringResource(R.string.menu_start_server))

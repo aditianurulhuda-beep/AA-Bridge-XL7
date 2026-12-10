@@ -32,7 +32,11 @@ class UsbSnifferDiagnostic(private val context: Context) {
     fun isRunning(): Boolean = running.get()
 
     fun start(accessory: UsbAccessory) {
-        Log.i(TAG, "start: manufacturer=${accessory.manufacturer} model=${accessory.model} version=${accessory.version}")
+        Log.i(
+            TAG,
+            "start: manufacturer=${accessory.manufacturer} model=${accessory.model} " +
+                "version=${accessory.version}",
+        )
         if (!running.compareAndSet(false, true)) {
             Log.w(TAG, "start: already running, ignoring")
             return
@@ -42,14 +46,19 @@ class UsbSnifferDiagnostic(private val context: Context) {
         if (conn == null) {
             Log.e(TAG, "start: UsbManager.openAccessory() returned null")
             logger.log("ERROR: UsbManager.openAccessory() returned null")
-            ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ERROR, lastError = "openAccessory() returned null") }
+            ConnectionStateHolder.update {
+                it.copy(phase = ConnectionPhase.ERROR, lastError = "openAccessory() returned null")
+            }
             running.set(false)
             return
         }
         connection = conn
 
         Log.i(TAG, "start: openAccessory() succeeded, starting read loop")
-        logger.log("Opened accessory manufacturer=${accessory.manufacturer} model=${accessory.model} version=${accessory.version}")
+        logger.log(
+            "Opened accessory manufacturer=${accessory.manufacturer} model=${accessory.model} " +
+                "version=${accessory.version}",
+        )
         ConnectionStateHolder.update {
             it.copy(
                 phase = ConnectionPhase.SNIFFING,

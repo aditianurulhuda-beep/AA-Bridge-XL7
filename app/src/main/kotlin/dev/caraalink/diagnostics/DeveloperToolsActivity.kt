@@ -61,20 +61,31 @@ class DeveloperToolsActivity : Activity() {
         root.addView(button("Connection history") {
             val entries = dev.caraalink.diagnostics.ConnectionHistory.all(this@DeveloperToolsActivity)
             val msg = if (entries.isEmpty()) "No history yet." else entries.joinToString("\n") { e ->
-                val d = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(e.timestamp))
+                val d = java.text.SimpleDateFormat(
+                    "yyyy-MM-dd HH:mm",
+                    java.util.Locale.getDefault(),
+                ).format(java.util.Date(e.timestamp))
                 "$d  ${e.mode}  ${e.durationMs/1000}s"
             }
             android.app.AlertDialog.Builder(this@DeveloperToolsActivity)
                 .setTitle("Connection history")
                 .setMessage(msg)
-                .setPositiveButton("Clear") { _, _ -> dev.caraalink.diagnostics.ConnectionHistory.clear(this@DeveloperToolsActivity) }
+                .setPositiveButton("Clear") { _, _ ->
+                    dev.caraalink.diagnostics.ConnectionHistory.clear(this@DeveloperToolsActivity)
+                }
                 .setNegativeButton("Close", null)
                 .show()
         })
 
         setContentView(
             ScrollView(this).apply {
-                addView(root, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                addView(
+                    root,
+                    ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ),
+                )
             },
         )
     }
