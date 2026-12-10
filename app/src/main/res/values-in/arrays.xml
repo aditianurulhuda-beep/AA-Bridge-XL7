@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keep values-id and values-in in sync: API<35 java.util.Locale rewrites "id" to legacy "in". -->
+<resources>
+    <string-array name="resolution_mode_entries">
+        <item>Sesuai head unit (auto)</item>
+        <item>Kustom</item>
+    </string-array>
+    <string-array name="resolution_mode_values">
+        <item>auto</item>
+        <item>custom</item>
+    </string-array>
+
+<string-array name="frame_rate_entries">
+        <item>24 fps</item>
+        <item>30 fps</item>
+        <item>60 fps</item>
+    </string-array>
+    <string-array name="frame_rate_values">
+        <item>24</item>
+        <item>30</item>
+        <item>60</item>
+    </string-array>
+
+<string-array name="aa_fill_mode_entries">
+        <item>Fit (tampilkan semua, hitam di sisi)</item>
+        <item>Fill (penuh, sedikit terpotong)</item>
+    </string-array>
+    <string-array name="aa_fill_mode_values">
+        <item>fit</item>
+        <item>fill</item>
+    </string-array>
+
+<!-- USB role is CONFIRMED: phone is the accessory, head unit is the host.
+         This override exists for debugging only. -->
+</resources>
