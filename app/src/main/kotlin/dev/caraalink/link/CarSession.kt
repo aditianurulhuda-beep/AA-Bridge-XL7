@@ -455,6 +455,7 @@ class CarSession(
                 "fps=${config.frameRate} density=${config.density} " +
                 "widthMargin=${config.widthMargin} heightMargin=${config.heightMargin} " +
                 "autoCrop=${dev.caraalink.settings.AppSettings.aaAutoCrop(context)} fillMode=$fillMode " +
+                "keepPhoneMusicControl=${config.keepPhoneMusicControl} " +
                 "carScreen=${dev.caraalink.link.CarScreenInfo.width}x${dev.caraalink.link.CarScreenInfo.height}",
         )
         // A restart dismisses the old presentation while staying in AA; only a real exit
