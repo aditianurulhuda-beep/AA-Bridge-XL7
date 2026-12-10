@@ -767,12 +767,6 @@
     <ID>NestedBlockDepth:QdTransport.kt$QdTransport$private fun onBinCommand(b: ByteArray, cmd: Int, value: Int)</ID>
     <ID>NestedBlockDepth:QdTransport.kt$QdTransport$private fun timerLoop()</ID>
     <ID>NestedBlockDepth:QdTransport.kt$QdTransport.VideoStream$override fun write(data: ByteArray)</ID>
-    <ID>NewLineAtEndOfFile:CarScreenInfoTest.kt$dev.caraalink.link.CarScreenInfoTest.kt</ID>
-    <ID>NewLineAtEndOfFile:ChangelogRepository.kt$dev.caraalink.update.ChangelogRepository.kt</ID>
-    <ID>NewLineAtEndOfFile:ChangelogScreen.kt$dev.caraalink.ui.ChangelogScreen.kt</ID>
-    <ID>NewLineAtEndOfFile:CrashMarkerTest.kt$dev.caraalink.diagnostics.CrashMarkerTest.kt</ID>
-    <ID>NewLineAtEndOfFile:Theme.kt$dev.caraalink.ui.theme.Theme.kt</ID>
-    <ID>NewLineAtEndOfFile:WorkflowStepper.kt$dev.caraalink.ui.WorkflowStepper.kt</ID>
     <ID>ReturnCount:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun feed(aacFrame: ByteArray)</ID>
     <ID>ReturnCount:AaMicCapture.kt$AaMicCapture$@SuppressLint("MissingPermission") // caller is responsible for RECORD_AUDIO having been granted fun start()</ID>
     <ID>ReturnCount:AaSessionProbe.kt$AaSessionProbe$private fun attemptOnce(): Boolean</ID>

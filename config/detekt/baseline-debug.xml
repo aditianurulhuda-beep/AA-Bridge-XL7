@@ -755,10 +755,6 @@
     <ID>NestedBlockDepth:QdTransport.kt$QdTransport$private fun onBinCommand(b: ByteArray, cmd: Int, value: Int)</ID>
     <ID>NestedBlockDepth:QdTransport.kt$QdTransport$private fun timerLoop()</ID>
     <ID>NestedBlockDepth:QdTransport.kt$QdTransport.VideoStream$override fun write(data: ByteArray)</ID>
-    <ID>NewLineAtEndOfFile:ChangelogRepository.kt$dev.caraalink.update.ChangelogRepository.kt</ID>
-    <ID>NewLineAtEndOfFile:ChangelogScreen.kt$dev.caraalink.ui.ChangelogScreen.kt</ID>
-    <ID>NewLineAtEndOfFile:Theme.kt$dev.caraalink.ui.theme.Theme.kt</ID>
-    <ID>NewLineAtEndOfFile:WorkflowStepper.kt$dev.caraalink.ui.WorkflowStepper.kt</ID>
     <ID>NoNameShadowing:AaSessionProbe.kt$AaSessionProbe$response</ID>
     <ID>NoNameShadowing:AaSessionProbe.kt$AaSessionProbe$session</ID>
     <ID>NoNameShadowing:HomeScreen.kt$&lt;no name provided&gt;$state</ID>
