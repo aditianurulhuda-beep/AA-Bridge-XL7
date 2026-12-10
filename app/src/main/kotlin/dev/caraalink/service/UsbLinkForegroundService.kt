@@ -489,7 +489,7 @@ class UsbLinkForegroundService : Service() {
     }
 
     /** A car address is now known; say hello and wait for it to connect back to the mirror ports. */
-    private fun onCarFound(host: String, local: InetAddress?, port: Int) {
+    private fun onCarFound(host: String, local: InetAddress?, port: Int, legacyFallback: Boolean = true) {
         carHost = host to local
         carPort = port
         if (ConnectionStateHolder.snapshot.wireless == WirelessPhase.SEARCHING) {
@@ -498,9 +498,9 @@ class UsbLinkForegroundService : Service() {
         }
         // On a shared network the car advertises its own discovery port over
         // mDNS (seen as 10931 in the wild), which may replace the fixed hello
-        // port. Try the advertised one first, then the legacy 10930.
-        val ports = (listOf(port, CarHello.PORT).distinct())
-        sendHello(host, local, ports)
+        // port. Fresh discoveries keep the legacy 10930 fallback; the tier-1
+        // cached-IP path passes legacyFallback=false (see there).
+        sendHello(host, local, helloPorts(port, legacyFallback))
     }
 
     /** Our own name first; CarbitLink's only if the car hasn't connected back within 3 s. */
@@ -615,6 +615,8 @@ class UsbLinkForegroundService : Service() {
             // SocketTransport.lastCarAddress, so reading it afterwards (the old
             // order) always missed tier-1 and fell back to a full scan.
             val cachedCarIp = if (lanMode) SocketTransport.lastCarAddress else null
+            // The car's last advertised hello port, for the tier-1 fast path below.
+            val cachedCarPort = carPort
             // Same for the target: closeWireless nulls it, but onWirelessStreaming
             // needs it when the reconnected car streams -- without restoring it
             // that callback returns early and the connect timeout kills the
@@ -641,7 +643,14 @@ class UsbLinkForegroundService : Service() {
                 if (cached != null) {
                     wirelessLog.log("tier1: trying cached car IP $cached")
                     tieredCachedAttempt = true
-                    onCarFound(cached, null, CarHello.PORT)
+                    // One fast guess only: the car's last advertised port. The HU
+                    // port varies per boot (both 10930 and 10931 seen answering in
+                    // real logs), so also guessing legacy 10930 here would burn
+                    // ~10-30s in CarHello connect retries when the guess is wrong
+                    // -- measured on device 2026-12-11, tier-1 to 10930 took
+                    // 16-30s and the 30s timeout fired first. If this port is
+                    // stale, tier2's mDNS scan finds the current port in ~1s.
+                    onCarFound(cached, null, cachedCarPort, legacyFallback = false)
                 } else {
                     lanLink = LanLink(this, wirelessLog, lanListener).also { it.scan() }
                 }
@@ -879,6 +888,14 @@ class UsbLinkForegroundService : Service() {
         /** Backoff before wireless reconnect attempt [attempt] (1-based): 5s, 10s, 15s. */
         internal fun wirelessReconnectDelayMs(attempt: Int): Long =
             WIRELESS_RECONNECT_DELAY_MS * attempt.coerceAtLeast(1)
+
+        /**
+         * Hello ports to try for [primaryPort]: the advertised/last port first,
+         * then legacy 10930 -- unless [legacyFallback] is off (tier-1 cached-IP
+         * fast path: one guess, then let tier-2 mDNS discover the current port).
+         */
+        internal fun helloPorts(primaryPort: Int, legacyFallback: Boolean): List<Int> =
+            if (legacyFallback) listOf(primaryPort, CarHello.PORT).distinct() else listOf(primaryPort)
 
         const val ACTION_START_WIRELESS = "dev.caraalink.service.action.START_WIRELESS"
         const val ACTION_START_LAN = "dev.caraalink.service.action.START_LAN"

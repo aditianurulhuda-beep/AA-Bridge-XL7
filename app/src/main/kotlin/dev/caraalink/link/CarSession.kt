@@ -58,6 +58,14 @@ class CarSession(
     private var waitingForKey = true
     private var sessionStartMs = 0L
     private var sessionMode = "usb"
+
+    /**
+     * Internal (cable-only) reconnect budget. Deliberately NOT reset in
+     * [start]/[startWireless] — the reconnect runnable calls those, so resetting
+     * there made every failure "attempt 1" and the budget never ran out. Reset
+     * in [onDataStreamOpen] once frames flow again. Wireless never uses this:
+     * the service owns its discovery/hello reconnect (see [onTransportClosed]).
+     */
     private var retryCount = 0
 
     /** Identity of the head unit we last completed a handshake with, used to detect a head unit restart. */
@@ -70,7 +78,6 @@ class CarSession(
     fun start(): Boolean {
         sessionMode = "usb"
         sessionStartMs = System.currentTimeMillis()
-        retryCount = 0
         val accessory = accessory ?: return false
         val conn = UsbAccessoryConnection.open(context, accessory) ?: run {
             logger.log("openAccessory() returned null")
@@ -98,7 +105,6 @@ class CarSession(
     fun startWireless(allowLan: Boolean = false) {
         sessionMode = "wireless"
         sessionStartMs = System.currentTimeMillis()
-        retryCount = 0
         features.start()
         transport = SocketTransport(logger, channels(), ::onTransportClosed, allowLan).also { it.start() }
     }
@@ -128,18 +134,31 @@ class CarSession(
         // may still think its AA session is valid. Mark the session stale so the
         // next transport open invalidates the old AA session and starts a fresh
         // handshake instead of resurrecting a dead one.
-        val isLikelyCarPowerCycle = reason.contains("car closed", ignoreCase = true)
-            || reason.contains("read failed", ignoreCase = true)
-            || reason.contains("broken pipe", ignoreCase = true)
-            || reason.contains("connection reset", ignoreCase = true)
+        val isLikelyCarPowerCycle = isCarPowerCycleDrop(reason)
         if (isLikelyCarPowerCycle) {
             aaSessionInvalidated = true
             logger.log("Transport closed by car power cycle -- AA session marked stale for restart")
         }
+        val wireless = sessionMode == "wireless"
+        if (wireless && isLikelyCarPowerCycle && !released) {
+            // The service owns wireless reconnect (closeWireless + LAN discovery/hello
+            // + timeout) and builds a NEW CarSession for the retry, which would not
+            // see aaSessionInvalidated -- and with keepAndroidAuto, release() below
+            // would hand the stale AA probe over to the reconnected car. Tear it
+            // down now; ordinary wireless ends still keep it for the handover.
+            invalidateAaSessionForHeadUnitRestart()
+            aaSessionInvalidated = false
+            logger.log("Wireless drop delegated to service auto-reconnect: $reason")
+        }
         // Auto-reconnect with exponential backoff (max 3 retries), unless user stopped.
-        if (!released && !reason.contains("stopped by user", ignoreCase = true) && retryCount < 3) {
+        // Cable only: reopening the accessory IS the whole retry. A wireless retry
+        // here would only re-listen on the mirror ports while nothing re-runs LAN
+        // discovery/hello, so the car never connects back and the state sticks at
+        // RECONNECTING forever (user log 2026-12-10 19:23). Wireless falls through
+        // to onEnded so UsbLinkForegroundService.scheduleWirelessReconnect runs.
+        if (shouldInternalReconnect(sessionMode, released, reason, retryCount)) {
             retryCount++
-            val delay = (1 shl (retryCount - 1)) * 2000L  // 2s, 4s, 8s
+            val delay = internalReconnectDelayMs(retryCount)  // 2s, 4s, 8s
             Log.i(TAG, "auto-reconnect attempt $retryCount in ${delay}ms")
             ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.RECONNECTING, lastError = "reconnecting...") }
             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
@@ -150,8 +169,7 @@ class CarSession(
                     invalidateAaSessionForHeadUnitRestart()
                     aaSessionInvalidated = false
                 }
-                val ok = if (sessionMode == "wireless") { startWireless(); true } else start()
-                if (!ok) {
+                if (!start()) {
                     ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ERROR, lastError = reason) }
                     onEnded(reason)
                 }
@@ -571,6 +589,8 @@ class CarSession(
             pullQueue.clear()
         }
         logger.log("data stream open; encoded so far=$framesEncoded, requesting keyframe")
+        // Frames flowing again proves the link: refill the internal reconnect budget.
+        retryCount = 0
         ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.STREAMING) }
         encoder?.requestKeyFrame()
         display.redraw()
@@ -694,6 +714,35 @@ class CarSession(
         private const val NOT_RESPONDING_RETRY_MS = 5_000L
 
         private const val LOST_SERVER_MS = 30_000L
+
+        private const val MAX_INTERNAL_RECONNECT_ATTEMPTS = 3
+        private const val INTERNAL_RECONNECT_BASE_DELAY_MS = 2_000L
+
+        /** A drop that looks like the car lost power / its TCP link, not a user stop. */
+        internal fun isCarPowerCycleDrop(reason: String): Boolean =
+            reason.contains("car closed", ignoreCase = true)
+                || reason.contains("read failed", ignoreCase = true)
+                || reason.contains("broken pipe", ignoreCase = true)
+                || reason.contains("connection reset", ignoreCase = true)
+
+        /**
+         * Whether this session may retry its own transport in place. Cable only:
+         * wireless reconnect needs LAN discovery + hello from the service, so a
+         * wireless session must end via `onEnded` instead (see onTransportClosed).
+         */
+        internal fun shouldInternalReconnect(
+            sessionMode: String,
+            released: Boolean,
+            reason: String,
+            retryCount: Int,
+        ): Boolean =
+            !released && sessionMode != "wireless" &&
+                !reason.contains("stopped by user", ignoreCase = true) &&
+                retryCount < MAX_INTERNAL_RECONNECT_ATTEMPTS
+
+        /** Exponential backoff for internal attempt [retryCount] (1-based): 2s, 4s, 8s. */
+        internal fun internalReconnectDelayMs(retryCount: Int): Long =
+            (1L shl (retryCount - 1).coerceAtLeast(0)) * INTERNAL_RECONNECT_BASE_DELAY_MS
 
         /** Automatic reopens (restarts, retries, polls) must not undo an unplug or a deliberate exit. */
         internal fun mayAutoOpenAa(released: Boolean, screen: CarScreen): Boolean =
