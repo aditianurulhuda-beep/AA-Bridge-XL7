@@ -91,19 +91,24 @@ private fun progress(context: Context, serverRunning: Boolean) = SetupProgress(
     carConnectedOnce = AppSettings.carConnectedOnce(context),
 )
 
+private fun Context.findActivity(): android.app.Activity? {
+    var ctx: Context? = this
+    while (ctx != null) {
+        if (ctx is android.app.Activity) return ctx
+        ctx = (ctx as? android.content.ContextWrapper)?.baseContext
+    }
+    return null
+}
+
 @Composable
 fun SetupScreen(onDone: () -> Unit) {
     val context = LocalContext.current
     var step by remember { mutableIntStateOf(progress(context, serverRunning = false).currentStep()) }
     var requested by rememberSaveable { mutableStateOf(false) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    // LocalContext.current adalah ContextWrapper (karena language localization),
-    // unwrap ke Activity asli sebelum meminta permission.
-    val activity: android.app.Activity? = when {
-        context is android.app.Activity -> context
-        context is android.content.ContextWrapper -> context.baseContext as? android.app.Activity
-        else -> null
-    }
+    // LocalContext.current adalah ContextWrapper berlapis (language localization),
+    // jalan seluruh rantai untuk menemukan Activity asli.
+    val activity = context.findActivity()
 
     // Re-check everything while visible: permissions change in system settings, the server in Android Auto.
     LaunchedEffect(lifecycle) {

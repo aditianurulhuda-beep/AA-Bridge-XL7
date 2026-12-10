@@ -563,12 +563,16 @@ private fun UiOrientationOption(
 
 /** Apply the chosen app orientation immediately (global, no restart). */
 private fun applyUiOrientation(context: android.content.Context, value: String) {
-    // Resolve Activity secara aman dari Context, tanpa loop rapuh yang bisa
-    // silently berhenti di tengah jalan dan mengabaikan permintaan rotasi.
-    val activity: android.app.Activity? = when {
-        context is android.app.Activity -> context
-        context is android.content.ContextWrapper -> context.baseContext as? android.app.Activity
-        else -> null
+    // Resolve Activity dengan berjalan seluruh rantai ContextWrapper (language
+    // localization bisa membuat wrapper berlapis), bukan hanya satu level.
+    val activity: android.app.Activity? = run {
+        var ctx: android.content.Context? = context
+        var found: android.app.Activity? = null
+        while (ctx != null) {
+            if (ctx is android.app.Activity) { found = ctx; break }
+            ctx = (ctx as? android.content.ContextWrapper)?.baseContext
+        }
+        found
     }
 
     activity?.requestedOrientation = when (value) {
