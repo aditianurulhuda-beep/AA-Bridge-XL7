@@ -42,18 +42,20 @@ class MainActivity : AppCompatActivity() {
     // Set where the intent arrives (onCreate/onNewIntent), read in onResume: onStart runs before onNewIntent.
     private var carLaunchPending = false
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        // Localize the activity context from the persisted preference before
+        // creation (same pattern as SettingsActivity). Applying the locale at
+        // attach time loads correctly-configured resources from the start;
+        // swapping LocalContext mid-composition left string resources stale
+        // on some OEM skins.
+        super.attachBaseContext(
+            AppSettings.contextWithLanguage(newBase, AppSettings.effectiveLanguage(newBase))
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applyUiOrientationFromPrefs()
-        // Sync AppCompat per-app locales with the in-app preference so installs
-        // upgraded from builds that only saved the preference also open in the
-        // chosen language. No-ops (no recreation) when already in sync.
-        AppSettings.appLanguage(this).takeIf { it.isNotBlank() }?.let { stored ->
-            val wanted = androidx.core.os.LocaleListCompat.forLanguageTags(stored)
-            if (androidx.appcompat.app.AppCompatDelegate.getApplicationLocales() != wanted) {
-                androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(wanted)
-            }
-        }
         // Edge-to-edge may not be supported on all OEM skins / API levels -- don't let it crash launch.
         runCatching {
             enableEdgeToEdge(
@@ -72,12 +74,9 @@ class MainActivity : AppCompatActivity() {
         val firstScreen = if (AppSettings.setupComplete(this) && dev.caraalink.ui.permissionsGranted(this)) Screen.HOME else Screen.SETUP
         try {
             setContent {
-                // Language follows AppCompat per-app locales (see onLanguageChange):
-                // the activity context is already localized by AppCompat, so no
-                // Compose-level context swap is needed here. The previous
-                // createConfigurationContext approach never swapped resources on
-                // some OEM skins (UI stayed English), and key()-based forced
-                // recomposition reset navigation back to the first screen.
+                // Language is applied in attachBaseContext from the persisted
+                // preference; the activity context is already localized, so no
+                // Compose-level context swap is needed here.
                 AaBridgeTheme {
                     var screen by rememberSaveable { mutableStateOf(firstScreen) }
                     var fromSettings by rememberSaveable { mutableStateOf(false) }
@@ -109,13 +108,10 @@ class MainActivity : AppCompatActivity() {
                             onAbout = { fromSettings = true; screen = Screen.ABOUT },
                             onLanguageChange = { lang ->
                                 AppSettings.setAppLanguage(this@MainActivity, lang)
-                                // AppCompat recreates activities with the new locale so
-                                // resources reload reliably, including OEM skins where
-                                // createConfigurationContext never swaps strings. The
-                                // recreation preserves rememberSaveable navigation state.
-                                androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(
-                                    androidx.core.os.LocaleListCompat.forLanguageTags(lang)
-                                )
+                                // Recreate so attachBaseContext applies the new locale
+                                // and resources reload; navigation state is preserved
+                                // via rememberSaveable.
+                                recreate()
                             },
                         )
                         Screen.HELP -> HelpScreen(onBack = back, onRunSetup = { fromSettings = false; screen = Screen.SETUP })
