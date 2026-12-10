@@ -13,4 +13,16 @@ package dev.caraalink.aa
 object AaReconnectBus {
     @Volatile
     var onVideoSettingsChanged: (() -> Unit)? = null
+
+    /**
+     * Set while an AA session is active, like [onVideoSettingsChanged], but for
+     * settings that change the advertised AA service list (currently only the
+     * "keep phone music control" toggle, which omits the media playback/browser
+     * services from discovery). Invoking it tears the AA session down and
+     * reconnects so discovery re-runs with the new list; the mirror transport
+     * to the head unit stays up. Null when no AA session is active, in which
+     * case the setting simply applies at the next connection.
+     */
+    @Volatile
+    var onAaServiceSettingsChanged: (() -> Unit)? = null
 }

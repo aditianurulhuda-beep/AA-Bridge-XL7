@@ -189,6 +189,7 @@ class CarSession(
         pollThread = null
         AndroidAutoServer.cancelNeedsTap(context)
         dev.caraalink.aa.AaReconnectBus.onVideoSettingsChanged = null
+        dev.caraalink.aa.AaReconnectBus.onAaServiceSettingsChanged = null
         // Closing an Android Auto connection mid-handshake wedges its server ("Already connected" later).
         if (!keepAndroidAuto) dev.caraalink.aa.AaSessionProbe.active?.stop()
         aaDecoder?.stop()
@@ -424,20 +425,29 @@ class CarSession(
         }
     }
 
+    /**
+     * Tear the AA session down and reopen it (the mirror transport to the car
+     * stays up) so the AA service discovery re-runs with the latest settings --
+     * used for video settings and for service-list settings such as the
+     * phone-music-control toggle. Signalled through [AaReconnectBus].
+     */
+    private fun restartAaSession(reason: String) {
+        logger.log("AA restart requested ($reason) -- reconnecting session")
+        // A tick before the reopen would take the stopped session for an exit and stay on Closed.
+        aaWatchdog.removeCallbacks(aaWatchdogTick)
+        dev.caraalink.aa.AaSessionProbe.active?.stop()
+        // A warm restart needs a moment for gearhead to tear down the old session.
+        aaWatchdog.postDelayed({ if (mayAutoOpenAa(released, display.screen)) openAndroidAuto() }, 1500)
+    }
+
     private fun showAaSurface() {
         aaWatchdog.removeCallbacks(aaWatchdogTick)
         aaWatchdog.postDelayed(aaWatchdogTick, AA_WATCHDOG_CHECK_MS)
         // No mid-session resolution/DPI renegotiation exists in AA (confirmed,
         // see roadmap.md) -- the only way to apply a changed video setting is
         // a full reconnect, so arm the bus SettingsActivity signals through.
-        dev.caraalink.aa.AaReconnectBus.onVideoSettingsChanged = {
-            logger.log("AA video settings changed -- reconnecting session")
-            // A tick before the reopen would take the stopped session for an exit and stay on Closed.
-            aaWatchdog.removeCallbacks(aaWatchdogTick)
-            dev.caraalink.aa.AaSessionProbe.active?.stop()
-            // A warm restart needs a moment for gearhead to tear down the old session.
-            aaWatchdog.postDelayed({ if (mayAutoOpenAa(released, display.screen)) openAndroidAuto() }, 1500)
-        }
+        dev.caraalink.aa.AaReconnectBus.onVideoSettingsChanged = { restartAaSession("video settings changed") }
+        dev.caraalink.aa.AaReconnectBus.onAaServiceSettingsChanged = { restartAaSession("AA service settings changed") }
         val config = dev.caraalink.aa.AaServiceDiscovery.configFromSettings(context)
         val fillMode = dev.caraalink.settings.AppSettings.aaFillMode(context)
         logger.log(

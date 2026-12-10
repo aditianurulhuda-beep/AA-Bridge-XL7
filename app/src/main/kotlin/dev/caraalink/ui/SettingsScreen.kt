@@ -325,6 +325,10 @@ private fun PhoneMusicRow() {
                 Switch(checked = on, onCheckedChange = { v ->
                     on = v
                     AppSettings.setKeepPhoneMusicControl(context, v)
+                    // The media-service omission only applies when AA re-runs
+                    // service discovery, so restart an active AA session now
+                    // (no-op when none is active; applies at next connect then).
+                    dev.caraalink.aa.AaReconnectBus.onAaServiceSettingsChanged?.invoke()
                 })
             },
         )
