@@ -3,14 +3,14 @@ package dev.caraalink.ui
 import androidx.compose.ui.graphics.Color
 import dev.caraalink.ui.theme.Dash
 import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.ActivityCompat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -97,6 +97,7 @@ fun SetupScreen(onDone: () -> Unit) {
     var step by remember { mutableIntStateOf(progress(context, serverRunning = false).currentStep()) }
     var requested by rememberSaveable { mutableStateOf(false) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val activity = context as? Activity
 
     // Re-check everything while visible: permissions change in system settings, the server in Android Auto.
     LaunchedEffect(lifecycle) {
@@ -114,9 +115,6 @@ fun SetupScreen(onDone: () -> Unit) {
         }
     }
     // The resume after the dialog re-runs the check above; this only marks that we asked.
-    val askPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        requested = true
-    }
 
     Surface(Modifier.fillMaxSize().dashGlow(Dash.GlowIdle), color = Color.Transparent, contentColor = Dash.Text) {
         Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())) {
@@ -135,7 +133,10 @@ fun SetupScreen(onDone: () -> Unit) {
                                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                             )
                         } else {
-                            askPermissions.launch(SETUP_PERMISSIONS)
+                            activity?.let { act ->
+                                ActivityCompat.requestPermissions(act, SETUP_PERMISSIONS, 0)
+                                requested = true
+                            }
                         }
                     })
                 }
