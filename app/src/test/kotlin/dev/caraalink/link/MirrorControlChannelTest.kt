@@ -86,7 +86,13 @@ class MirrorControlChannelTest {
 
     @Test
     fun `SCREEN_EVENT key forwards to onKey, not onTouch`() {
-        channel.onData(stream, req(MirrorControlChannel.REQ_SCREEN_EVENT, screenEvent(evType = 4, x = 0, y = 0, key = MirrorControlChannel.KEY_HOME)))
+        channel.onData(
+            stream,
+            req(
+                MirrorControlChannel.REQ_SCREEN_EVENT,
+                screenEvent(evType = 4, x = 0, y = 0, key = MirrorControlChannel.KEY_HOME),
+            ),
+        )
 
         assertTrue(host.touches.isEmpty())
         assertEquals(listOf(MirrorControlChannel.KEY_HOME), host.keys)

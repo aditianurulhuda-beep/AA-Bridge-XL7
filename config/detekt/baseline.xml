@@ -522,7 +522,6 @@
     <ID>MaxLineLength:AaMicCapture.kt$AaMicCapture$val minBuf = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)</ID>
     <ID>MaxLineLength:AaPreviewActivity.kt$AaPreviewActivity$val x = (event.getX(i) / view.width * config.resolution.width).toInt().coerceIn(0, config.resolution.width - 1)</ID>
     <ID>MaxLineLength:AaPreviewActivity.kt$AaPreviewActivity$val y = (event.getY(i) / view.height * config.resolution.height).toInt().coerceIn(0, config.resolution.height - 1)</ID>
-    <ID>MaxLineLength:AaServiceDiscovery.kt$AaServiceDiscovery$val</ID>
     <ID>MaxLineLength:AaServiceDiscoveryTest.kt$AaServiceDiscoveryTest$.</ID>
     <ID>MaxLineLength:AaServiceDiscoveryTest.kt$AaServiceDiscoveryTest$assertEquals(16_000L to 1L, audioConfig.first { it.number == 1 }.varint to audioConfig.first { it.number == 3 }.varint)</ID>
     <ID>MaxLineLength:AaServiceDiscoveryTest.kt$AaServiceDiscoveryTest$val (widthMargin, heightMargin) = AaServiceDiscovery.autoMargin(AaResolution.R1280X720, carWidth = 1280, carHeight = 720)</ID>
@@ -543,7 +542,6 @@
     <ID>MaxLineLength:AaSessionProbe.kt$AaSessionProbe$val chBody = if (message.payload.size &gt;= 2) message.payload.copyOfRange(2, message.payload.size) else ByteArray(0)</ID>
     <ID>MaxLineLength:AaSessionProbe.kt$AaSessionProbe$val hex = if (sniffing) " " + dev.caraalink.diagnostics.ProtocolSniffer.hexPreview(chBody) else ""</ID>
     <ID>MaxLineLength:AaSessionProbe.kt$AaSessionProbe$}</ID>
-    <ID>MaxLineLength:AaTlsChannel.kt$AaTlsChannel$val frame = AaFraming.frame(channelId, AaFraming.FRAME_BULK, AaFraming.ENCRYPTION_ENCRYPTED, messageType, cipher)</ID>
     <ID>MaxLineLength:AdbHandshakeProbe.kt$AdbHandshakeProbe$ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ERROR, lastError = "openAccessory() returned null") }</ID>
     <ID>MaxLineLength:AdbHandshakeProbe.kt$AdbHandshakeProbe$it.copy(phase = ConnectionPhase.SNIFFING, accessoryManufacturer = accessory.manufacturer, accessoryModel = accessory.model, lastError = null)</ID>
     <ID>MaxLineLength:AdbHandshakeProbe.kt$AdbHandshakeProbe$send(conn, "CNXN v=0x${Integer.toHexString(version)} maxdata=$maxData", buildAdbMessage(CMD_CNXN, version, maxData, payload))</ID>
@@ -644,8 +642,6 @@
     <ID>MaxLineLength:MirrorChannels.kt$MirrorControlChannel$logger.log("MIRROR ctrl 0x%04X len=%d [sniff] ".format(type, body.size) + dev.caraalink.diagnostics.ProtocolSniffer.hexPreview(body))</ID>
     <ID>MaxLineLength:MirrorChannels.kt$MirrorControlChannel$logger.log("MIRROR ctrl 0x%04X len=%d".format(type, body.size) + if (sniffing) " " + dev.caraalink.diagnostics.ProtocolSniffer.hexPreview(body) else "")</ID>
     <ID>MaxLineLength:MirrorChannels.kt$MirrorControlChannel$val</ID>
-    <ID>MaxLineLength:MirrorChannelsTest.kt$MirrorChannelsTest$val extended = base + byteArrayOf(0, 0, 1 /* orientation */, 0 /* displayId */, 0, 0 /* supportExtendProtocol */, 0, 0)</ID>
-    <ID>MaxLineLength:MirrorControlChannelTest.kt$MirrorControlChannelTest$channel.onData(stream, req(MirrorControlChannel.REQ_SCREEN_EVENT, screenEvent(evType = 4, x = 0, y = 0, key = MirrorControlChannel.KEY_HOME)))</ID>
     <ID>MaxLineLength:NightModeTest.kt$NightModeTest$NightMode.isNight(30.04, 31.24, ZonedDateTime.parse("2026-11-07T$time+02:00[Africa/Cairo]").toInstant().toEpochMilli())</ID>
     <ID>MaxLineLength:NightModeTest.kt$NightModeTest$val expected = mapOf("06:06" to true, "06:20" to false, "12:00" to false, "16:56" to false, "17:10" to true, "23:00" to true)</ID>
     <ID>MaxLineLength:QdFramesTest.kt$QdFramesTest$QdTransport.watchdog(now, startedAt = 0, lastReadAt = lastRead, carSpoke = spoke, carInfo = info, writeSince = writeSince)</ID>

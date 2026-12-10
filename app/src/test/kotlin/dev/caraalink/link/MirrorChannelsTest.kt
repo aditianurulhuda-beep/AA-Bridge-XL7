@@ -40,7 +40,13 @@ class MirrorChannelsTest {
             .putInt(4_194_304) // bitRate
         val base = bb.array()
         // The real car sends an 8-byte tail (32-byte body); parse() reads only the first 6.
-        val extended = base + byteArrayOf(0, 0, 1 /* orientation */, 0 /* displayId */, 0, 0 /* supportExtendProtocol */, 0, 0)
+        val extended = base + byteArrayOf(
+            0, 0,
+            1, // orientation
+            0, // displayId
+            0, 0, // supportExtendProtocol
+            0, 0,
+        )
 
         val config = CaptureConfig.parse(extended)
 
