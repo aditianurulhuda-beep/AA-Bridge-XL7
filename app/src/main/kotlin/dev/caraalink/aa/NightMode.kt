@@ -18,7 +18,10 @@ object NightMode {
         lastLocation(context)?.let { isNight(it.latitude, it.longitude, System.currentTimeMillis()) }
 
     private fun lastLocation(context: Context): Location? {
-        if (context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+        if (
+            context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) !=
+                PackageManager.PERMISSION_GRANTED
+        ) {
             return null
         }
         val lm = context.getSystemService(LocationManager::class.java)

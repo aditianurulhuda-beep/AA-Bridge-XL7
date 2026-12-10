@@ -19,7 +19,11 @@ fun HomeState.bodyRes(): Int = when (this) {
 }
 
 /** The server comes first: without it nothing works, car or not. */
-fun homeState(serverRunning: Boolean, carConnected: Boolean, wireless: WirelessPhase = WirelessPhase.IDLE): HomeState = when {
+fun homeState(
+    serverRunning: Boolean,
+    carConnected: Boolean,
+    wireless: WirelessPhase = WirelessPhase.IDLE,
+): HomeState = when {
     !serverRunning -> HomeState.READY
     carConnected -> HomeState.CONNECTED
     wireless == WirelessPhase.SEARCHING || wireless == WirelessPhase.RECONNECTING -> HomeState.SEARCHING

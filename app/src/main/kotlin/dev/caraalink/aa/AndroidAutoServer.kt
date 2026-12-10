@@ -45,7 +45,11 @@ object AndroidAutoServer {
     fun notifyNeedsTap(context: Context, notResponding: Boolean = false) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, context.getString(R.string.notif_channel), NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel(
+                CHANNEL_ID,
+                context.getString(R.string.notif_channel),
+                NotificationManager.IMPORTANCE_HIGH,
+            ),
         )
         val open = settingsIntent(context)?.let {
             PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

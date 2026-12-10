@@ -32,7 +32,12 @@ class AdbTransport(
         fun onClose(stream: MirrorStream) {}
     }
 
-    inner class Stream(override val localId: Int, val remoteId: Int, val service: String, val handler: StreamHandler) : MirrorStream {
+    inner class Stream(
+        override val localId: Int,
+        val remoteId: Int,
+        val service: String,
+        val handler: StreamHandler,
+    ) : MirrorStream {
         private val queue = ArrayDeque<Queued>()
         private var canSend = true
         @Volatile override var closed = false

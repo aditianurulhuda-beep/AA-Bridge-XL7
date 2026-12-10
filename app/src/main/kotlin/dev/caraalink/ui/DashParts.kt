@@ -63,6 +63,19 @@ import dev.caraalink.connection.CarLink
 
 enum class RingMode { IDLE, SEARCHING, CONNECTING, FULL, ALERT }
 
+// Status ring styling constants (keep detekt MagicNumber happy).
+private val RingBezelDiameter = 216.dp
+private val RingInset = 28.dp
+private val RingStrokeWidth = 11.dp
+private val RingBezelBorderWidth = 2.dp
+private const val RingGlowAlpha = 0.35f
+private val RingBezelColor1 = Color(0xFF6E6A60)
+private val RingBezelColor2 = Color(0xFF4A463C)
+private val RingBorderColor1 = Color(0xFF8D887C)
+private val RingBorderColor2 = Color(0xFF33302A)
+private val RingDiscColor1 = Color(0xFF4A4A4A)
+private val RingDiscColor2 = Color(0xFF1F1F1F)
+
 /** The dashboard's soft light behind the ring; its colour follows the status. */
 fun Modifier.dashGlow(glow: Color): Modifier = background(Dash.Background).drawBehind {
     drawRect(Brush.radialGradient(listOf(glow, Dash.Background), center = Offset(size.width / 2, size.height * 0.3f), radius = size.width * 1.1f))
@@ -96,24 +109,43 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
     // Solid arc color; shading comes from the layered glow strokes below.
     // Two identical stops keep sweepGradient valid (it needs >= 2 colors).
     val colors = listOf(arcColor, arcColor)
-    Box(modifier.size(216.dp).background(Brush.radialGradient(listOf(Color(0xFF6E6A60), Color(0xFF4A463C))), CircleShape).border(BorderStroke(2.dp, Brush.linearGradient(listOf(Color(0xFF8D887C), Color(0xFF33302A), Color(0xFF8D887C)))), CircleShape).clip(CircleShape).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier), contentAlignment = Alignment.Center) {
+    Box(
+        modifier = modifier
+            .size(RingBezelDiameter)
+            .background(
+                Brush.radialGradient(listOf(RingBezelColor1, RingBezelColor2)),
+                CircleShape
+            )
+            .border(
+                BorderStroke(
+                    RingBezelBorderWidth,
+                    Brush.linearGradient(listOf(RingBorderColor1, RingBorderColor2, RingBorderColor1))
+                ),
+                CircleShape
+            )
+            .clip(CircleShape)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        contentAlignment = Alignment.Center
+    ) {
         Canvas(Modifier.fillMaxSize()) {
-            val width = 11.dp.toPx()
-            val inset = 28.dp.toPx()
+            val width = RingStrokeWidth.toPx()
+            val inset = RingInset.toPx()
             val diameter = size.minDimension - inset * 2
             val arcSize = androidx.compose.ui.geometry.Size(diameter, diameter)
             val topLeft = Offset((size.width - diameter) / 2, inset)
-            drawCircle(Brush.radialGradient(listOf(Color(0xFF4A4A4A), Color(0xFF1F1F1F))), center = Offset(size.width/2f, size.height/2f), radius = (size.minDimension - inset * 2) / 2f + width / 2f)
+            drawCircle(
+                Brush.radialGradient(listOf(RingDiscColor1, RingDiscColor2)),
+                center = Offset(size.width / 2f, size.height / 2f),
+                radius = (size.minDimension - inset * 2) / 2f + width / 2f
+            )
             drawArc(Dash.Track, 0f, 360f, false, topLeft, arcSize, style = Stroke(width))
-            val isSearchingOrConnecting = mode == RingMode.SEARCHING || mode == RingMode.CONNECTING
             val brush = Brush.sweepGradient(colors)
-            val sweep = if (isSearchingOrConnecting) 360f else 360f
-            val glowAlpha = 0.35f
+            val glowAlpha = RingGlowAlpha
             // No rotation: color alternates instead of a spinning arc.
             // Wide faint strokes under the ring read as glow without a blur pass.
-            drawArc(brush, 0f, sweep, false, topLeft, arcSize, alpha = glowAlpha * 0.5f, style = Stroke(width * 3.2f, cap = StrokeCap.Round))
-            drawArc(brush, 0f, sweep, false, topLeft, arcSize, alpha = glowAlpha, style = Stroke(width * 1.9f, cap = StrokeCap.Round))
-            drawArc(brush, 0f, sweep, false, topLeft, arcSize, style = Stroke(width, cap = StrokeCap.Round))
+            drawArc(brush, 0f, 360f, false, topLeft, arcSize, alpha = glowAlpha * 0.5f, style = Stroke(width * 3.2f, cap = StrokeCap.Round))
+            drawArc(brush, 0f, 360f, false, topLeft, arcSize, alpha = glowAlpha, style = Stroke(width * 1.9f, cap = StrokeCap.Round))
+            drawArc(brush, 0f, 360f, false, topLeft, arcSize, style = Stroke(width, cap = StrokeCap.Round))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(icon, contentDescription = label, tint = labelColor, modifier = Modifier.size(46.dp))

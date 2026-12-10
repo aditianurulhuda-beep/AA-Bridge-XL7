@@ -267,7 +267,11 @@ class AaTlsReceiver(
         } else {
             peer.forEachIndexed { i, cert ->
                 (cert as? X509Certificate)?.let {
-                    logger.log("  peer[$i] subject='${it.subjectX500Principal.name}' issuer='${it.issuerX500Principal.name}' sha256=${AaIdentity.fingerprint(it)}")
+                    logger.log(
+                        "  peer[$i] subject='${it.subjectX500Principal.name}' " +
+                            "issuer='${it.issuerX500Principal.name}' " +
+                            "sha256=${AaIdentity.fingerprint(it)}",
+                    )
                 }
             }
         }

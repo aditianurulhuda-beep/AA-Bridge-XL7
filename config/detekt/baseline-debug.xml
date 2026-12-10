@@ -18,7 +18,6 @@
     <ID>CyclomaticComplexMethod:AdbTransport.kt$AdbTransport$private fun handlePacket(cmd: Int, arg0: Int, arg1: Int, payload: ByteArray)</ID>
     <ID>CyclomaticComplexMethod:AdbTransport.kt$AdbTransport$private fun readLoop()</ID>
     <ID>CyclomaticComplexMethod:CarSession.kt$CarSession$private fun onEncodedFrame(buf: java.nio.ByteBuffer, offset: Int, size: Int, isConfig: Boolean, isKey: Boolean)</ID>
-    <ID>CyclomaticComplexMethod:DashParts.kt$@Composable fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier = Modifier, onClick: (() -&gt; Unit)? = null)</ID>
     <ID>CyclomaticComplexMethod:HomeScreen.kt$@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class) @Composable fun HomeScreen(onOpenSettings: () -&gt; Unit, onPermissionsRevoked: () -&gt; Unit = {})</ID>
     <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$private fun maybeStartAaTls(intent: Intent?)</ID>
@@ -33,50 +32,6 @@
     <ID>EmptyFunctionBlock:CarVideoEncoder.kt$CarVideoEncoder.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:LanLink.kt$LanLink.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:WirelessLink.kt$WirelessLink.&lt;no name provided&gt;${}</ID>
-    <ID>FunctionNaming:AboutScreen.kt$@Composable fun AboutScreen(onBack: () -&gt; Unit, onChangelog: () -&gt; Unit = {})</ID>
-    <ID>FunctionNaming:AboutScreen.kt$@Composable private fun Link(label: String, url: String)</ID>
-    <ID>FunctionNaming:ChangelogScreen.kt$@Composable fun ChangelogScreen(onBack: () -&gt; Unit)</ID>
-    <ID>FunctionNaming:DashParts.kt$@Composable fun AmberButton(text: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier)</ID>
-    <ID>FunctionNaming:DashParts.kt$@Composable fun Byline(modifier: Modifier = Modifier)</ID>
-    <ID>FunctionNaming:DashParts.kt$@Composable fun DashLink(text: String, onClick: () -&gt; Unit)</ID>
-    <ID>FunctionNaming:DashParts.kt$@Composable fun DashTopBar(onOpenSettings: () -&gt; Unit)</ID>
-    <ID>FunctionNaming:DashParts.kt$@Composable fun GlowButton(text: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier)</ID>
-    <ID>FunctionNaming:DashParts.kt$@Composable fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier = Modifier, onClick: (() -&gt; Unit)? = null)</ID>
-    <ID>FunctionNaming:DashParts.kt$@Composable fun Telltale(icon: Painter, label: String, lamp: Lamp)</ID>
-    <ID>FunctionNaming:HelpScreen.kt$@Composable fun HelpScreen(onBack: () -&gt; Unit, onRunSetup: () -&gt; Unit)</ID>
-    <ID>FunctionNaming:HelpScreen.kt$@Composable private fun HelpCard(question: Int, answer: Int, showMenu: Boolean)</ID>
-    <ID>FunctionNaming:HomeScreen.kt$@Composable fun BrandBar(modifier: Modifier = Modifier)</ID>
-    <ID>FunctionNaming:HomeScreen.kt$@Composable fun SendLogsLink()</ID>
-    <ID>FunctionNaming:HomeScreen.kt$@Composable private fun ConnectivityTile( label: String, iconRes: Int, on: Boolean, onClick: () -&gt; Unit, warning: Boolean = false, modifier: Modifier = Modifier, )</ID>
-    <ID>FunctionNaming:HomeScreen.kt$@Composable private fun ConnectivityToggles( hotspotEnabled: Boolean, bluetoothEnabled: Boolean, wifiEnabled: Boolean, lanMode: String = "hotspot", mockMode: Boolean = false, context: Context, onDismissTurnOffPrompt: () -&gt; Unit = {}, )</ID>
-    <ID>FunctionNaming:HomeScreen.kt$@Composable private fun HomeActions( state: HomeState, )</ID>
-    <ID>FunctionNaming:HomeScreen.kt$@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class) @Composable fun HomeScreen(onOpenSettings: () -&gt; Unit, onPermissionsRevoked: () -&gt; Unit = {})</ID>
-    <ID>FunctionNaming:MenuHint.kt$@Composable fun MenuHint(highlight: String, modifier: Modifier = Modifier)</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable fun SettingsScreen(onBack: () -&gt; Unit, onHelp: () -&gt; Unit, onAbout: () -&gt; Unit, onLanguageChange: (String) -&gt; Unit)</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable fun SubScreen(title: String, onBack: () -&gt; Unit, content: @Composable ColumnScope.() -&gt; Unit)</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable private fun AudioRouteOption( route: AppSettings.AaAudioRoute, current: AppSettings.AaAudioRoute, labelRes: Int, onSelect: (AppSettings.AaAudioRoute) -&gt; Unit, )</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable private fun AudioRouteRow()</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable private fun AutoStartRow()</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable private fun CarNameRow()</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable private fun CarOrientationRow()</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable private fun ConnectionModeRow()</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable private fun DashGroup(content: @Composable ColumnScope.() -&gt; Unit)</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable private fun LanguageRow(onLanguageChange: (String) -&gt; Unit)</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable private fun MockModeRow()</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable private fun PhoneMusicRow()</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable private fun RadioDot(selected: Boolean)</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable private fun SectionHeader(text: String)</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable private fun SettingsRow(icon: Painter, label: String, supporting: String? = null, onClick: () -&gt; Unit)</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable private fun UiOrientationOption( value: String, current: String, labelRes: Int, onSelect: (String) -&gt; Unit, )</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable private fun UiOrientationRow()</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable private fun WirelessCarRow()</ID>
-    <ID>FunctionNaming:SetupScreen.kt$@Composable fun SetupScreen(onDone: () -&gt; Unit)</ID>
-    <ID>FunctionNaming:SetupScreen.kt$@Composable private fun DevGuideRow(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String)</ID>
-    <ID>FunctionNaming:SetupScreen.kt$@Composable private fun StepCard(number: Int, current: Int, title: Int, body: Int, action: (@Composable () -&gt; Unit)?)</ID>
-    <ID>FunctionNaming:Theme.kt$@Composable fun AaBridgeTheme(content: @Composable () -&gt; Unit)</ID>
-    <ID>FunctionNaming:WorkflowStepper.kt$@Composable fun WorkflowStepper( serverRunning: Boolean, connection: ConnectionSnapshot, hotspotEnabled: Boolean, bluetoothEnabled: Boolean, connectionMode: String = "wireless", lanMode: String = "hotspot", wifiEnabled: Boolean = false, )</ID>
-    <ID>FunctionNaming:WorkflowStepper.kt$@Composable private fun ProgressBar(progress: Float)</ID>
-    <ID>FunctionNaming:WorkflowStepper.kt$@Composable private fun StageIcon(res: Int, done: Boolean, active: Boolean)</ID>
     <ID>HasPlatformType:AaTouchSender.kt$AaTouchSender$fun shutdown()</ID>
     <ID>ImplicitDefaultLocale:DiagnosticLogger.kt$DiagnosticLogger$String.format("%02X ", b)</ID>
     <ID>InjectDispatcher:HomeScreen.kt$IO</ID>
@@ -85,9 +40,10 @@
     <ID>LongMethod:AaCarPresentation.kt$AaCarPresentation$@SuppressLint("ClickableViewAccessibility") override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:AaServiceDiscovery.kt$AaServiceDiscovery$fun build(config: Config = Config()): ByteArray</ID>
     <ID>LongMethod:AaSessionProbe.kt$AaSessionProbe$private fun attemptOnce(): Boolean</ID>
+    <ID>LongMethod:DashParts.kt$@Composable fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier = Modifier, onClick: (() -&gt; Unit)? = null)</ID>
     <ID>LongMethod:HomeScreen.kt$@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class) @Composable fun HomeScreen(onOpenSettings: () -&gt; Unit, onPermissionsRevoked: () -&gt; Unit = {})</ID>
     <ID>LongMethod:MainActivity.kt$MainActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
-    <ID>LongMethod:SetupScreen.kt$@Composable fun SetupScreen(onDone: () -&gt; Unit)</ID>
+    <ID>LongMethod:SetupScreen.kt$@Composable fun SetupScreen(onDone: () -&gt; Unit, activity: android.app.Activity)</ID>
     <ID>LongParameterList:AaCarPresentation.kt$AaCarPresentation$( context: Context, display: Display, private val videoWidth: Int, private val videoHeight: Int, /** * What we told AA to pad the frame with (see AaServiceDiscovery's * autoMargin()) -- confirmed from mrmees/open-android-auto's own docs * (docs/video-resolution.md, GPL-3.0, facts only): the phone renders * its UI into a CENTERED sub-region of the frame and fills the margin * itself with black, and the head unit is expected to crop that black * out, not just scale the whole (content+black) frame to fit. We were * doing the latter -- scaling the full frame shrinks the actual * content more than necessary, which is the "could be sized bigger" * extra black space reported live. Zero when autoCrop/margins aren't * in use (e.g. FILL mode, which sends no margin at all). */ private val widthMargin: Int = 0, private val heightMargin: Int = 0, private val onSurface: (Surface?) -&gt; Unit, private val onTouch: (pointers: List&lt;Triple&lt;Int, Int, Int&gt;&gt;, actionIndex: Int, action: Int) -&gt; Unit, )</ID>
     <ID>LongParameterList:AaFraming.kt$AaFraming$( channelId: Int, frameType: Int, encryption: Int, messageType: Int, payload: ByteArray, totalSize: Int = payload.size, )</ID>
     <ID>LongParameterList:CarDisplay.kt$CarDisplay$( videoWidth: Int, videoHeight: Int, widthMargin: Int = 0, heightMargin: Int = 0, onSurface: (Surface?) -&gt; Unit, onTouch: (pointers: List&lt;Triple&lt;Int, Int, Int&gt;&gt;, actionIndex: Int, action: Int) -&gt; Unit, )</ID>
@@ -97,7 +53,6 @@
     <ID>LongParameterList:QdTransport.kt$QdTransport.Companion$(now: Long, startedAt: Long, lastReadAt: Long, carSpoke: Boolean, carInfo: Boolean, writeSince: Long)</ID>
     <ID>LongParameterList:WorkflowStepper.kt$( serverRunning: Boolean, connection: ConnectionSnapshot, hotspotEnabled: Boolean, bluetoothEnabled: Boolean, connectionMode: String = "wireless", lanMode: String = "hotspot", wifiEnabled: Boolean = false, )</ID>
     <ID>LongParameterList:WorkflowStepper.kt$(state: HomeState, serverRunning: Boolean, hotspotEnabled: Boolean, bluetoothEnabled: Boolean, connection: ConnectionSnapshot, connectionMode: String = "wireless", lanMode: String = "hotspot", wifiEnabled: Boolean = false)</ID>
-    <ID>LoopWithTooManyJumpStatements:AaServiceDiscovery.kt$AaServiceDiscovery$for</ID>
     <ID>LoopWithTooManyJumpStatements:AaTlsChannel.kt$AaTlsChannel$while</ID>
     <ID>LoopWithTooManyJumpStatements:AaTlsHandshake.kt$AaTlsHandshake$while</ID>
     <ID>LoopWithTooManyJumpStatements:AaTlsReceiver.kt$AaTlsReceiver$while</ID>
@@ -105,7 +60,6 @@
     <ID>LoopWithTooManyJumpStatements:AdbTransport.kt$AdbTransport$while</ID>
     <ID>LoopWithTooManyJumpStatements:PxcChannel.kt$PxcChannel$while</ID>
     <ID>LoopWithTooManyJumpStatements:QdTransport.kt$QdReader$while</ID>
-    <ID>LoopWithTooManyJumpStatements:SocketTransport.kt$SocketTransport$for</ID>
     <ID>LoopWithTooManyJumpStatements:SocketTransport.kt$SocketTransport$while</ID>
     <ID>LoopWithTooManyJumpStatements:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$while</ID>
     <ID>MagicNumber:AaAudioPlayer.kt$AaAudioPlayer$10_000</ID>
@@ -286,7 +240,6 @@
     <ID>MagicNumber:CarSession.kt$CarSession$1000</ID>
     <ID>MagicNumber:CarSession.kt$CarSession$1500</ID>
     <ID>MagicNumber:CarSession.kt$CarSession$2000</ID>
-    <ID>MagicNumber:CarSession.kt$CarSession$2000L</ID>
     <ID>MagicNumber:CarSession.kt$CarSession$3</ID>
     <ID>MagicNumber:CarSession.kt$CarSession$30</ID>
     <ID>MagicNumber:CarSession.kt$CarSession$300</ID>
@@ -311,24 +264,22 @@
     <ID>MagicNumber:ConnectionDiagnosticsActivity.kt$ConnectionDiagnosticsActivity$24</ID>
     <ID>MagicNumber:ConnectionDiagnosticsActivity.kt$ConnectionDiagnosticsActivity$26f</ID>
     <ID>MagicNumber:ConnectionDiagnosticsActivity.kt$ConnectionDiagnosticsActivity$6</ID>
-    <ID>MagicNumber:DashParts.kt$0.35f</ID>
     <ID>MagicNumber:DashParts.kt$0.3f</ID>
-    <ID>MagicNumber:DashParts.kt$0.55f</ID>
     <ID>MagicNumber:DashParts.kt$0.5f</ID>
     <ID>MagicNumber:DashParts.kt$0xFF1A0F02</ID>
     <ID>MagicNumber:DashParts.kt$0xFF1F1F1F</ID>
-    <ID>MagicNumber:DashParts.kt$0xFF222222</ID>
     <ID>MagicNumber:DashParts.kt$0xFF22C55E</ID>
+    <ID>MagicNumber:DashParts.kt$0xFF33302A</ID>
     <ID>MagicNumber:DashParts.kt$0xFF34444A</ID>
+    <ID>MagicNumber:DashParts.kt$0xFF4A463C</ID>
     <ID>MagicNumber:DashParts.kt$0xFF4A4A4A</ID>
-    <ID>MagicNumber:DashParts.kt$0xFF555555</ID>
     <ID>MagicNumber:DashParts.kt$0xFF56656B</ID>
+    <ID>MagicNumber:DashParts.kt$0xFF6E6A60</ID>
+    <ID>MagicNumber:DashParts.kt$0xFF8D887C</ID>
     <ID>MagicNumber:DashParts.kt$0xFF9CA3AF</ID>
-    <ID>MagicNumber:DashParts.kt$0xFFDC2626</ID>
     <ID>MagicNumber:DashParts.kt$0xFFEF4444</ID>
     <ID>MagicNumber:DashParts.kt$1.12f</ID>
     <ID>MagicNumber:DashParts.kt$1.9f</ID>
-    <ID>MagicNumber:DashParts.kt$1800</ID>
     <ID>MagicNumber:DashParts.kt$3.2f</ID>
     <ID>MagicNumber:DashParts.kt$360f</ID>
     <ID>MagicNumber:DashParts.kt$400</ID>
@@ -537,7 +488,6 @@
     <ID>MagicNumber:SocketTransport.kt$SocketTransport$1024</ID>
     <ID>MagicNumber:SocketTransport.kt$SocketTransport$11</ID>
     <ID>MagicNumber:SocketTransport.kt$SocketTransport$12</ID>
-    <ID>MagicNumber:SocketTransport.kt$SocketTransport$3000</ID>
     <ID>MagicNumber:SocketTransport.kt$SocketTransport$400</ID>
     <ID>MagicNumber:SocketTransport.kt$SocketTransport$64</ID>
     <ID>MagicNumber:Theme.kt$0xFF3A2408</ID>
@@ -597,37 +547,27 @@
     <ID>MaxLineLength:AaSessionProbe.kt$AaSessionProbe$val hex = if (sniffing) " " + dev.caraalink.diagnostics.ProtocolSniffer.hexPreview(chBody) else ""</ID>
     <ID>MaxLineLength:AaSessionProbe.kt$AaSessionProbe$}</ID>
     <ID>MaxLineLength:AaTlsChannel.kt$AaTlsChannel$val frame = AaFraming.frame(channelId, AaFraming.FRAME_BULK, AaFraming.ENCRYPTION_ENCRYPTED, messageType, cipher)</ID>
-    <ID>MaxLineLength:AaTlsReceiver.kt$AaTlsReceiver$logger.log(" peer[$i] subject='${it.subjectX500Principal.name}' issuer='${it.issuerX500Principal.name}' sha256=${AaIdentity.fingerprint(it)}")</ID>
     <ID>MaxLineLength:AdbHandshakeProbe.kt$AdbHandshakeProbe$ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ERROR, lastError = "openAccessory() returned null") }</ID>
     <ID>MaxLineLength:AdbHandshakeProbe.kt$AdbHandshakeProbe$it.copy(phase = ConnectionPhase.SNIFFING, accessoryManufacturer = accessory.manufacturer, accessoryModel = accessory.model, lastError = null)</ID>
     <ID>MaxLineLength:AdbHandshakeProbe.kt$AdbHandshakeProbe$send(conn, "CNXN v=0x${Integer.toHexString(version)} maxdata=$maxData", buildAdbMessage(CMD_CNXN, version, maxData, payload))</ID>
     <ID>MaxLineLength:AdbHandshakeProbe.kt$AdbHandshakeProbe$send(conn, "WRTE pxc head 0x${Integer.toHexString(cmd + 1)}", buildAdbMessage(CMD_WRTE, LOCAL_STREAM_ID, message.arg0, reply))</ID>
-    <ID>MaxLineLength:AdbTransport.kt$AdbTransport.Stream$inner</ID>
-    <ID>MaxLineLength:AndroidAutoServer.kt$AndroidAutoServer$NotificationChannel(CHANNEL_ID, context.getString(R.string.notif_channel), NotificationManager.IMPORTANCE_HIGH)</ID>
-    <ID>MaxLineLength:AppSettings.kt$AppSettings$fun</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$fun autoStartOnHeadUnit(context: Context): Boolean</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$fun carConnectedOnce(context: Context): Boolean</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$fun carDisplayName(context: Context): String</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$fun devModeConfirmed(context: Context): Boolean</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$fun lastConnectedGateway(context: Context): String</ID>
-    <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setAaAutoCrop(context: Context, value: Boolean)</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setAutoStartOnHeadUnit(context: Context, value: Boolean)</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setCarConnectedOnce(context: Context)</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setCarDisplayName(context: Context, name: String)</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setCarOrientation(context: Context, value: String)</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setDevModeConfirmed(context: Context, value: Boolean)</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setKeepPhoneMusicControl(context: Context, value: Boolean)</ID>
-    <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setLanMode(context: Context, value: Boolean)</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setLastConnectedGateway(context: Context, gw: String)</ID>
-    <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setLastConnectedSsid(context: Context, ssid: String)</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setSetupComplete(context: Context, value: Boolean)</ID>
-    <ID>MaxLineLength:AppSettings.kt$AppSettings$prefs(context).getString(PreferenceKeys.AUDIO_SAMPLE_RATE, VideoConstants.DEFAULT_AUDIO_SAMPLE_RATE_HZ.toString())</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$val wifiTransport = active?.let { cm.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) } ?: false</ID>
-    <ID>MaxLineLength:AppState.kt$fun</ID>
     <ID>MaxLineLength:CarAALinkApplication.kt$CarAALinkApplication$logger</ID>
     <ID>MaxLineLength:CarAALinkApplication.kt$CarAALinkApplication$logger.log("CarAALinkApplication.onCreate build=${dev.aditixl7.BuildConfig.GIT_SHA} versionName=${dev.aditixl7.BuildConfig.VERSION_NAME}")</ID>
     <ID>MaxLineLength:CarAALinkApplication.kt$CarAALinkApplication$packageManager.getPackageInfo("com.google.android.projection.gearhead", 0).let { "${it.versionName} (${it.longVersionCode})" }</ID>
-    <ID>MaxLineLength:CarHello.kt$CarHello$/** True when the car answered with [ANSWER]. Retries only a failed connect, 10 times 1 s apart, so a silent car fails fast. */</ID>
     <ID>MaxLineLength:CarSession.kt$CarSession$/** If the encoder stalls, answer with an empty frame as CarbitLink does; replaying an old one jumps the picture back. */</ID>
     <ID>MaxLineLength:CarSession.kt$CarSession$ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.RECONNECTING, lastError = "reconnecting...") }</ID>
     <ID>MaxLineLength:CarSession.kt$CarSession$if (age &gt; MAX_PUSH_LAG_MS / 2) encoder?.setBitRate((lastBitRate * 0.7).toInt()) else if (lastBitRate &gt; 0) encoder?.setBitRate(lastBitRate)</ID>
@@ -643,20 +583,16 @@
     <ID>MaxLineLength:CarVideoEncoder.kt$CarVideoEncoder$val level = if (maxOf(width, height) &gt;= 1920) MediaCodecInfo.CodecProfileLevel.AVCLevel4 else MediaCodecInfo.CodecProfileLevel.AVCLevel31</ID>
     <ID>MaxLineLength:DashParts.kt$"${stringResource(R.string.made_by)} · v${dev.aditixl7.BuildConfig.VERSION_NAME} (${dev.aditixl7.BuildConfig.GIT_SHA})"</ID>
     <ID>MaxLineLength:DashParts.kt$/** One indicator light, like a car's instrument cluster: teal when fine, amber when it needs the driver, dim when off. */</ID>
-    <ID>MaxLineLength:DashParts.kt$Box</ID>
     <ID>MaxLineLength:DashParts.kt$Text(label.uppercase(), color = if (lamp == Lamp.OFF) Color(0xFF56656B) else Dash.Muted, fontSize = 10.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Bold)</ID>
     <ID>MaxLineLength:DashParts.kt$Text(label.uppercase(), color = labelColor, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)</ID>
     <ID>MaxLineLength:DashParts.kt$Text(stringResource(R.string.app_name).uppercase(), color = Dash.Teal, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)</ID>
     <ID>MaxLineLength:DashParts.kt$Text(text, color = Color(0xFF1A0F02), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)</ID>
-    <ID>MaxLineLength:DashParts.kt$drawArc(Brush.sweepGradient(listOf(Color(0xFFEF4444), Color(0xFFEF4444))), 0f, 360f, false, topLeft, arcSize, style = Stroke(width, cap = StrokeCap.Round))</ID>
-    <ID>MaxLineLength:DashParts.kt$drawArc(brush, 0f, sweep, false, topLeft, arcSize, alpha = glowAlpha * 0.5f, style = Stroke(width * 3.2f, cap = StrokeCap.Round))</ID>
-    <ID>MaxLineLength:DashParts.kt$drawArc(brush, 0f, sweep, false, topLeft, arcSize, alpha = glowAlpha, style = Stroke(width * 1.9f, cap = StrokeCap.Round))</ID>
-    <ID>MaxLineLength:DashParts.kt$drawCircle(Brush.radialGradient(listOf(Color(0xFF4A4A4A), Color(0xFF1F1F1F))), center = Offset(size.width/2f, size.height/2f), radius = size.minDimension/2f)</ID>
+    <ID>MaxLineLength:DashParts.kt$drawArc(brush, 0f, 360f, false, topLeft, arcSize, alpha = glowAlpha * 0.5f, style = Stroke(width * 3.2f, cap = StrokeCap.Round))</ID>
+    <ID>MaxLineLength:DashParts.kt$drawArc(brush, 0f, 360f, false, topLeft, arcSize, alpha = glowAlpha, style = Stroke(width * 1.9f, cap = StrokeCap.Round))</ID>
     <ID>MaxLineLength:DashParts.kt$drawRect(Brush.radialGradient(listOf(glow, Dash.Background), center = Offset(size.width / 2, size.height * 0.3f), radius = size.width * 1.1f))</ID>
     <ID>MaxLineLength:DashParts.kt$fun</ID>
     <ID>MaxLineLength:DashParts.kt$if (lamp != Lamp.OFF) drawCircle(Brush.radialGradient(listOf(color.copy(alpha = 0.3f), Color.Transparent)))</ID>
     <ID>MaxLineLength:DashParts.kt$modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp)</ID>
-    <ID>MaxLineLength:DashParts.kt$val colors = if (mode == RingMode.ALERT) listOf(Color(0xFFEF4444), Color(0xFFDC2626), Color(0xFFEF4444)) else listOf(arcColor, arcColor, arcColor)</ID>
     <ID>MaxLineLength:DeveloperToolsActivity.kt$DeveloperToolsActivity$.</ID>
     <ID>MaxLineLength:DeveloperToolsActivity.kt$DeveloperToolsActivity$addView(root, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))</ID>
     <ID>MaxLineLength:DeveloperToolsActivity.kt$DeveloperToolsActivity$val d = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(e.timestamp))</ID>
@@ -677,7 +613,6 @@
     <ID>MaxLineLength:HomeScreen.kt$HomeState.NOT_FOUND</ID>
     <ID>MaxLineLength:HomeScreen.kt$HomeState.READY</ID>
     <ID>MaxLineLength:HomeScreen.kt$HomeState.SEARCHING -&gt; StatusRing(RingMode.SEARCHING, car, stringResource(R.string.ring_searching), onClick = { android.util.Log.i("HomeScreen", "tap stop while SEARCHING"); if (mockMode) mockState = HomeState.READY else { ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.DISCONNECTED, wireless = WirelessPhase.IDLE) }; stopLink(context) } })</ID>
-    <ID>MaxLineLength:HomeScreen.kt$HomeState.WIFI_OFF -&gt; StatusRing(RingMode.ALERT, warning, stringResource(R.string.ring_wifi_off))</ID>
     <ID>MaxLineLength:HomeScreen.kt$Row</ID>
     <ID>MaxLineLength:HomeScreen.kt$Text(label, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)</ID>
     <ID>MaxLineLength:HomeScreen.kt$Text(stringResource(R.string.home_hotspot_required_body), style = MaterialTheme.typography.bodyMedium, color = Dash.Amber, textAlign = TextAlign.Center)</ID>
@@ -700,7 +635,6 @@
     <ID>MaxLineLength:HomeScreen.kt$stringResource(workflowHint(displayState, serverRunning, hotspotEnabled, bluetoothEnabled, connection, connectionMode, lanMode, wifiEnabled))</ID>
     <ID>MaxLineLength:HomeScreen.kt$val alert = displayState == HomeState.NEEDS_TAP || displayState == HomeState.NOT_FOUND || displayState == HomeState.WIFI_OFF</ID>
     <ID>MaxLineLength:HomeScreen.kt$val cm = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager</ID>
-    <ID>MaxLineLength:LanLink.kt$LanLink.&lt;no name provided&gt;.&lt;no name provided&gt;$override fun onResolveFailed(s: NsdServiceInfo, code: Int)</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$AppSettings.setChangelogLastSeenVersion(this@MainActivity, dev.aditixl7.BuildConfig.VERSION_NAME)</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$Screen.ABOUT -&gt; AboutScreen(onBack = back, onChangelog = { fromSettings = true; screen = Screen.CHANGELOG })</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$Screen.HELP -&gt; HelpScreen(onBack = back, onRunSetup = { fromSettings = false; screen = Screen.SETUP })</ID>
@@ -714,9 +648,6 @@
     <ID>MaxLineLength:MirrorChannels.kt$MirrorControlChannel$logger.log("MIRROR ctrl 0x%04X len=%d [sniff] ".format(type, body.size) + dev.caraalink.diagnostics.ProtocolSniffer.hexPreview(body))</ID>
     <ID>MaxLineLength:MirrorChannels.kt$MirrorControlChannel$logger.log("MIRROR ctrl 0x%04X len=%d".format(type, body.size) + if (sniffing) " " + dev.caraalink.diagnostics.ProtocolSniffer.hexPreview(body) else "")</ID>
     <ID>MaxLineLength:MirrorChannels.kt$MirrorControlChannel$val</ID>
-    <ID>MaxLineLength:NearbyDevices.kt$compareByDescending&lt;NearbyDevice&gt; { remembered != null &amp;&amp; it.address.equals(remembered.address, ignoreCase = true) }</ID>
-    <ID>MaxLineLength:NightMode.kt$NightMode$if</ID>
-    <ID>MaxLineLength:PerfStats.kt$PerfStats$root.addView(text, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.TOP or android.view.Gravity.END))</ID>
     <ID>MaxLineLength:QdTransport.kt$QdBin$fun speech(): ByteArray</ID>
     <ID>MaxLineLength:QdTransport.kt$QdBin$put("!BIN".toByteArray()).putInt(type).putInt(SIZE).putInt(SIZE).putInt(64).putInt(requestSize).putInt(responseSize).putInt(action)</ID>
     <ID>MaxLineLength:QdTransport.kt$QdBin$return ByteBuffer.allocate(total).put(block(TYPE_HU, 2, 64, 0).putInt(8, total).putInt(64, text.size).array()).put(text).array()</ID>
@@ -891,12 +822,14 @@
     <ID>TooManyFunctions:AppSettings.kt$AppSettings</ID>
     <ID>TooManyFunctions:CarSession.kt$CarSession : MirrorHost</ID>
     <ID>TooManyFunctions:HomeScreen.kt$dev.caraalink.ui.HomeScreen.kt</ID>
+    <ID>TooManyFunctions:MainActivity.kt$MainActivity : AppCompatActivity</ID>
     <ID>TooManyFunctions:PxcChannel.kt$PxcChannel : StreamHandler</ID>
     <ID>TooManyFunctions:QdTransport.kt$QdBin</ID>
     <ID>TooManyFunctions:QdTransport.kt$QdTransport : CarTransport</ID>
     <ID>TooManyFunctions:SettingsScreen.kt$dev.caraalink.ui.SettingsScreen.kt</ID>
     <ID>TooManyFunctions:UpdateChecker.kt$UpdateChecker</ID>
     <ID>TooManyFunctions:UsbLinkForegroundService.kt$UsbLinkForegroundService : Service</ID>
+    <ID>TopLevelPropertyNaming:DashParts.kt$private const val RingGlowAlpha = 0.35f</ID>
     <ID>UnsafeCallOnNullableType:AaSessionProbe.kt$AaSessionProbe$worker!!</ID>
     <ID>UnsafeCallOnNullableType:AaVersionProbe.kt$AaVersionProbe$worker!!</ID>
     <ID>UnsafeCallOnNullableType:CarDisplay.kt$CarDisplay$aaVideoSize!!</ID>
@@ -908,7 +841,6 @@
     <ID>UseOrEmpty:AaVersionProbe.kt$AaVersionProbe$AaFraming.controlMessageId(f.payload)?.let { " ${AaFraming.controlMessageName(it)}" } ?: ""</ID>
     <ID>UseOrEmpty:AppSettings.kt$AppSettings$prefs(context).getString(PreferenceKeys.CHANGELOG_LAST_SEEN_VERSION, "") ?: ""</ID>
     <ID>UseOrEmpty:AppSettings.kt$AppSettings$prefs(context).getString(PreferenceKeys.LAST_CONNECTED_GATEWAY, "") ?: ""</ID>
-    <ID>UseOrEmpty:AppSettings.kt$AppSettings$prefs(context).getString(PreferenceKeys.LAST_CONNECTED_SSID, "") ?: ""</ID>
     <ID>UseOrEmpty:ChangelogRepository.kt$ChangelogRepository$runCatching { context.assets.open(ASSET).use { it.readBytes().toString(Charsets.UTF_8) } }.logSwallowedFailure(context, "changelog") .getOrNull()?.let { parse(it) } ?: emptyList()</ID>
     <ID>UseOrEmpty:ChangelogScreen.kt$note.date?.let { " • $it" } ?: ""</ID>
     <ID>UseOrEmpty:HomeScreen.kt$&lt;no name provided&gt;$wm?.dhcpInfo?.gateway?.let { g -&gt; "${g and 0xFF}.${(g shr 8) and 0xFF}.${(g shr 16) and 0xFF}.${(g shr 24) and 0xFF}" } ?: ""</ID>

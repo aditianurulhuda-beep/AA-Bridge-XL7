@@ -11,6 +11,12 @@
 build:
   maxIssues: 0
 
+naming:
+  FunctionNaming:
+    # Compose functions are idiomatically PascalCase; detekt's default
+    # camelCase rule is a false positive for @Composable.
+    ignoreAnnotated: ['Composable']
+
 style:
   UnusedPrivateMember:
     active: true

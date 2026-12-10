@@ -30,7 +30,10 @@ object CarHello {
     fun answerCommand(reply: ByteArray, length: Int): Int? =
         if (length < 16) null else ByteBuffer.wrap(reply, 0, 16).order(ByteOrder.LITTLE_ENDIAN).getInt(0)
 
-    /** True when the car answered with [ANSWER]. Retries only a failed connect, 10 times 1 s apart, so a silent car fails fast. */
+    /**
+     * True when the car answered with [ANSWER]. Retries only a failed connect, 10 times 1 s apart,
+     * so a silent car fails fast.
+     */
     fun send(host: String, local: InetAddress?, packageName: String, port: Int = PORT): Boolean {
         val packet = packet(packageName)
         repeat(10) {

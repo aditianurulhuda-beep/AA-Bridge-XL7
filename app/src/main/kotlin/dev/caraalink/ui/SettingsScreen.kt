@@ -93,7 +93,13 @@ fun SubScreen(title: String, onBack: () -> Unit, content: @Composable ColumnScop
 }
 
 @Composable
-fun SettingsScreen(activity: android.app.Activity, onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit, onLanguageChange: (String) -> Unit) {
+fun SettingsScreen(
+    activity: android.app.Activity,
+    onBack: () -> Unit,
+    onHelp: () -> Unit,
+    onAbout: () -> Unit,
+    onLanguageChange: (String) -> Unit,
+) {
     val context = LocalContext.current
     SubScreen(stringResource(R.string.settings), onBack) {
         SectionHeader(stringResource(R.string.settings_section_language))
@@ -123,11 +129,11 @@ fun SettingsScreen(activity: android.app.Activity, onBack: () -> Unit, onHelp: (
                 // LocalContext is a language-wrapped ConfigurationContext (not an
                 // Activity), so unwrap to the Activity or startActivity crashes
                 // with "requires FLAG_ACTIVITY_NEW_TASK".
-                val activity = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }
+                val hostActivity = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }
                     .filterIsInstance<android.app.Activity>().firstOrNull()
                 val intent = Intent(context, SettingsActivity::class.java)
-                if (activity == null) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                (activity ?: context).startActivity(intent)
+                if (hostActivity == null) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                (hostActivity ?: context).startActivity(intent)
             }
         }
         Byline(Modifier.padding(horizontal = 24.dp, vertical = 16.dp))

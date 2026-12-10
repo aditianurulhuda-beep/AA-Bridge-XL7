@@ -86,7 +86,14 @@ object PerfStats {
             override fun onViewAttachedToWindow(v: View) { tick.run() }
             override fun onViewDetachedFromWindow(v: View) { handler.removeCallbacks(tick) }
         })
-        root.addView(text, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.TOP or android.view.Gravity.END))
+        root.addView(
+            text,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.TOP or android.view.Gravity.END,
+            ),
+        )
     }
 
     private fun dp(context: Context, v: Int) =
