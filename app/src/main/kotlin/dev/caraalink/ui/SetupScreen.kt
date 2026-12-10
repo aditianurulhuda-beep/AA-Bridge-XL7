@@ -97,7 +97,13 @@ fun SetupScreen(onDone: () -> Unit) {
     var step by remember { mutableIntStateOf(progress(context, serverRunning = false).currentStep()) }
     var requested by rememberSaveable { mutableStateOf(false) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val activity = context as? Activity
+    // LocalContext.current adalah ContextWrapper (karena language localization),
+    // unwrap ke Activity asli sebelum meminta permission.
+    val activity: android.app.Activity? = when {
+        context is android.app.Activity -> context
+        context is android.content.ContextWrapper -> context.baseContext as? android.app.Activity
+        else -> null
+    }
 
     // Re-check everything while visible: permissions change in system settings, the server in Android Auto.
     LaunchedEffect(lifecycle) {
