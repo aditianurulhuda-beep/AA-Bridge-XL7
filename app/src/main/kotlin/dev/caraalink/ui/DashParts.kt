@@ -44,7 +44,13 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size as UiSize
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -66,6 +72,30 @@ enum class RingMode { IDLE, SEARCHING, CONNECTING, FULL, ALERT }
 /** The dashboard's soft light behind the ring; its colour follows the status. */
 fun Modifier.dashGlow(glow: Color): Modifier = background(Dash.Background).drawBehind {
     drawRect(Brush.radialGradient(listOf(glow, Dash.Background), center = Offset(size.width / 2, size.height * 0.3f), radius = size.width * 1.1f))
+}
+
+/** Trapezoidal plastic binnacle around the ring (wider base, narrower top) like a car instrument hood. */
+private object TrapezoidShape : Shape {
+    override fun createOutline(size: UiSize, layoutDirection: LayoutDirection, density: Density): Outline {
+        val w = size.width
+        val h = size.height
+        val inset = w * 0.14f
+        val r = 16f * density.density
+        val slopeX = inset * (r / h)
+        val path = Path().apply {
+            moveTo(inset + r, 0f)
+            lineTo(w - inset - r, 0f)
+            quadraticBezierTo(w - inset, 0f, w - inset + slopeX, r)
+            lineTo(w - r, h - r)
+            quadraticBezierTo(w, h, w - r, h)
+            lineTo(r, h)
+            quadraticBezierTo(0f, h, slopeX, h - r)
+            lineTo(inset, r)
+            quadraticBezierTo(inset, 0f, inset + r, 0f)
+            close()
+        }
+        return Outline.Generic(path)
+    }
 }
 
 /** The status ring: spins while searching, fills and breathes when connected, turns amber when it needs the driver. */
@@ -93,19 +123,15 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
         RingMode.CONNECTING -> Color(0xFF22C55E)
         RingMode.FULL -> Color(0xFFEF4444)
     }
-    // Consistent shading for every state: light -> base -> dark sweep.
-    val (gradLight, gradDark) = when (arcColor) {
-        Color(0xFFEF4444) -> Color(0xFFF87171) to Color(0xFFDC2626)
-        Color(0xFF22C55E) -> Color(0xFF4ADE80) to Color(0xFF16A34A)
-        else -> Color(0xFFD1D5DB) to Color(0xFF6B7280)
-    }
-    val colors = listOf(gradLight, arcColor, gradDark)
-    Box(modifier.size(176.dp).border(BorderStroke(3.dp, Brush.sweepGradient(listOf(Color(0xFF555555), Color(0xFF222222), Color(0xFF555555)))), CircleShape).clip(CircleShape).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier), contentAlignment = Alignment.Center) {
+    // Solid arc color; shading comes from the layered glow strokes below.
+    val colors = listOf(arcColor)
+    Box(modifier.size(208.dp, 176.dp).border(BorderStroke(3.dp, Brush.sweepGradient(listOf(Color(0xFF555555), Color(0xFF222222), Color(0xFF555555)))), TrapezoidShape).clip(TrapezoidShape).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val width = 11.dp.toPx()
             val inset = 14.dp.toPx()
-            val arcSize = androidx.compose.ui.geometry.Size(size.width - inset * 2, size.height - inset * 2)
-            val topLeft = Offset(inset, inset)
+            val diameter = size.minDimension - inset * 2
+            val arcSize = androidx.compose.ui.geometry.Size(diameter, diameter)
+            val topLeft = Offset((size.width - diameter) / 2, inset)
             drawCircle(Brush.radialGradient(listOf(Color(0xFF4A4A4A), Color(0xFF1F1F1F))), center = Offset(size.width/2f, size.height/2f), radius = size.minDimension/2f)
             drawArc(Dash.Track, 0f, 360f, false, topLeft, arcSize, style = Stroke(width))
             val isSearchingOrConnecting = mode == RingMode.SEARCHING || mode == RingMode.CONNECTING
