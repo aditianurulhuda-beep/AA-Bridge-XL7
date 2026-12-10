@@ -12,7 +12,12 @@ The app runs on your phone. It starts a local Android Auto session and sends it 
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/home-revamp.jpg" alt="Home screen (revamped)" height="440" />
+  <img src="docs/screenshots/android-auto-xl7-head-unit.jpg" alt="Android Auto navigation and music on the Suzuki XL7 head unit, with AA-Bridge XL7 connected over hotspot on the phone" height="480" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/home-ready-to-drive.jpg" alt="Home screen ready to drive over hotspot" height="440" />
+  <img src="docs/screenshots/home-connected-hotspot.jpg" alt="Home screen connected — Suzuki XL7, Android Auto is on the car screen" height="440" />
 </p>
 
 ## Will it work in my car?
