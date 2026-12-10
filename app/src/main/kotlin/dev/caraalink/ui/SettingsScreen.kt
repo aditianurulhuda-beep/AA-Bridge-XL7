@@ -111,7 +111,6 @@ fun SettingsScreen(
         AudioRouteRow()
         UiOrientationRow(activity)
         CarNameRow()
-        PhoneMusicRow()
         SectionHeader(stringResource(R.string.settings_section_video))
         CarOrientationRow()
         if (BuildConfig.DEBUG) {
@@ -319,28 +318,6 @@ private fun CarNameRow() {
     }
 }
 
-@Composable
-private fun PhoneMusicRow() {
-    val context = LocalContext.current
-    var on by remember { mutableStateOf(AppSettings.keepPhoneMusicControl(context)) }
-    DashGroup {
-        ListItem(
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            headlineContent = { Text(stringResource(R.string.settings_steering_music_control), style = MaterialTheme.typography.bodyLarge) },
-            supportingContent = { Text(if (on) stringResource(R.string.settings_steering_music_control_on) else stringResource(R.string.settings_steering_music_control_off)) },
-            trailingContent = {
-                Switch(checked = on, onCheckedChange = { v ->
-                    on = v
-                    AppSettings.setKeepPhoneMusicControl(context, v)
-                    // The media-service omission only applies when AA re-runs
-                    // service discovery, so restart an active AA session now
-                    // (no-op when none is active; applies at next connect then).
-                    dev.caraalink.aa.AaReconnectBus.onAaServiceSettingsChanged?.invoke()
-                })
-            },
-        )
-    }
-}
 
 @Composable
 private fun CarOrientationRow() {

@@ -46,9 +46,6 @@
     <string name="settings_car_screen_shape_auto_desc">Terdeteksi otomatis dari head unit.</string>
     <string name="settings_car_screen_shape_landscape_desc">Paksa landscape (override auto-detect).</string>
     <string name="settings_car_screen_shape_portrait_desc">Paksa portrait (override auto-detect).</string>
-    <string name="settings_steering_music_control">Kontrol musik setir</string>
-    <string name="settings_steering_music_control_on">Aktif: setir mengontrol app musik (kontrol on-screen AA mati).</string>
-    <string name="settings_steering_music_control_off">Nonaktif: kontrol media on-screen AA tersedia.</string>
     <string name="settings_connection_mode">Mode koneksi</string>
     <string name="settings_connection_mode_auto_desc">Otomatis (USB jika kabel terhubung)</string>
     <string name="settings_connection_mode_usb_desc">USB (dipaksa)</string>

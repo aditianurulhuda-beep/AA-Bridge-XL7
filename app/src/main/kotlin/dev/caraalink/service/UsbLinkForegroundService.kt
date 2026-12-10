@@ -10,7 +10,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
-import dev.caraalink.link.CarKeyDispatcher
 import dev.caraalink.link.CarSession
 import android.hardware.usb.UsbAccessory
 import android.hardware.usb.UsbManager
@@ -136,8 +135,6 @@ class UsbLinkForegroundService : Service() {
 
     // Passive research capture: log Bluetooth AVRCP / media-button key events so
     // steering-wheel next/prev behaviour can be analysed from tester logs.
-    // When keepPhoneMusicControl is ON, also forward the media key to the
-    // active media session so steering-wheel buttons control phone music.
     private val mediaButtonReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action != Intent.ACTION_MEDIA_BUTTON) return
@@ -152,12 +149,6 @@ class UsbLinkForegroundService : Service() {
                 else -> "KEY_${event.keyCode}"
             }
             mediaLog.log("avrcp ${codeName} action=${event.action} repeat=${event.repeatCount} downTime=${event.downTime}")
-            // Forward to the active media session when the driver opted in, so
-            // steering-wheel AVRCP keys control the phone's music app instead
-            // of Android Auto taking them over.
-            if (AppSettings.keepPhoneMusicControl(context)) {
-                CarKeyDispatcher.dispatch(context, phoneLog, event.keyCode)
-            }
         }
     }
 

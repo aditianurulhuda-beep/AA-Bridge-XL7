@@ -205,15 +205,6 @@ object AppSettings {
         })
     }
 
-    /**
-     * Keep the phone's music app in charge of media keys. When AA advertises
-     * media playback/browser services it can take over Android's active media
-     * session, which makes steering-wheel AVRCP next/previous go to AA instead
-     * of the music app. Turning this on omits those two services.
-     */
-    fun keepPhoneMusicControl(context: Context): Boolean =
-        prefs(context).getBoolean(PreferenceKeys.AA_PHONE_MUSIC_CONTROL, false)
-    fun setKeepPhoneMusicControl(context: Context, value: Boolean) = prefs(context).edit { putBoolean(PreferenceKeys.AA_PHONE_MUSIC_CONTROL, value) }
 
     fun updateAutoCheck(context: Context): Boolean =
         prefs(context).getBoolean(PreferenceKeys.UPDATE_AUTO_CHECK, true)

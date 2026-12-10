@@ -158,7 +158,7 @@ class MirrorControlChannel(
                 val key = bb.short.toInt() and 0xFFFF
                 // Catat event tombol (evType=4) selalu, bukan hanya saat verbose logging,
                 // agar kita bisa lihat apakah head unit mengirim tombol steering-wheel
-                // dan kode mentahnya (untuk ditambahkan ke CarKeyDispatcher.CUSTOM_MEDIA_KEYS).
+                // dan kode mentahnya.
                 // Event sentuhan (1-3) sengaja tidak dicatat di mode normal terlalu sering.
                 if (evType == 4) logger.log("MIRROR screen-event key=$key evType=4")
                 when (evType) {

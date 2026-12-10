@@ -207,7 +207,6 @@ class CarSession(
         pollThread = null
         AndroidAutoServer.cancelNeedsTap(context)
         dev.caraalink.aa.AaReconnectBus.onVideoSettingsChanged = null
-        dev.caraalink.aa.AaReconnectBus.onAaServiceSettingsChanged = null
         // Closing an Android Auto connection mid-handshake wedges its server ("Already connected" later).
         if (!keepAndroidAuto) dev.caraalink.aa.AaSessionProbe.active?.stop()
         aaDecoder?.stop()
@@ -446,8 +445,7 @@ class CarSession(
     /**
      * Tear the AA session down and reopen it (the mirror transport to the car
      * stays up) so the AA service discovery re-runs with the latest settings --
-     * used for video settings and for service-list settings such as the
-     * phone-music-control toggle. Signalled through [AaReconnectBus].
+     * used for video settings changes. Signalled through [AaReconnectBus].
      */
     private fun restartAaSession(reason: String) {
         logger.log("AA restart requested ($reason) -- reconnecting session")
@@ -465,7 +463,6 @@ class CarSession(
         // see roadmap.md) -- the only way to apply a changed video setting is
         // a full reconnect, so arm the bus SettingsActivity signals through.
         dev.caraalink.aa.AaReconnectBus.onVideoSettingsChanged = { restartAaSession("video settings changed") }
-        dev.caraalink.aa.AaReconnectBus.onAaServiceSettingsChanged = { restartAaSession("AA service settings changed") }
         val config = dev.caraalink.aa.AaServiceDiscovery.configFromSettings(context)
         val fillMode = dev.caraalink.settings.AppSettings.aaFillMode(context)
         logger.log(
@@ -473,7 +470,6 @@ class CarSession(
                 "fps=${config.frameRate} density=${config.density} " +
                 "widthMargin=${config.widthMargin} heightMargin=${config.heightMargin} " +
                 "autoCrop=${dev.caraalink.settings.AppSettings.aaAutoCrop(context)} fillMode=$fillMode " +
-                "keepPhoneMusicControl=${config.keepPhoneMusicControl} " +
                 "carScreen=${dev.caraalink.link.CarScreenInfo.width}x${dev.caraalink.link.CarScreenInfo.height}",
         )
         // A restart dismisses the old presentation while staying in AA; only a real exit
@@ -573,10 +569,6 @@ class CarSession(
         logger.log("car key $key")
         if (key == MirrorControlChannel.KEY_HOME || key == MirrorControlChannel.KEY_BACK) {
             closeAa()
-        } else if (dev.caraalink.settings.AppSettings.keepPhoneMusicControl(context)) {
-            // Steering-wheel music control: only dispatch media keys when the
-            // toggle is on. When off, AA handles media through its own channel.
-            CarKeyDispatcher.dispatch(context, logger, key)
         }
     }
 

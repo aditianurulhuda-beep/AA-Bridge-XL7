@@ -127,9 +127,6 @@
     <string name="settings_car_screen_shape_auto_desc">Detected from head unit automatically.</string>
     <string name="settings_car_screen_shape_landscape_desc">Force landscape (override auto-detect).</string>
     <string name="settings_car_screen_shape_portrait_desc">Force portrait (override auto-detect).</string>
-    <string name="settings_steering_music_control">Steering-wheel music control</string>
-    <string name="settings_steering_music_control_on">On: steering-wheel controls the music app (on-screen media off).</string>
-    <string name="settings_steering_music_control_off">Off: AA on-screen media controls available.</string>
     <string name="settings_connection_mode">Connection mode</string>
     <string name="settings_connection_mode_auto_desc">Auto (USB if cable connected)</string>
     <string name="settings_connection_mode_usb_desc">USB (forced)</string>

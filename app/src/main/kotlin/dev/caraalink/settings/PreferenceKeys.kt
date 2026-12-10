@@ -49,7 +49,6 @@ object PreferenceKeys {
     const val AA_AUTO_CROP = "aa_auto_crop"
     const val AA_FILL_MODE = "aa_fill_mode"
     const val AA_AUDIO_ROUTE = "aa_audio_route"
-    const val AA_PHONE_MUSIC_CONTROL = "aa_phone_music_control"
 
     // ---- Updates / changelog ----
     const val UPDATE_AUTO_CHECK = "update_auto_check"
