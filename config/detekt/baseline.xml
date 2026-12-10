@@ -753,7 +753,6 @@
     <ID>MaxLineLength:WorkflowStepper.kt$androidx.compose.material3.Icon(painterResource(res), contentDescription = null, tint = color, modifier = Modifier.size(20.dp))</ID>
     <ID>MaxLineLength:WorkflowStepper.kt$connectionMode == "wireless" &amp;&amp; !(if (lanMode == "wifi") wifiEnabled else hotspotEnabled) -&gt; R.string.hint_turn_on_hotspot</ID>
     <ID>MaxLineLength:WorkflowStepper.kt$fun</ID>
-    <ID>MemberNameEqualsClassName:CarDisplay.kt$CarDisplay$private var carDisplay: VirtualDisplay? = null</ID>
     <ID>NestedBlockDepth:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun feed(aacFrame: ByteArray)</ID>
     <ID>NestedBlockDepth:AaSessionProbe.kt$AaSessionProbe$private fun attemptOnce(): Boolean</ID>
     <ID>NestedBlockDepth:AaTlsHandshake.kt$AaTlsHandshake$fun handshake()</ID>

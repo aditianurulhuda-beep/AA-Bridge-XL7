@@ -27,7 +27,7 @@ class CarDisplay(
 
     private val main = Handler(Looper.getMainLooper())
     private val logger = DiagnosticLogger(context, "car-display")
-    private var carDisplay: VirtualDisplay? = null
+    private var virtualDisplay: VirtualDisplay? = null
     private var presentation: Presentation? = null
     @Volatile var mode = Mode.STATUS
         private set
@@ -40,11 +40,11 @@ class CarDisplay(
     fun attach(surface: Surface, w: Int, h: Int) = main.post {
         val dpi = (minOf(w, h) / VideoConstants.BASE_WIDTH * VideoConstants.REFERENCE_DPI)
             .toInt().coerceIn(VideoConstants.DPI_MIN, VideoConstants.DPI_MAX)
-        val existing = carDisplay
+        val existing = virtualDisplay
         if (existing == null) {
             val dm = context.getSystemService(DisplayManager::class.java)
-            carDisplay = dm.createVirtualDisplay("CarAALink", w, h, dpi, surface, 0)
-            if (carDisplay == null) logger.log("createVirtualDisplay returned null -- the car gets no picture")
+            virtualDisplay = dm.createVirtualDisplay("CarAALink", w, h, dpi, surface, 0)
+            if (virtualDisplay == null) logger.log("createVirtualDisplay returned null -- the car gets no picture")
         } else {
             existing.resize(w, h, dpi)
             existing.surface = surface
@@ -87,7 +87,7 @@ class CarDisplay(
     private var aaOnTouch: ((pointers: List<Triple<Int, Int, Int>>, actionIndex: Int, action: Int) -> Unit)? = null
 
     private fun showCurrent() {
-        val display = carDisplay?.display ?: return
+        val display = virtualDisplay?.display ?: return
         presentation?.dismiss()
         presentation = try {
             when {
@@ -129,7 +129,7 @@ class CarDisplay(
     fun release() = main.post {
         presentation?.dismiss()
         presentation = null
-        carDisplay?.release()
-        carDisplay = null
+        virtualDisplay?.release()
+        virtualDisplay = null
     }
 }
