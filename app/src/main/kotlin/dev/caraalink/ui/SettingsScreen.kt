@@ -43,6 +43,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -521,19 +522,23 @@ private fun UiOrientationRow() {
                 Column(Modifier.widthIn(240.dp)) {
                     UiOrientationOption(value = "auto", current = value, labelRes = R.string.settings_ui_orientation_auto) {
                         value = it; AppSettings.setUiOrientation(context, it); showDialog = false
-                        applyUiOrientation(context, it)
                     }
                     UiOrientationOption(value = "landscape", current = value, labelRes = R.string.settings_ui_orientation_landscape) {
                         value = it; AppSettings.setUiOrientation(context, it); showDialog = false
-                        applyUiOrientation(context, it)
                     }
                     UiOrientationOption(value = "portrait", current = value, labelRes = R.string.settings_ui_orientation_portrait) {
                         value = it; AppSettings.setUiOrientation(context, it); showDialog = false
-                        applyUiOrientation(context, it)
                     }
                 }
             },
         )
+        }
+
+        // Terapkan orientasi segera setelah dialog tutup, tanpa perlu relaunch.
+        LaunchedEffect(showDialog) {
+            if (!showDialog) {
+                applyUiOrientation(context, value)
+            }
         }
     }
 }
@@ -558,16 +563,21 @@ private fun UiOrientationOption(
 
 /** Apply the chosen app orientation immediately (global, no restart). */
 private fun applyUiOrientation(context: android.content.Context, value: String) {
-    var act: android.app.Activity? = context as? android.app.Activity
-    var ctx: android.content.Context = context
-    while (act == null) {
-        val wrapper = ctx as? android.content.ContextWrapper ?: break
-        ctx = wrapper.baseContext
-        act = ctx as? android.app.Activity
+    // Resolve Activity secara aman dari Context, tanpa loop rapuh yang bisa
+    // silently berhenti di tengah jalan dan mengabaikan permintaan rotasi.
+    val activity: android.app.Activity? = when {
+        context is android.app.Activity -> context
+        context is android.content.ContextWrapper -> context.baseContext as? android.app.Activity
+        else -> null
     }
-    act?.requestedOrientation = when (value) {
+
+    activity?.requestedOrientation = when (value) {
         "landscape" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         "portrait" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         else -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    }
+
+    if (activity == null) {
+        android.util.Log.w("SettingsScreen", "applyUiOrientation: could not resolve Activity from context; orientation not applied")
     }
 }
