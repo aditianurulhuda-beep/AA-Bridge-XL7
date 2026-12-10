@@ -46,7 +46,11 @@ class AaMicCapture(private val context: Context, private val onChunk: (ByteArray
             runCatching { audioManager?.stopBluetoothSco() }
             runCatching { audioManager?.isBluetoothScoOn = false }
         }
-        val minBuf = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val minBuf = AudioRecord.getMinBufferSize(
+            SAMPLE_RATE,
+            AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT,
+        )
         if (minBuf <= 0) {
             logger.log("getMinBufferSize failed: $minBuf")
             running.set(false)
@@ -81,7 +85,10 @@ class AaMicCapture(private val context: Context, private val onChunk: (ByteArray
                 if (++chunks % 50 == 0) {
                     // stop() may release the recorder meanwhile.
                     runCatching {
-                        logger.log("peak=$peak silenced=${rec.activeRecordingConfiguration?.isClientSilenced} device=${rec.routedDevice?.type}")
+                        logger.log(
+                            "peak=$peak silenced=${rec.activeRecordingConfiguration?.isClientSilenced} " +
+                                "device=${rec.routedDevice?.type}",
+                        )
                     }
                     peak = 0
                 }

@@ -45,12 +45,19 @@ class CarAALinkApplication : Application() {
         // itself whether that was a real regression or just an install that
         // silently didn't take (older APK still running). Stamping the
         // exact build identity at startup removes that ambiguity for good.
-        logger.log("CarAALinkApplication.onCreate build=${dev.aditixl7.BuildConfig.GIT_SHA} versionName=${dev.aditixl7.BuildConfig.VERSION_NAME}")
+        logger.log(
+            "CarAALinkApplication.onCreate build=${dev.aditixl7.BuildConfig.GIT_SHA} " +
+                "versionName=${dev.aditixl7.BuildConfig.VERSION_NAME}",
+        )
         val androidAuto = runCatching {
-            packageManager.getPackageInfo("com.google.android.projection.gearhead", 0).let { "${it.versionName} (${it.longVersionCode})" }
+            packageManager.getPackageInfo("com.google.android.projection.gearhead", 0)
+                .let { "${it.versionName} (${it.longVersionCode})" }
         }.getOrDefault("not installed")
-        logger.log("phone=${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} android=${android.os.Build.VERSION.RELEASE} " +
-            "sdk=${android.os.Build.VERSION.SDK_INT} androidAuto=$androidAuto")
+        logger.log(
+            "phone=${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} " +
+                "android=${android.os.Build.VERSION.RELEASE} sdk=${android.os.Build.VERSION.SDK_INT} " +
+                "androidAuto=$androidAuto",
+        )
     }
 
     /**

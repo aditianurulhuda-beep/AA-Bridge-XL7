@@ -515,13 +515,6 @@
     <ID>MagicNumber:WorkflowStepper.kt$600</ID>
     <ID>MatchingDeclarationName:Theme.kt$Dash</ID>
     <ID>MatchingDeclarationName:WorkflowStepper.kt$WorkflowStage</ID>
-    <ID>MaxLineLength:AaCarPresentation.kt$AaCarPresentation$root.addView(area, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))</ID>
-    <ID>MaxLineLength:AaCarPresentation.kt$AaCarPresentation$root.addView(starting, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))</ID>
-    <ID>MaxLineLength:AaCarPresentation.kt$AaCarPresentation$val</ID>
-    <ID>MaxLineLength:AaMicCapture.kt$AaMicCapture$logger.log("peak=$peak silenced=${rec.activeRecordingConfiguration?.isClientSilenced} device=${rec.routedDevice?.type}")</ID>
-    <ID>MaxLineLength:AaMicCapture.kt$AaMicCapture$val minBuf = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)</ID>
-    <ID>MaxLineLength:AaPreviewActivity.kt$AaPreviewActivity$val x = (event.getX(i) / view.width * config.resolution.width).toInt().coerceIn(0, config.resolution.width - 1)</ID>
-    <ID>MaxLineLength:AaPreviewActivity.kt$AaPreviewActivity$val y = (event.getY(i) / view.height * config.resolution.height).toInt().coerceIn(0, config.resolution.height - 1)</ID>
     <ID>MaxLineLength:AaServiceDiscoveryTest.kt$AaServiceDiscoveryTest$.</ID>
     <ID>MaxLineLength:AaServiceDiscoveryTest.kt$AaServiceDiscoveryTest$assertEquals(16_000L to 1L, audioConfig.first { it.number == 1 }.varint to audioConfig.first { it.number == 3 }.varint)</ID>
     <ID>MaxLineLength:AaServiceDiscoveryTest.kt$AaServiceDiscoveryTest$val (widthMargin, heightMargin) = AaServiceDiscovery.autoMargin(AaResolution.R1280X720, carWidth = 1280, carHeight = 720)</ID>
@@ -559,9 +552,6 @@
     <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setLastConnectedGateway(context: Context, gw: String)</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setSetupComplete(context: Context, value: Boolean)</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$val wifiTransport = active?.let { cm.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) } ?: false</ID>
-    <ID>MaxLineLength:CarAALinkApplication.kt$CarAALinkApplication$logger</ID>
-    <ID>MaxLineLength:CarAALinkApplication.kt$CarAALinkApplication$logger.log("CarAALinkApplication.onCreate build=${dev.aditixl7.BuildConfig.GIT_SHA} versionName=${dev.aditixl7.BuildConfig.VERSION_NAME}")</ID>
-    <ID>MaxLineLength:CarAALinkApplication.kt$CarAALinkApplication$packageManager.getPackageInfo("com.google.android.projection.gearhead", 0).let { "${it.versionName} (${it.longVersionCode})" }</ID>
     <ID>MaxLineLength:CarSession.kt$CarSession$/** If the encoder stalls, answer with an empty frame as CarbitLink does; replaying an old one jumps the picture back. */</ID>
     <ID>MaxLineLength:CarSession.kt$CarSession$ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.RECONNECTING, lastError = "reconnecting...") }</ID>
     <ID>MaxLineLength:CarSession.kt$CarSession$if (age &gt; MAX_PUSH_LAG_MS / 2) encoder?.setBitRate((lastBitRate * 0.7).toInt()) else if (lastBitRate &gt; 0) encoder?.setBitRate(lastBitRate)</ID>
@@ -571,10 +561,6 @@
     <ID>MaxLineLength:CarSession.kt$CarSession$val bitRate = if (config.bitRate &gt; 0) config.bitRate else dev.caraalink.settings.AppSettings.videoBitrateKbps(context) * 1000</ID>
     <ID>MaxLineLength:CarSession.kt$CarSession$val data = ByteArray(size).also { b -&gt; buf.duplicate().apply { position(offset); limit(offset + size) }.get(b) }</ID>
     <ID>MaxLineLength:CarSession.kt$CarSession.&lt;no name provided&gt;$logger</ID>
-    <ID>MaxLineLength:CarStatusPresentation.kt$CarStatusPresentation$addView(column, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))</ID>
-    <ID>MaxLineLength:CarStatusPresentation.kt$CarStatusPresentation$private</ID>
-    <ID>MaxLineLength:CarVideoEncoder.kt$CarVideoEncoder$listOf(MediaFormat.KEY_PROFILE, MediaFormat.KEY_LEVEL, MediaFormat.KEY_LOW_LATENCY).forEach { format.removeKey(it) }</ID>
-    <ID>MaxLineLength:CarVideoEncoder.kt$CarVideoEncoder$val level = if (maxOf(width, height) &gt;= 1920) MediaCodecInfo.CodecProfileLevel.AVCLevel4 else MediaCodecInfo.CodecProfileLevel.AVCLevel31</ID>
     <ID>MaxLineLength:DashParts.kt$"${stringResource(R.string.made_by)} · v${dev.aditixl7.BuildConfig.VERSION_NAME} (${dev.aditixl7.BuildConfig.GIT_SHA})"</ID>
     <ID>MaxLineLength:DashParts.kt$/** One indicator light, like a car's instrument cluster: teal when fine, amber when it needs the driver, dim when off. */</ID>
     <ID>MaxLineLength:DashParts.kt$Text(label.uppercase(), color = if (lamp == Lamp.OFF) Color(0xFF56656B) else Dash.Muted, fontSize = 10.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Bold)</ID>

@@ -86,8 +86,10 @@ class AaPreviewActivity : Activity() {
                 else -> return@setOnTouchListener false
             }
             val pointers = (0 until event.pointerCount).map { i ->
-                val x = (event.getX(i) / view.width * config.resolution.width).toInt().coerceIn(0, config.resolution.width - 1)
-                val y = (event.getY(i) / view.height * config.resolution.height).toInt().coerceIn(0, config.resolution.height - 1)
+                val x = (event.getX(i) / view.width * config.resolution.width)
+                    .toInt().coerceIn(0, config.resolution.width - 1)
+                val y = (event.getY(i) / view.height * config.resolution.height)
+                    .toInt().coerceIn(0, config.resolution.height - 1)
                 Triple(x, y, event.getPointerId(i))
             }
             probe?.sendTouch(pointers, event.actionIndex, action)

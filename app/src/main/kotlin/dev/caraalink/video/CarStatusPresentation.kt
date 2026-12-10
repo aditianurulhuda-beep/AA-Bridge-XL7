@@ -61,7 +61,13 @@ class CarStatusPresentation(
         }
         setContentView(FrameLayout(context).apply {
             setBackgroundColor(BACKGROUND)
-            addView(column, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            addView(
+                column,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                ),
+            )
         })
     }
 
@@ -113,7 +119,11 @@ class CarStatusPresentation(
         setOnClickListener { onOpenAa() }
     }
 
-    private fun spaced(width: Int = ViewGroup.LayoutParams.WRAP_CONTENT, height: Int = ViewGroup.LayoutParams.WRAP_CONTENT, top: Int = dp(16)) =
+    private fun spaced(
+        width: Int = ViewGroup.LayoutParams.WRAP_CONTENT,
+        height: Int = ViewGroup.LayoutParams.WRAP_CONTENT,
+        top: Int = dp(16),
+    ) =
         LinearLayout.LayoutParams(width, height).apply { topMargin = top }
 
     private fun dp(v: Int) = TypedValue.applyDimension(
