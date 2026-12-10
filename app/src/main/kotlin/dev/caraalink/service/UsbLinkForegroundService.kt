@@ -600,10 +600,18 @@ class UsbLinkForegroundService : Service() {
         cancelWirelessReconnect()
         val r = Runnable {
             wirelessReconnectRunnable = null
-            // Fully tear down the old transport first: the head unit may still hold
-            // the old mirror ports / mDNS announcement, so a fresh scan without
-            // closing the old LanLink/WirelessLink will never complete the handshake.
-            closeWireless(disconnect = false)
+            // Save the attempt count because closeWireless resets it; we want to
+            // keep tracking how many reconnect attempts we've made across this
+            // whole reconnect window.
+            val attempts = wirelessReconnectAttempts
+            // Fully tear down the old transport — including an explicit
+            // disconnect() so the head unit releases its mirror ports / mDNS
+            // announcement. Without this disconnect phase, a fresh connect-back
+            // handshake fails because the head unit still thinks the old session
+            // is alive. This is the same teardown the user triggers manually by
+            // tapping the status ring to disconnect.
+            closeWireless(disconnect = true)
+            wirelessReconnectAttempts = attempts
             wirelessStreamed = false
             ConnectionStateHolder.update {
                 it.copy(wireless = WirelessPhase.SEARCHING, phase = ConnectionPhase.DISCONNECTED)
