@@ -822,7 +822,6 @@
     <ID>UnsafeCallOnNullableType:AaVersionProbe.kt$AaVersionProbe$worker!!</ID>
     <ID>UnsafeCallOnNullableType:CarDisplay.kt$CarDisplay$aaVideoSize!!</ID>
     <ID>UnsafeCallOnNullableType:CarFeatures.kt$CarFeatures$last!!</ID>
-    <ID>UseCheckOrError:AaTlsChannel.kt$AaTlsChannel$throw IllegalStateException("unwrap overflow, need a larger app buffer")</ID>
     <ID>UseOrEmpty:AaFraming.kt$AaFraming$controlMessageId(f.payload)?.let { " ${controlMessageName(it)}" } ?: ""</ID>
     <ID>UseOrEmpty:AaTlsHandshake.kt$AaTlsHandshake$AaFraming.controlMessageId(f.payload)?.let { " ${AaFraming.controlMessageName(it)}" } ?: ""</ID>
     <ID>UseOrEmpty:AaTlsReceiver.kt$AaTlsReceiver$e.cause?.let { " &lt;- ${it.javaClass.simpleName}: ${it.message}" } ?: ""</ID>

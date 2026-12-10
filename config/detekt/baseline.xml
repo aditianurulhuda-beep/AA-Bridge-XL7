@@ -832,6 +832,5 @@
     <ID>TooManyFunctions:SettingsScreen.kt$dev.caraalink.ui.SettingsScreen.kt</ID>
     <ID>TooManyFunctions:UpdateChecker.kt$UpdateChecker</ID>
     <ID>TooManyFunctions:UsbLinkForegroundService.kt$UsbLinkForegroundService : Service</ID>
-    <ID>UseCheckOrError:AaTlsChannel.kt$AaTlsChannel$throw IllegalStateException("unwrap overflow, need a larger app buffer")</ID>
   </CurrentIssues>
 </SmellBaseline>

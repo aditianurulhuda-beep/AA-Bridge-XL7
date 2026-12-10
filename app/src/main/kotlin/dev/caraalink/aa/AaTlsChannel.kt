@@ -187,8 +187,7 @@ class AaTlsChannel(
                 }
                 SSLEngineResult.Status.BUFFER_UNDERFLOW -> break
                 SSLEngineResult.Status.CLOSED -> break
-                SSLEngineResult.Status.BUFFER_OVERFLOW ->
-                    throw IllegalStateException("unwrap overflow, need a larger app buffer")
+                SSLEngineResult.Status.BUFFER_OVERFLOW -> error("unwrap overflow, need a larger app buffer")
             }
         }
         return out.toByteArray()
