@@ -42,6 +42,11 @@ class MainActivity : AppCompatActivity() {
     // Set where the intent arrives (onCreate/onNewIntent), read in onResume: onStart runs before onNewIntent.
     private var carLaunchPending = false
 
+    // True when the next recreate() is triggered by a language switch; skips
+    // the automatic GitHub update check so changing language doesn't hit the
+    // network on every tap.
+    private var skipUpdateCheckOnRecreate = false
+
     override fun attachBaseContext(newBase: android.content.Context) {
         // Localize the activity context from the persisted preference before
         // creation (same pattern as SettingsActivity). Applying the locale at
@@ -53,8 +58,16 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean("skip_update_check_on_recreate", skipUpdateCheckOnRecreate)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Skip automatic update check when this recreate was triggered by a
+        // language switch (flag persisted via onSaveInstanceState below).
+        skipUpdateCheckOnRecreate = savedInstanceState?.getBoolean("skip_update_check_on_recreate") ?: false
         applyUiOrientationFromPrefs()
         // Edge-to-edge may not be supported on all OEM skins / API levels -- don't let it crash launch.
         runCatching {
@@ -67,7 +80,9 @@ class MainActivity : AppCompatActivity() {
         dev.caraalink.diagnostics.CrashMarker.consumeLastCrash(this)?.let { summary ->
             Toast.makeText(this, getString(dev.aditixl7.R.string.crash_restart, summary), Toast.LENGTH_LONG).show()
         }
-        dev.caraalink.update.UpdateChecker.checkIfDue(this)
+        if (!skipUpdateCheckOnRecreate) {
+            dev.caraalink.update.UpdateChecker.checkIfDue(this)
+        }
         maybeAutoStartOnAttach(intent, recreated = savedInstanceState != null)
         maybeStartAaTls(intent)
         carLaunchPending = launchedByCar(intent)
@@ -107,6 +122,7 @@ class MainActivity : AppCompatActivity() {
                             onHelp = { fromSettings = true; screen = Screen.HELP },
                             onAbout = { fromSettings = true; screen = Screen.ABOUT },
                             onLanguageChange = { lang ->
+                                skipUpdateCheckOnRecreate = true
                                 AppSettings.setAppLanguage(this@MainActivity, lang)
                                 // Recreate so attachBaseContext applies the new locale
                                 // and resources reload; navigation state is preserved
