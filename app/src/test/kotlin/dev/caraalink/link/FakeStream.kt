@@ -16,7 +16,7 @@ class FakeStream(override val localId: Int = 1) : MirrorStream {
 
     override fun backlogAgeMs(): Long = 0
 
-    override fun clearBacklog() {}
+    override fun clearBacklog() = Unit
 
     fun close() {
         closed = true
