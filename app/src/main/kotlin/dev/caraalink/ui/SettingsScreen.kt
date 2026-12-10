@@ -93,7 +93,7 @@ fun SubScreen(title: String, onBack: () -> Unit, content: @Composable ColumnScop
 }
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit, onLanguageChange: (String) -> Unit) {
+fun SettingsScreen(activity: android.app.Activity, onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit, onLanguageChange: (String) -> Unit) {
     val context = LocalContext.current
     SubScreen(stringResource(R.string.settings), onBack) {
         SectionHeader(stringResource(R.string.settings_section_language))
@@ -103,7 +103,7 @@ fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit, 
         ConnectionModeRow()
         AutoStartRow()
         AudioRouteRow()
-        UiOrientationRow()
+        UiOrientationRow(activity)
         CarNameRow()
         PhoneMusicRow()
         SectionHeader(stringResource(R.string.settings_section_video))
@@ -491,7 +491,7 @@ private fun AudioRouteOption(
 }
 
 @Composable
-private fun UiOrientationRow() {
+private fun UiOrientationRow(activity: android.app.Activity) {
     val context = LocalContext.current
     var value by remember { mutableStateOf(AppSettings.uiOrientation(context)) }
     var showDialog by remember { mutableStateOf(false) }
@@ -535,9 +535,11 @@ private fun UiOrientationRow() {
         }
 
         // Terapkan orientasi segera setelah dialog tutup, tanpa perlu relaunch.
+        // Activity di-pass langsung dari MainActivity: LocalContext di sini adalah
+        // context ber-wrapper yang rantainya tidak selalu mencapai Activity.
         LaunchedEffect(showDialog) {
             if (!showDialog) {
-                applyUiOrientation(context, value)
+                applyUiOrientation(activity, value)
             }
         }
     }
@@ -562,26 +564,10 @@ private fun UiOrientationOption(
 }
 
 /** Apply the chosen app orientation immediately (global, no restart). */
-private fun applyUiOrientation(context: android.content.Context, value: String) {
-    // Resolve Activity dengan berjalan seluruh rantai ContextWrapper (language
-    // localization bisa membuat wrapper berlapis), bukan hanya satu level.
-    val activity: android.app.Activity? = run {
-        var ctx: android.content.Context? = context
-        var found: android.app.Activity? = null
-        while (ctx != null) {
-            if (ctx is android.app.Activity) { found = ctx; break }
-            ctx = (ctx as? android.content.ContextWrapper)?.baseContext
-        }
-        found
-    }
-
-    activity?.requestedOrientation = when (value) {
+private fun applyUiOrientation(activity: android.app.Activity, value: String) {
+    activity.requestedOrientation = when (value) {
         "landscape" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         "portrait" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         else -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-    }
-
-    if (activity == null) {
-        android.util.Log.w("SettingsScreen", "applyUiOrientation: could not resolve Activity from context; orientation not applied")
     }
 }

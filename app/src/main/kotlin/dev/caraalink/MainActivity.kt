@@ -11,9 +11,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -47,6 +45,15 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applyUiOrientationFromPrefs()
+        // Sync AppCompat per-app locales with the in-app preference so installs
+        // upgraded from builds that only saved the preference also open in the
+        // chosen language. No-ops (no recreation) when already in sync.
+        AppSettings.appLanguage(this).takeIf { it.isNotBlank() }?.let { stored ->
+            val wanted = androidx.core.os.LocaleListCompat.forLanguageTags(stored)
+            if (androidx.appcompat.app.AppCompatDelegate.getApplicationLocales() != wanted) {
+                androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(wanted)
+            }
+        }
         // Edge-to-edge may not be supported on all OEM skins / API levels -- don't let it crash launch.
         runCatching {
             enableEdgeToEdge(
@@ -65,27 +72,13 @@ class MainActivity : AppCompatActivity() {
         val firstScreen = if (AppSettings.setupComplete(this) && dev.caraalink.ui.permissionsGranted(this)) Screen.HOME else Screen.SETUP
         try {
             setContent {
-                // Language is a Compose state: changing it swaps the Context used
-                // for stringResource immediately, with no activity recreate (the
-                // black flash seen with AppCompat.setApplicationLocales).
-                // Hold the MutableState separately so we can key remember() on the actual String value.
-                // Keying on the MutableState object itself (remember(language)) would never re-run,
-                // because that object reference is stable -- the localized LocalContext would stay on
-                // the original language after a user language switch, keeping the UI in English.
-                val languageState = remember { mutableStateOf(AppSettings.effectiveLanguage(this@MainActivity)) }
-                var language by languageState
-                val localizedContext = remember(languageState.value) {
-                    AppSettings.contextWithLanguage(this@MainActivity, languageState.value)
-                }
-                CompositionLocalProvider(LocalContext provides localizedContext) {
+                // Language follows AppCompat per-app locales (see onLanguageChange):
+                // the activity context is already localized by AppCompat, so no
+                // Compose-level context swap is needed here. The previous
+                // createConfigurationContext approach never swapped resources on
+                // some OEM skins (UI stayed English), and key()-based forced
+                // recomposition reset navigation back to the first screen.
                 AaBridgeTheme {
-                // Force the whole subtree to recompose (and re-read string
-                // resources from the new localized context) when the language
-                // changes. stringResource alone does not reliably invalidate
-                // skippable composables when only LocalContext changes, so the
-                // UI stayed in the old language until relaunch. `screen` is
-                // rememberSaveable, so the current page survives the key change.
-                key(language) {
                     var screen by rememberSaveable { mutableStateOf(firstScreen) }
                     var fromSettings by rememberSaveable { mutableStateOf(false) }
                     var showWhatsNew by rememberSaveable { mutableStateOf(false) }
@@ -110,12 +103,19 @@ class MainActivity : AppCompatActivity() {
                             onPermissionsRevoked = { screen = Screen.SETUP },
                         )
                         Screen.SETTINGS -> SettingsScreen(
+                            activity = this@MainActivity,
                             onBack = back,
                             onHelp = { fromSettings = true; screen = Screen.HELP },
                             onAbout = { fromSettings = true; screen = Screen.ABOUT },
                             onLanguageChange = { lang ->
                                 AppSettings.setAppLanguage(this@MainActivity, lang)
-                                language = lang
+                                // AppCompat recreates activities with the new locale so
+                                // resources reload reliably, including OEM skins where
+                                // createConfigurationContext never swaps strings. The
+                                // recreation preserves rememberSaveable navigation state.
+                                androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(
+                                    androidx.core.os.LocaleListCompat.forLanguageTags(lang)
+                                )
                             },
                         )
                         Screen.HELP -> HelpScreen(onBack = back, onRunSetup = { fromSettings = false; screen = Screen.SETUP })
@@ -145,8 +145,6 @@ class MainActivity : AppCompatActivity() {
                             )
                         }
                     }
-                }
-                }
                 }
             }
         } catch (e: Throwable) {
