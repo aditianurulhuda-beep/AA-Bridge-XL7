@@ -91,24 +91,12 @@ private fun progress(context: Context, serverRunning: Boolean) = SetupProgress(
     carConnectedOnce = AppSettings.carConnectedOnce(context),
 )
 
-private fun Context.findActivity(): android.app.Activity? {
-    var ctx: Context? = this
-    while (ctx != null) {
-        if (ctx is android.app.Activity) return ctx
-        ctx = (ctx as? android.content.ContextWrapper)?.baseContext
-    }
-    return null
-}
-
 @Composable
-fun SetupScreen(onDone: () -> Unit) {
+fun SetupScreen(onDone: () -> Unit, activity: android.app.Activity) {
     val context = LocalContext.current
     var step by remember { mutableIntStateOf(progress(context, serverRunning = false).currentStep()) }
     var requested by rememberSaveable { mutableStateOf(false) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    // LocalContext.current adalah ContextWrapper berlapis (language localization),
-    // jalan seluruh rantai untuk menemukan Activity asli.
-    val activity = context.findActivity()
 
     // Re-check everything while visible: permissions change in system settings, the server in Android Auto.
     LaunchedEffect(lifecycle) {
@@ -138,16 +126,15 @@ fun SetupScreen(onDone: () -> Unit) {
 
                 StepCard(1, step, R.string.setup_perm_title, R.string.setup_perm_body) {
                     GlowButton(stringResource(R.string.setup_perm_button), {
+                        android.util.Log.d("SetupScreen", "perm button tap: requested=$requested, activity=$activity")
                         if (requested) {
                             context.startActivity(
                                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
                                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                             )
                         } else {
-                            activity?.let { act ->
-                                ActivityCompat.requestPermissions(act, SETUP_PERMISSIONS, 0)
-                                requested = true
-                            }
+                            ActivityCompat.requestPermissions(activity, SETUP_PERMISSIONS, 0)
+                            requested = true
                         }
                     })
                 }

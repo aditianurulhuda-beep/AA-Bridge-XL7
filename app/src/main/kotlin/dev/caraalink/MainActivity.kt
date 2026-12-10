@@ -96,7 +96,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     BackHandler(enabled = screen != Screen.HOME && screen != Screen.SETUP) { back() }
                     when (screen) {
-                        Screen.SETUP -> SetupScreen(onDone = { screen = Screen.HOME })
+                        Screen.SETUP -> SetupScreen(onDone = { screen = Screen.HOME }, activity = this@MainActivity)
                         Screen.HOME -> HomeScreen(
                             onOpenSettings = { screen = Screen.SETTINGS },
                             onPermissionsRevoked = { screen = Screen.SETUP },
