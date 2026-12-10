@@ -229,12 +229,6 @@
     <ID>MagicNumber:CarHello.kt$CarHello$3000</ID>
     <ID>MagicNumber:CarHello.kt$CarHello$4096</ID>
     <ID>MagicNumber:CarHello.kt$CarHello$5000</ID>
-    <ID>MagicNumber:CarKeyDispatcher.kt$CarKeyDispatcher$1045</ID>
-    <ID>MagicNumber:CarKeyDispatcher.kt$CarKeyDispatcher$1046</ID>
-    <ID>MagicNumber:CarKeyDispatcher.kt$CarKeyDispatcher$1047</ID>
-    <ID>MagicNumber:CarKeyDispatcher.kt$CarKeyDispatcher$1048</ID>
-    <ID>MagicNumber:CarKeyDispatcher.kt$CarKeyDispatcher$1049</ID>
-    <ID>MagicNumber:CarKeyDispatcher.kt$CarKeyDispatcher$1050</ID>
     <ID>MagicNumber:CarSession.kt$CarSession$0.7</ID>
     <ID>MagicNumber:CarSession.kt$CarSession$100</ID>
     <ID>MagicNumber:CarSession.kt$CarSession$1000</ID>
@@ -567,7 +561,6 @@
     <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setCarDisplayName(context: Context, name: String)</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setCarOrientation(context: Context, value: String)</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setDevModeConfirmed(context: Context, value: Boolean)</ID>
-    <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setKeepPhoneMusicControl(context: Context, value: Boolean)</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setLastConnectedGateway(context: Context, gw: String)</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setSetupComplete(context: Context, value: Boolean)</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$val wifiTransport = active?.let { cm.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) } ?: false</ID>
@@ -593,8 +586,6 @@
     <ID>MaxLineLength:DashParts.kt$Text(label.uppercase(), color = labelColor, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)</ID>
     <ID>MaxLineLength:DashParts.kt$Text(stringResource(R.string.app_name).uppercase(), color = Dash.Teal, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)</ID>
     <ID>MaxLineLength:DashParts.kt$Text(text, color = Color(0xFF1A0F02), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)</ID>
-    <ID>MaxLineLength:DashParts.kt$drawArc(brush, 0f, 360f, false, topLeft, arcSize, alpha = glowAlpha * 0.5f, style = Stroke(width * 3.2f, cap = StrokeCap.Round))</ID>
-    <ID>MaxLineLength:DashParts.kt$drawArc(brush, 0f, 360f, false, topLeft, arcSize, alpha = glowAlpha, style = Stroke(width * 1.9f, cap = StrokeCap.Round))</ID>
     <ID>MaxLineLength:DashParts.kt$drawRect(Brush.radialGradient(listOf(glow, Dash.Background), center = Offset(size.width / 2, size.height * 0.3f), radius = size.width * 1.1f))</ID>
     <ID>MaxLineLength:DashParts.kt$fun</ID>
     <ID>MaxLineLength:DashParts.kt$if (lamp != Lamp.OFF) drawCircle(Brush.radialGradient(listOf(color.copy(alpha = 0.3f), Color.Transparent)))</ID>
@@ -705,7 +696,6 @@
     <ID>MaxLineLength:SettingsScreen.kt$headlineContent = { Text(stringResource(R.string.settings_car_screen_shape), style = MaterialTheme.typography.bodyLarge) }</ID>
     <ID>MaxLineLength:SettingsScreen.kt$headlineContent = { Text(stringResource(R.string.settings_connection_mode), style = MaterialTheme.typography.bodyLarge) }</ID>
     <ID>MaxLineLength:SettingsScreen.kt$headlineContent = { Text(stringResource(R.string.settings_mock_mode), style = MaterialTheme.typography.bodyLarge) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$headlineContent = { Text(stringResource(R.string.settings_steering_music_control), style = MaterialTheme.typography.bodyLarge) }</ID>
     <ID>MaxLineLength:SettingsScreen.kt$headlineContent = { Text(stringResource(R.string.settings_ui_orientation), style = MaterialTheme.typography.bodyLarge) }</ID>
     <ID>MaxLineLength:SettingsScreen.kt$headlineContent = { Text(stringResource(R.string.settings_wireless_car), style = MaterialTheme.typography.bodyLarge) }</ID>
     <ID>MaxLineLength:SettingsScreen.kt$headlineContent = { Text(stringResource(labelRes), style = MaterialTheme.typography.bodyMedium) }</ID>
@@ -713,7 +703,6 @@
     <ID>MaxLineLength:SettingsScreen.kt$listOf("auto" to R.string.settings_car_screen_shape_auto, "landscape" to R.string.settings_car_screen_shape_landscape, "portrait" to R.string.settings_car_screen_shape_portrait)</ID>
     <ID>MaxLineLength:SettingsScreen.kt$listOf("auto" to R.string.settings_connection_mode_auto, "usb" to R.string.settings_connection_mode_usb, "wireless" to R.string.settings_connection_mode_wireless)</ID>
     <ID>MaxLineLength:SettingsScreen.kt$supportingContent = supporting?.let { { Text(it, color = Dash.Muted, style = LocalTextStyle.current.merge(own)) } }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$supportingContent = { Text(if (on) stringResource(R.string.settings_steering_music_control_on) else stringResource(R.string.settings_steering_music_control_off)) }</ID>
     <ID>MaxLineLength:SettingsScreen.kt$supportingContent = { Text(stringResource(descRes), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }</ID>
     <ID>MaxLineLength:SettingsScreen.kt$supportingContent = { Text(stringResource(if (isEnglish) R.string.language_english else R.string.language_indonesian)) }</ID>
     <ID>MaxLineLength:SettingsScreen.kt$supportingContent = { Text(stringResource(if (on) R.string.settings_mock_mode_on else R.string.settings_mock_mode_off)) }</ID>
@@ -781,7 +770,6 @@
     <ID>NestedBlockDepth:QdTransport.kt$QdTransport$private fun onBinCommand(b: ByteArray, cmd: Int, value: Int)</ID>
     <ID>NestedBlockDepth:QdTransport.kt$QdTransport$private fun timerLoop()</ID>
     <ID>NestedBlockDepth:QdTransport.kt$QdTransport.VideoStream$override fun write(data: ByteArray)</ID>
-    <ID>NewLineAtEndOfFile:CarKeyDispatcherTest.kt$dev.caraalink.link.CarKeyDispatcherTest.kt</ID>
     <ID>NewLineAtEndOfFile:CarScreenInfoTest.kt$dev.caraalink.link.CarScreenInfoTest.kt</ID>
     <ID>NewLineAtEndOfFile:ChangelogRepository.kt$dev.caraalink.update.ChangelogRepository.kt</ID>
     <ID>NewLineAtEndOfFile:ChangelogScreen.kt$dev.caraalink.ui.ChangelogScreen.kt</ID>
@@ -844,7 +832,6 @@
     <ID>TooManyFunctions:SettingsScreen.kt$dev.caraalink.ui.SettingsScreen.kt</ID>
     <ID>TooManyFunctions:UpdateChecker.kt$UpdateChecker</ID>
     <ID>TooManyFunctions:UsbLinkForegroundService.kt$UsbLinkForegroundService : Service</ID>
-    <ID>TopLevelPropertyNaming:DashParts.kt$private const val RingGlowAlpha = 0.35f</ID>
     <ID>UseCheckOrError:AaTlsChannel.kt$AaTlsChannel$throw IllegalStateException("unwrap overflow, need a larger app buffer")</ID>
   </CurrentIssues>
 </SmellBaseline>
