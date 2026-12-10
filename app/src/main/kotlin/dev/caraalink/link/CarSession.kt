@@ -160,7 +160,9 @@ class CarSession(
             retryCount++
             val delay = internalReconnectDelayMs(retryCount)  // 2s, 4s, 8s
             Log.i(TAG, "auto-reconnect attempt $retryCount in ${delay}ms")
-            ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.RECONNECTING, lastError = "reconnecting...") }
+            ConnectionStateHolder.update {
+                it.copy(phase = ConnectionPhase.RECONNECTING, lastError = "reconnecting...")
+            }
             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                 if (released) return@postDelayed
                 // Invalidate any stale AA session before opening a new transport,
@@ -241,7 +243,10 @@ class CarSession(
         logger.log("Head unit: ${info.optString("HUName")} screenType=${info.optInt("screenType")} " +
             "mirror=${info.optBoolean("supportScreenMirroring")} touch=${info.optBoolean("supportScreenTouch")}")
         ConnectionStateHolder.update {
-            val attached = if (it.phase == ConnectionPhase.DISCONNECTED || it.phase == ConnectionPhase.ERROR) ConnectionPhase.ATTACHED else it.phase
+            val attached = if (
+                it.phase == ConnectionPhase.DISCONNECTED ||
+                it.phase == ConnectionPhase.ERROR
+            ) ConnectionPhase.ATTACHED else it.phase
             it.copy(carName = info.optString("carBrand").ifBlank { null }, phase = attached, lastError = null)
         }
     }
@@ -372,8 +377,11 @@ class CarSession(
     /** One line per watchdog tick so a drive log shows the rate at every stage. */
     private fun logStats() {
         val (req, sent, enc) = statsAt
-        logger.log("stats 5s: requests=${frameRequests - req} sent=${framesSent - sent} encoded=${framesEncoded - enc} " +
-            "queued=${pullQueue.size} pending=$pendingRequests | ${dev.caraalink.diagnostics.PerfStats.summary()}")
+        logger.log(
+            "stats 5s: requests=${frameRequests - req} sent=${framesSent - sent} " +
+                "encoded=${framesEncoded - enc} queued=${pullQueue.size} pending=$pendingRequests " +
+                "| ${dev.caraalink.diagnostics.PerfStats.summary()}",
+        )
         statsAt = Triple(frameRequests, framesSent, framesEncoded)
     }
 
@@ -424,8 +432,11 @@ class CarSession(
                     val silentMs = System.currentTimeMillis() - probe.lastMessageAt
                     if (staleMs >= AA_WATCHDOG_CHECK_MS) probe.ping()
                     if (aaStalled(silentMs, staleMs, stallThreshold)) {
-                        logger.log("AA watchdog: no video frame in ${staleMs}ms, silent for ${silentMs}ms (threshold ${stallThreshold}ms, " +
-                            "streak $watchdogRestartStreak) -- restarting session")
+                        logger.log(
+                            "AA watchdog: no video frame in ${staleMs}ms, " +
+                                "silent for ${silentMs}ms (threshold ${stallThreshold}ms, " +
+                                "streak $watchdogRestartStreak) -- restarting session",
+                        )
                         dev.caraalink.diagnostics.PerfStats.aaReconnects++
                         watchdogRestartStreak++
                         probe.stop()
@@ -511,7 +522,11 @@ class CarSession(
         CarScreenInfo.update(config.width, config.height)
         val fps = if (config.wantFps > 0) config.wantFps else 30
         // The car's own request, as CarbitLink sends it; the setting only covers a car that asks for none.
-        val bitRate = if (config.bitRate > 0) config.bitRate else dev.caraalink.settings.AppSettings.videoBitrateKbps(context) * 1000
+        val bitRate = if (config.bitRate > 0) {
+            config.bitRate
+        } else {
+            dev.caraalink.settings.AppSettings.videoBitrateKbps(context) * 1000
+        }
         // The dongle re-sends this CONFIG_CAPTURE control message on its own
         // periodically -- not just on an actual resolution/orientation change
         // -- confirmed from a real log: it showed up twice (~9s apart) during
@@ -595,7 +610,9 @@ class CarSession(
 
     override fun onFrameRequested(stream: MirrorStream) {
         frameRequests++
-        if (frameRequests <= 3 || frameRequests % 100 == 0L) logger.log("frame request #$frameRequests (queued=${pullQueue.size})")
+        if (frameRequests <= 3 || frameRequests % 100 == 0L) {
+            logger.log("frame request #$frameRequests (queued=${pullQueue.size})")
+        }
         synchronized(frameLock) {
             // CarbitLink waits up to 200 ms for the encoder instead of answering "none",
             // so hold the request and answer when the next frame lands.
@@ -611,7 +628,10 @@ class CarSession(
 
     private val watchdog = android.os.Handler(android.os.Looper.getMainLooper())
 
-    /** If the encoder stalls, answer with an empty frame as CarbitLink does; replaying an old one jumps the picture back. */
+    /**
+     * If the encoder stalls, answer with an empty frame as CarbitLink does; replaying an old one
+     * jumps the picture back.
+     */
     private fun scheduleStarvationCheck(stream: MirrorStream) {
         val sentBefore = framesSent
         watchdog.postDelayed({
@@ -640,6 +660,12 @@ class CarSession(
         if (framesSent <= 3 || framesSent % 300 == 0L) logger.log("frame sent #$framesSent (${frame.size} bytes)")
     }
 
+    /** Copies the encoder output range out: MediaCodec reuses the backing buffer. */
+    private fun copyRange(buf: java.nio.ByteBuffer, offset: Int, size: Int): ByteArray =
+        ByteArray(size).also { b ->
+            buf.duplicate().apply { position(offset); limit(offset + size) }.get(b)
+        }
+
     private fun onEncodedFrame(buf: java.nio.ByteBuffer, offset: Int, size: Int, isConfig: Boolean, isKey: Boolean) {
         framesEncoded++
         if (!isConfig) dev.caraalink.diagnostics.PerfStats.recordMirrorFrame(size)
@@ -647,7 +673,7 @@ class CarSession(
         val pull = (config?.wantFps ?: 0) == 0
         synchronized(frameLock) {
             if (isConfig) {
-                val data = ByteArray(size).also { b -> buf.duplicate().apply { position(offset); limit(offset + size) }.get(b) }
+                val data = copyRange(buf, offset, size)
                 codecConfig = data
                 configSent = false
                 return
@@ -665,7 +691,7 @@ class CarSession(
             if (pull) {
                 if (pendingRequests > 0) {
                     pendingRequests--
-                    val data = ByteArray(size).also { b -> buf.duplicate().apply { position(offset); limit(offset + size) }.get(b) }
+                    val data = copyRange(buf, offset, size)
                     sendFrameLocked(stream, data)
                     return
                 }
@@ -675,7 +701,7 @@ class CarSession(
                     dev.caraalink.diagnostics.PerfStats.mirrorFramesDropped += pullQueue.size
                     pullQueue.clear()
                 }
-                val data = ByteArray(size).also { b -> buf.duplicate().apply { position(offset); limit(offset + size) }.get(b) }
+                val data = copyRange(buf, offset, size)
                 pullQueue.add(data)
                 return
             }
@@ -685,8 +711,12 @@ class CarSession(
                 stream.clearBacklog()
             }
             // Adaptive bitrate: ease off when the link is congested, restore when clear.
-            if (age > MAX_PUSH_LAG_MS / 2) encoder?.setBitRate((lastBitRate * 0.7).toInt()) else if (lastBitRate > 0) encoder?.setBitRate(lastBitRate)
-            val data = ByteArray(size).also { b -> buf.duplicate().apply { position(offset); limit(offset + size) }.get(b) }
+            if (age > MAX_PUSH_LAG_MS / 2) {
+                encoder?.setBitRate((lastBitRate * 0.7).toInt())
+            } else if (lastBitRate > 0) {
+                encoder?.setBitRate(lastBitRate)
+            }
+            val data = copyRange(buf, offset, size)
             sendFrameLocked(stream, data)
         }
     }

@@ -78,7 +78,13 @@ private val RING_DISC_COLOR_2 = Color(0xFF1F1F1F)
 
 /** The dashboard's soft light behind the ring; its colour follows the status. */
 fun Modifier.dashGlow(glow: Color): Modifier = background(Dash.Background).drawBehind {
-    drawRect(Brush.radialGradient(listOf(glow, Dash.Background), center = Offset(size.width / 2, size.height * 0.3f), radius = size.width * 1.1f))
+    drawRect(
+        Brush.radialGradient(
+            listOf(glow, Dash.Background),
+            center = Offset(size.width / 2, size.height * 0.3f),
+            radius = size.width * 1.1f,
+        ),
+    )
 }
 
 /** The status ring: spins while searching, fills and breathes when connected, turns amber when it needs the driver. */
@@ -164,7 +170,10 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
 
 enum class Lamp { ON, OFF, ALERT }
 
-/** One indicator light, like a car's instrument cluster: teal when fine, amber when it needs the driver, dim when off. */
+/**
+ * One indicator light, like a car's instrument cluster: teal when fine, amber when it needs the
+ * driver, dim when off.
+ */
 @Composable
 fun Telltale(icon: Painter, label: String, lamp: Lamp) {
     val color = when (lamp) {
@@ -179,13 +188,21 @@ fun Telltale(icon: Painter, label: String, lamp: Lamp) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier.size(48.dp).drawBehind {
-                if (lamp != Lamp.OFF) drawCircle(Brush.radialGradient(listOf(color.copy(alpha = 0.3f), Color.Transparent)))
+                if (lamp != Lamp.OFF) {
+                    drawCircle(Brush.radialGradient(listOf(color.copy(alpha = 0.3f), Color.Transparent)))
+                }
             },
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, contentDescription = label, tint = color, modifier = Modifier.size(24.dp).scale(pulse))
         }
-        Text(label.uppercase(), color = if (lamp == Lamp.OFF) Color(0xFF56656B) else Dash.Muted, fontSize = 10.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Bold)
+        Text(
+            label.uppercase(),
+            color = if (lamp == Lamp.OFF) Color(0xFF56656B) else Dash.Muted,
+            fontSize = 10.sp,
+            letterSpacing = 1.sp,
+            fontWeight = FontWeight.Bold,
+        )
     }
 }
 
@@ -218,7 +235,13 @@ fun AmberButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = Color(0xFF1A0F02), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+        Text(
+            text,
+            color = Color(0xFF1A0F02),
+            fontSize = 15.sp,
+            fontWeight = FontWeight.ExtraBold,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -230,7 +253,9 @@ fun DashLink(text: String, onClick: () -> Unit) {
         color = Dash.Teal,
         fontSize = 14.sp,
         fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
+        modifier = Modifier.clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
     )
 }
 
@@ -239,7 +264,8 @@ fun DashLink(text: String, onClick: () -> Unit) {
 fun Byline(modifier: Modifier = Modifier) {
     // The build in every screenshot a user sends.
     Text(
-        "${stringResource(R.string.made_by)} · v${dev.aditixl7.BuildConfig.VERSION_NAME} (${dev.aditixl7.BuildConfig.GIT_SHA})",
+        "${stringResource(R.string.made_by)} · v${dev.aditixl7.BuildConfig.VERSION_NAME} " +
+            "(${dev.aditixl7.BuildConfig.GIT_SHA})",
         modifier, color = Dash.Muted, fontSize = 11.sp,
     )
 }
@@ -253,7 +279,13 @@ fun DashTopBar(onOpenSettings: () -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Column {
-            Text(stringResource(R.string.app_name).uppercase(), color = Dash.Teal, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+            Text(
+                stringResource(R.string.app_name).uppercase(),
+                color = Dash.Teal,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 1.5.sp,
+            )
             Byline()
         }
         OutlinedIconButton(onClick = onOpenSettings, modifier = Modifier.padding(8.dp)) {

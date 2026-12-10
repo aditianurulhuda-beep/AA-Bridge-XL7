@@ -41,7 +41,11 @@ class SettingsActivity : AppCompatActivity() {
             updateVideoSummary()
                 val reconnect = dev.caraalink.aa.AaReconnectBus.onVideoSettingsChanged
                 if (reconnect != null) {
-                    Toast.makeText(requireContext(), requireContext().getString(dev.aditixl7.R.string.reconnecting_aa), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        requireContext(),
+                        requireContext().getString(dev.aditixl7.R.string.reconnecting_aa),
+                        Toast.LENGTH_SHORT,
+                    ).show()
                     reconnect()
                 }
             }
@@ -99,7 +103,9 @@ class SettingsActivity : AppCompatActivity() {
 
         private fun promptSaveProfile() {
             val context = requireContext()
-            val input = android.widget.EditText(context).apply { hint = context.getString(dev.aditixl7.R.string.profile_name_hint) }
+            val input = android.widget.EditText(context).apply {
+                hint = context.getString(dev.aditixl7.R.string.profile_name_hint)
+            }
             android.app.AlertDialog.Builder(context)
                 .setTitle(dev.aditixl7.R.string.save_profile_title)
                 .setView(input)
@@ -107,7 +113,11 @@ class SettingsActivity : AppCompatActivity() {
                     val name = input.text.toString().trim()
                     if (name.isNotEmpty()) {
                         CarProfiles.saveProfile(context, name)
-                        Toast.makeText(context, context.getString(dev.aditixl7.R.string.profile_saved, name), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(
+                            context,
+                            context.getString(dev.aditixl7.R.string.profile_saved, name),
+                            Toast.LENGTH_SHORT,
+                        ).show()
                     }
                 }
                 .setNegativeButton(dev.aditixl7.R.string.action_cancel, null)
@@ -118,13 +128,26 @@ class SettingsActivity : AppCompatActivity() {
             val context = requireContext()
             android.app.AlertDialog.Builder(context)
                 .setTitle(name)
-                .setItems(arrayOf(context.getString(dev.aditixl7.R.string.profile_load), context.getString(dev.aditixl7.R.string.profile_delete))) { _, which ->
+                .setItems(
+                    arrayOf(
+                        context.getString(dev.aditixl7.R.string.profile_load),
+                        context.getString(dev.aditixl7.R.string.profile_delete),
+                    ),
+                ) { _, which ->
                     if (which == 0) {
                         CarProfiles.loadProfile(context, name)
-                        Toast.makeText(context, context.getString(dev.aditixl7.R.string.profile_loaded, name), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(
+                            context,
+                            context.getString(dev.aditixl7.R.string.profile_loaded, name),
+                            Toast.LENGTH_SHORT,
+                        ).show()
                     } else {
                         CarProfiles.deleteProfile(context, name)
-                        Toast.makeText(context, context.getString(dev.aditixl7.R.string.profile_deleted, name), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(
+                            context,
+                            context.getString(dev.aditixl7.R.string.profile_deleted, name),
+                            Toast.LENGTH_SHORT,
+                        ).show()
                     }
                 }
                 .setNegativeButton(dev.aditixl7.R.string.action_cancel, null)
@@ -144,11 +167,20 @@ class SettingsActivity : AppCompatActivity() {
             val context = requireContext()
             val prefs = preferenceManager.sharedPreferences
             findPreference<androidx.preference.ListPreference>("video_resolution_mode")?.summary =
-                context.getString(dev.aditixl7.R.string.pref_summary_mode, prefs?.getString("video_resolution_mode", "auto") ?: "auto")
+                context.getString(
+                    dev.aditixl7.R.string.pref_summary_mode,
+                    prefs?.getString("video_resolution_mode", "auto") ?: "auto",
+                )
             findPreference<androidx.preference.ListPreference>("video_frame_rate")?.summary =
-                context.getString(dev.aditixl7.R.string.pref_summary_frame_rate, prefs?.getString("video_frame_rate", "30") ?: "30")
+                context.getString(
+                    dev.aditixl7.R.string.pref_summary_frame_rate,
+                    prefs?.getString("video_frame_rate", "30") ?: "30",
+                )
             findPreference<androidx.preference.ListPreference>("car_orientation")?.summary =
-                context.getString(dev.aditixl7.R.string.pref_summary_shape, prefs?.getString("car_orientation", "auto") ?: "auto")
+                context.getString(
+                    dev.aditixl7.R.string.pref_summary_shape,
+                    prefs?.getString("car_orientation", "auto") ?: "auto",
+                )
         }
 
         private fun updateDpiSummary() {

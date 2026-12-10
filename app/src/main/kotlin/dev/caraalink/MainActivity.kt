@@ -86,7 +86,10 @@ class MainActivity : AppCompatActivity() {
         maybeAutoStartOnAttach(intent, recreated = savedInstanceState != null)
         maybeStartAaTls(intent)
         carLaunchPending = launchedByCar(intent)
-        val firstScreen = if (AppSettings.setupComplete(this) && dev.caraalink.ui.permissionsGranted(this)) Screen.HOME else Screen.SETUP
+        val firstScreen = if (
+            AppSettings.setupComplete(this) &&
+            dev.caraalink.ui.permissionsGranted(this)
+        ) Screen.HOME else Screen.SETUP
         try {
             setContent {
                 // Language is applied in attachBaseContext from the persisted
@@ -98,7 +101,8 @@ class MainActivity : AppCompatActivity() {
                     var showWhatsNew by rememberSaveable { mutableStateOf(false) }
                     // Auto-popup changelog once per version, except when launched by car.
                     val launchedByCarFlag = launchedByCar(intent)
-                    if (!launchedByCarFlag && AppSettings.changelogLastSeenVersion(this@MainActivity) != dev.aditixl7.BuildConfig.VERSION_NAME) {
+                    val seenVersion = AppSettings.changelogLastSeenVersion(this@MainActivity)
+                    if (!launchedByCarFlag && seenVersion != dev.aditixl7.BuildConfig.VERSION_NAME) {
                         val note = dev.caraalink.update.ChangelogRepository.current(this@MainActivity)
                         if (note != null) showWhatsNew = true
                     }
@@ -130,8 +134,14 @@ class MainActivity : AppCompatActivity() {
                                 recreate()
                             },
                         )
-                        Screen.HELP -> HelpScreen(onBack = back, onRunSetup = { fromSettings = false; screen = Screen.SETUP })
-                        Screen.ABOUT -> AboutScreen(onBack = back, onChangelog = { fromSettings = true; screen = Screen.CHANGELOG })
+                        Screen.HELP -> HelpScreen(
+                            onBack = back,
+                            onRunSetup = { fromSettings = false; screen = Screen.SETUP },
+                        )
+                        Screen.ABOUT -> AboutScreen(
+                            onBack = back,
+                            onChangelog = { fromSettings = true; screen = Screen.CHANGELOG },
+                        )
                         Screen.CHANGELOG -> ChangelogScreen(onBack = back)
                     }
                     if (showWhatsNew) {
@@ -139,20 +149,44 @@ class MainActivity : AppCompatActivity() {
                         if (note != null) {
                             androidx.compose.material3.AlertDialog(
                                 onDismissRequest = { },
-                                title = { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(dev.aditixl7.R.string.changelog_whats_new_title)) },
+                                title = {
+                                    androidx.compose.material3.Text(
+                                        androidx.compose.ui.res.stringResource(
+                                            dev.aditixl7.R.string.changelog_whats_new_title,
+                                        ),
+                                    )
+                                },
                                 text = { androidx.compose.material3.Text(note.notes) },
                                 confirmButton = {
                                     androidx.compose.material3.TextButton(onClick = {
-                                        AppSettings.setChangelogLastSeenVersion(this@MainActivity, dev.aditixl7.BuildConfig.VERSION_NAME)
+                                        AppSettings.setChangelogLastSeenVersion(
+                                            this@MainActivity,
+                                            dev.aditixl7.BuildConfig.VERSION_NAME,
+                                        )
                                         showWhatsNew = false
-                                    }) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(dev.aditixl7.R.string.changelog_ok)) }
+                                    }) {
+                                        androidx.compose.material3.Text(
+                                            androidx.compose.ui.res.stringResource(
+                                                dev.aditixl7.R.string.changelog_ok,
+                                            ),
+                                        )
+                                    }
                                 },
                                 dismissButton = {
                                     androidx.compose.material3.TextButton(onClick = {
                                         fromSettings = true; screen = Screen.CHANGELOG
-                                        AppSettings.setChangelogLastSeenVersion(this@MainActivity, dev.aditixl7.BuildConfig.VERSION_NAME)
+                                        AppSettings.setChangelogLastSeenVersion(
+                                            this@MainActivity,
+                                            dev.aditixl7.BuildConfig.VERSION_NAME,
+                                        )
                                         showWhatsNew = false
-                                    }) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(dev.aditixl7.R.string.changelog_view_all)) }
+                                    }) {
+                                        androidx.compose.material3.Text(
+                                            androidx.compose.ui.res.stringResource(
+                                                dev.aditixl7.R.string.changelog_view_all,
+                                            ),
+                                        )
+                                    }
                                 },
                             )
                         }
@@ -234,13 +268,22 @@ class MainActivity : AppCompatActivity() {
         )
         Log.i(TAG, "aa_tls: starting receiver $config")
         AaTlsReceiver(this, config).start()
-        Toast.makeText(this, getString(dev.aditixl7.R.string.aa_tls_started, mode.name, role.name), Toast.LENGTH_SHORT).show()
+        Toast.makeText(
+            this,
+            getString(dev.aditixl7.R.string.aa_tls_started, mode.name, role.name),
+            Toast.LENGTH_SHORT,
+        ).show()
     }
 
     private fun maybeAutoStartOnAttach(intent: Intent?, recreated: Boolean = false) {
         if (intent?.action != UsbManager.ACTION_USB_ACCESSORY_ATTACHED) return
         val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (dev.caraalink.ui.isRepeatedAttach(recreated || fromRecents, dev.caraalink.connection.ConnectionStateHolder.snapshot)) return
+        if (
+            dev.caraalink.ui.isRepeatedAttach(
+                recreated || fromRecents,
+                dev.caraalink.connection.ConnectionStateHolder.snapshot,
+            )
+        ) return
         @Suppress("DEPRECATION")
         val accessory = intent.getParcelableExtra<UsbAccessory>(UsbManager.EXTRA_ACCESSORY) ?: return
         Log.i(TAG, "maybeAutoStartOnAttach: launched via attach intent, starting car session")

@@ -544,25 +544,8 @@
     <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setLastConnectedGateway(context: Context, gw: String)</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setSetupComplete(context: Context, value: Boolean)</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$val wifiTransport = active?.let { cm.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) } ?: false</ID>
-    <ID>MaxLineLength:CarSession.kt$CarSession$/** If the encoder stalls, answer with an empty frame as CarbitLink does; replaying an old one jumps the picture back. */</ID>
-    <ID>MaxLineLength:CarSession.kt$CarSession$ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.RECONNECTING, lastError = "reconnecting...") }</ID>
-    <ID>MaxLineLength:CarSession.kt$CarSession$if (age &gt; MAX_PUSH_LAG_MS / 2) encoder?.setBitRate((lastBitRate * 0.7).toInt()) else if (lastBitRate &gt; 0) encoder?.setBitRate(lastBitRate)</ID>
-    <ID>MaxLineLength:CarSession.kt$CarSession$if (frameRequests &lt;= 3 || frameRequests % 100 == 0L) logger.log("frame request #$frameRequests (queued=${pullQueue.size})")</ID>
-    <ID>MaxLineLength:CarSession.kt$CarSession$logger</ID>
-    <ID>MaxLineLength:CarSession.kt$CarSession$val attached = if (it.phase == ConnectionPhase.DISCONNECTED || it.phase == ConnectionPhase.ERROR) ConnectionPhase.ATTACHED else it.phase</ID>
-    <ID>MaxLineLength:CarSession.kt$CarSession$val bitRate = if (config.bitRate &gt; 0) config.bitRate else dev.caraalink.settings.AppSettings.videoBitrateKbps(context) * 1000</ID>
-    <ID>MaxLineLength:CarSession.kt$CarSession$val data = ByteArray(size).also { b -&gt; buf.duplicate().apply { position(offset); limit(offset + size) }.get(b) }</ID>
-    <ID>MaxLineLength:CarSession.kt$CarSession.&lt;no name provided&gt;$logger</ID>
-    <ID>MaxLineLength:DashParts.kt$"${stringResource(R.string.made_by)} · v${dev.aditixl7.BuildConfig.VERSION_NAME} (${dev.aditixl7.BuildConfig.GIT_SHA})"</ID>
-    <ID>MaxLineLength:DashParts.kt$/** One indicator light, like a car's instrument cluster: teal when fine, amber when it needs the driver, dim when off. */</ID>
-    <ID>MaxLineLength:DashParts.kt$Text(label.uppercase(), color = if (lamp == Lamp.OFF) Color(0xFF56656B) else Dash.Muted, fontSize = 10.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Bold)</ID>
     <ID>MaxLineLength:DashParts.kt$Text(label.uppercase(), color = labelColor, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)</ID>
-    <ID>MaxLineLength:DashParts.kt$Text(stringResource(R.string.app_name).uppercase(), color = Dash.Teal, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)</ID>
-    <ID>MaxLineLength:DashParts.kt$Text(text, color = Color(0xFF1A0F02), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)</ID>
-    <ID>MaxLineLength:DashParts.kt$drawRect(Brush.radialGradient(listOf(glow, Dash.Background), center = Offset(size.width / 2, size.height * 0.3f), radius = size.width * 1.1f))</ID>
     <ID>MaxLineLength:DashParts.kt$fun</ID>
-    <ID>MaxLineLength:DashParts.kt$if (lamp != Lamp.OFF) drawCircle(Brush.radialGradient(listOf(color.copy(alpha = 0.3f), Color.Transparent)))</ID>
-    <ID>MaxLineLength:DashParts.kt$modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp)</ID>
     <ID>MaxLineLength:HomeScreen.kt$!AndroidAutoServer.isRunning() -&gt; { AndroidAutoServer.openSettings(context); prereqSettingsOpened = true }</ID>
     <ID>MaxLineLength:HomeScreen.kt$!AppSettings.isBluetoothEnabled(context) -&gt; AppSettings.openBluetoothSettings(context)</ID>
     <ID>MaxLineLength:HomeScreen.kt$!AppSettings.isBluetoothEnabled(context) -&gt; { AppSettings.openBluetoothSettings(context); prereqSettingsOpened = true }</ID>
@@ -600,15 +583,6 @@
     <ID>MaxLineLength:HomeScreen.kt$stringResource(workflowHint(displayState, serverRunning, hotspotEnabled, bluetoothEnabled, connection, connectionMode, lanMode, wifiEnabled))</ID>
     <ID>MaxLineLength:HomeScreen.kt$val alert = displayState == HomeState.NEEDS_TAP || displayState == HomeState.NOT_FOUND || displayState == HomeState.WIFI_OFF</ID>
     <ID>MaxLineLength:HomeScreen.kt$val cm = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager</ID>
-    <ID>MaxLineLength:MainActivity.kt$MainActivity$AppSettings.setChangelogLastSeenVersion(this@MainActivity, dev.aditixl7.BuildConfig.VERSION_NAME)</ID>
-    <ID>MaxLineLength:MainActivity.kt$MainActivity$Screen.ABOUT -&gt; AboutScreen(onBack = back, onChangelog = { fromSettings = true; screen = Screen.CHANGELOG })</ID>
-    <ID>MaxLineLength:MainActivity.kt$MainActivity$Screen.HELP -&gt; HelpScreen(onBack = back, onRunSetup = { fromSettings = false; screen = Screen.SETUP })</ID>
-    <ID>MaxLineLength:MainActivity.kt$MainActivity$Toast.makeText(this, getString(dev.aditixl7.R.string.aa_tls_started, mode.name, role.name), Toast.LENGTH_SHORT).show()</ID>
-    <ID>MaxLineLength:MainActivity.kt$MainActivity$if</ID>
-    <ID>MaxLineLength:MainActivity.kt$MainActivity$if (dev.caraalink.ui.isRepeatedAttach(recreated || fromRecents, dev.caraalink.connection.ConnectionStateHolder.snapshot)) return</ID>
-    <ID>MaxLineLength:MainActivity.kt$MainActivity$title = { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(dev.aditixl7.R.string.changelog_whats_new_title)) }</ID>
-    <ID>MaxLineLength:MainActivity.kt$MainActivity$val firstScreen = if (AppSettings.setupComplete(this) &amp;&amp; dev.caraalink.ui.permissionsGranted(this)) Screen.HOME else Screen.SETUP</ID>
-    <ID>MaxLineLength:MainActivity.kt$MainActivity$}</ID>
     <ID>MaxLineLength:QdTransport.kt$QdBin$fun speech(): ByteArray</ID>
     <ID>MaxLineLength:QdTransport.kt$QdBin$put("!BIN".toByteArray()).putInt(type).putInt(SIZE).putInt(SIZE).putInt(64).putInt(requestSize).putInt(responseSize).putInt(action)</ID>
     <ID>MaxLineLength:QdTransport.kt$QdBin$return ByteBuffer.allocate(total).put(block(TYPE_HU, 2, 64, 0).putInt(8, total).putInt(64, text.size).array()).put(text).array()</ID>
@@ -628,15 +602,6 @@
     <ID>MaxLineLength:QdTransport.kt$QdTransport.Companion$internal</ID>
     <ID>MaxLineLength:QdTransport.kt$QdTransport.Companion$private const val WHITELIST_ON = """{"AppID":"Mirror","FunctionID":"WhitelistAppOn","Para":{"WhitelistAppOn":1}}"""</ID>
     <ID>MaxLineLength:QdTransport.kt$QdTransport.VideoStream$.</ID>
-    <ID>MaxLineLength:SettingsActivity.kt$SettingsActivity.RootPreferenceFragment$.</ID>
-    <ID>MaxLineLength:SettingsActivity.kt$SettingsActivity.RootPreferenceFragment$Toast.makeText(context, context.getString(dev.aditixl7.R.string.profile_deleted, name), Toast.LENGTH_SHORT).show()</ID>
-    <ID>MaxLineLength:SettingsActivity.kt$SettingsActivity.RootPreferenceFragment$Toast.makeText(context, context.getString(dev.aditixl7.R.string.profile_loaded, name), Toast.LENGTH_SHORT).show()</ID>
-    <ID>MaxLineLength:SettingsActivity.kt$SettingsActivity.RootPreferenceFragment$Toast.makeText(context, context.getString(dev.aditixl7.R.string.profile_saved, name), Toast.LENGTH_SHORT).show()</ID>
-    <ID>MaxLineLength:SettingsActivity.kt$SettingsActivity.RootPreferenceFragment$Toast.makeText(requireContext(), requireContext().getString(dev.aditixl7.R.string.reconnecting_aa), Toast.LENGTH_SHORT).show()</ID>
-    <ID>MaxLineLength:SettingsActivity.kt$SettingsActivity.RootPreferenceFragment$context.getString(dev.aditixl7.R.string.pref_summary_frame_rate, prefs?.getString("video_frame_rate", "30") ?: "30")</ID>
-    <ID>MaxLineLength:SettingsActivity.kt$SettingsActivity.RootPreferenceFragment$context.getString(dev.aditixl7.R.string.pref_summary_mode, prefs?.getString("video_resolution_mode", "auto") ?: "auto")</ID>
-    <ID>MaxLineLength:SettingsActivity.kt$SettingsActivity.RootPreferenceFragment$context.getString(dev.aditixl7.R.string.pref_summary_shape, prefs?.getString("car_orientation", "auto") ?: "auto")</ID>
-    <ID>MaxLineLength:SettingsActivity.kt$SettingsActivity.RootPreferenceFragment$val input = android.widget.EditText(context).apply { hint = context.getString(dev.aditixl7.R.string.profile_name_hint) }</ID>
     <ID>MaxLineLength:SettingsScreen.kt$// Each label reads in its own script's direction (the support row is Arabic on every phone) but stays on the list's side.</ID>
     <ID>MaxLineLength:SettingsScreen.kt$IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, tint = Dash.Teal) }</ID>
     <ID>MaxLineLength:SettingsScreen.kt$Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(shape).background(Dash.Tile).border(1.dp, Dash.TileBorder, shape)</ID>
