@@ -13,6 +13,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -78,6 +79,13 @@ class MainActivity : AppCompatActivity() {
                 }
                 CompositionLocalProvider(LocalContext provides localizedContext) {
                 AaBridgeTheme {
+                // Force the whole subtree to recompose (and re-read string
+                // resources from the new localized context) when the language
+                // changes. stringResource alone does not reliably invalidate
+                // skippable composables when only LocalContext changes, so the
+                // UI stayed in the old language until relaunch. `screen` is
+                // rememberSaveable, so the current page survives the key change.
+                key(language) {
                     var screen by rememberSaveable { mutableStateOf(firstScreen) }
                     var fromSettings by rememberSaveable { mutableStateOf(false) }
                     var showWhatsNew by rememberSaveable { mutableStateOf(false) }
@@ -137,6 +145,7 @@ class MainActivity : AppCompatActivity() {
                             )
                         }
                     }
+                }
                 }
                 }
             }
