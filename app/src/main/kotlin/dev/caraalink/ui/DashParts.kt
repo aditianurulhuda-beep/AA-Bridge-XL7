@@ -93,7 +93,13 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
         RingMode.CONNECTING -> Color(0xFF22C55E)
         RingMode.FULL -> Color(0xFFEF4444)
     }
-    val colors = if (mode == RingMode.ALERT) listOf(Color(0xFFEF4444), Color(0xFFDC2626), Color(0xFFEF4444)) else listOf(arcColor, arcColor, arcColor)
+    // Consistent shading for every state: light -> base -> dark sweep.
+    val (gradLight, gradDark) = when (arcColor) {
+        Color(0xFFEF4444) -> Color(0xFFF87171) to Color(0xFFDC2626)
+        Color(0xFF22C55E) -> Color(0xFF4ADE80) to Color(0xFF16A34A)
+        else -> Color(0xFFD1D5DB) to Color(0xFF6B7280)
+    }
+    val colors = listOf(gradLight, arcColor, gradDark)
     Box(modifier.size(176.dp).border(BorderStroke(3.dp, Brush.sweepGradient(listOf(Color(0xFF555555), Color(0xFF222222), Color(0xFF555555)))), CircleShape).clip(CircleShape).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val width = 11.dp.toPx()
@@ -103,10 +109,6 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
             drawCircle(Brush.radialGradient(listOf(Color(0xFF4A4A4A), Color(0xFF1F1F1F))), center = Offset(size.width/2f, size.height/2f), radius = size.minDimension/2f)
             drawArc(Dash.Track, 0f, 360f, false, topLeft, arcSize, style = Stroke(width))
             val isSearchingOrConnecting = mode == RingMode.SEARCHING || mode == RingMode.CONNECTING
-            if (mode == RingMode.IDLE) {
-                drawArc(Brush.sweepGradient(listOf(Color(0xFFEF4444), Color(0xFFEF4444))), 0f, 360f, false, topLeft, arcSize, style = Stroke(width, cap = StrokeCap.Round))
-                return@Canvas
-            }
             val brush = Brush.sweepGradient(colors)
             val sweep = if (isSearchingOrConnecting) 360f else 360f
             val glowAlpha = if (isSearchingOrConnecting) 0.35f else 0.3f * breath
