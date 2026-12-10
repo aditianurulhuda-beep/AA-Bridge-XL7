@@ -78,11 +78,15 @@ private val SETUP_PERMISSIONS = buildList {
 
 private fun Context.granted(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
-fun permissionsGranted(context: Context): Boolean =
-    NotificationManagerCompat.from(context).areNotificationsEnabled() &&
-        (context.granted(Manifest.permission.ACCESS_COARSE_LOCATION) || context.granted(Manifest.permission.ACCESS_FINE_LOCATION)) &&
+fun permissionsGranted(context: Context): Boolean {
+    val hasLocation = context.granted(Manifest.permission.ACCESS_COARSE_LOCATION) ||
+        context.granted(Manifest.permission.ACCESS_FINE_LOCATION)
+    return NotificationManagerCompat.from(context).areNotificationsEnabled() &&
+        hasLocation &&
         context.granted(Manifest.permission.RECORD_AUDIO) &&
-        (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || context.granted(Manifest.permission.BLUETOOTH_CONNECT))
+        (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            context.granted(Manifest.permission.BLUETOOTH_CONNECT))
+}
 
 private fun progress(context: Context, serverRunning: Boolean) = SetupProgress(
     permissionsGranted = permissionsGranted(context),
@@ -121,7 +125,11 @@ fun SetupScreen(onDone: () -> Unit, activity: android.app.Activity) {
             Column(Modifier.padding(horizontal = 24.dp)) {
                 Text(stringResource(R.string.setup_title), style = MaterialTheme.typography.headlineMedium)
                 Spacer(Modifier.height(4.dp))
-                Text(stringResource(R.string.setup_subtitle), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.setup_subtitle),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Spacer(Modifier.height(20.dp))
 
                 StepCard(1, step, R.string.setup_perm_title, R.string.setup_perm_body) {
@@ -129,8 +137,10 @@ fun SetupScreen(onDone: () -> Unit, activity: android.app.Activity) {
                         android.util.Log.d("SetupScreen", "perm button tap: requested=$requested, activity=$activity")
                         if (requested) {
                             context.startActivity(
-                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                Intent(
+                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.parse("package:${context.packageName}"),
+                                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                             )
                         } else {
                             ActivityCompat.requestPermissions(activity, SETUP_PERMISSIONS, 0)
@@ -149,7 +159,10 @@ fun SetupScreen(onDone: () -> Unit, activity: android.app.Activity) {
                 }
                 StepCard(2, step, R.string.setup_dev_title, R.string.setup_dev_body) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
                             DevGuideRow(Icons.Rounded.Settings, stringResource(R.string.setup_dev_guide_1))
                             DevGuideRow(Icons.Rounded.MoreVert, stringResource(R.string.setup_dev_guide_2))
                             DevGuideRow(Icons.Rounded.Done, stringResource(R.string.setup_dev_guide_3))
@@ -191,7 +204,9 @@ private fun StepCard(number: Int, current: Int, title: Int, body: Int, action: (
     val active = number == current
     Card(
         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-        colors = CardDefaults.cardColors(containerColor = if (active) colors.surfaceContainerHigh else colors.surfaceContainerLow),
+        colors = CardDefaults.cardColors(
+            containerColor = if (active) colors.surfaceContainerHigh else colors.surfaceContainerLow,
+        ),
         border = if (active) BorderStroke(1.5.dp, colors.primary) else null,
     ) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -207,7 +222,12 @@ private fun StepCard(number: Int, current: Int, title: Int, body: Int, action: (
                 contentAlignment = Alignment.Center,
             ) {
                 if (done) {
-                    Icon(Icons.Rounded.Check, contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(20.dp))
+                    Icon(
+                        Icons.Rounded.Check,
+                        contentDescription = null,
+                        tint = colors.onPrimary,
+                        modifier = Modifier.size(20.dp),
+                    )
                 } else {
                     Text(
                         number.toString(),

@@ -131,19 +131,32 @@ class MirrorControlChannel(
         // the sniffer is on, log every message with a hex preview.
         val sniffing = context != null && dev.caraalink.settings.AppSettings.verboseLogging(context)
         if (type != REQ_SCREEN_EVENT && type != REQ_HEARTBEAT) {
-            logger.log("MIRROR ctrl 0x%04X len=%d".format(type, body.size) + if (sniffing) " " + dev.caraalink.diagnostics.ProtocolSniffer.hexPreview(body) else "")
+            val preview = if (sniffing) {
+                " " + dev.caraalink.diagnostics.ProtocolSniffer.hexPreview(body)
+            } else {
+                ""
+            }
+            logger.log("MIRROR ctrl 0x%04X len=%d".format(type, body.size) + preview)
         } else if (sniffing) {
-            logger.log("MIRROR ctrl 0x%04X len=%d [sniff] ".format(type, body.size) + dev.caraalink.diagnostics.ProtocolSniffer.hexPreview(body))
+            logger.log(
+                "MIRROR ctrl 0x%04X len=%d [sniff] ".format(type, body.size) +
+                    dev.caraalink.diagnostics.ProtocolSniffer.hexPreview(body),
+            )
         }
         when (type) {
-            REQ_GET_VERSION -> stream.write(req(0x31, ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putInt(5002).putInt(1).array()))
+            REQ_GET_VERSION -> {
+                val versionBody = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putInt(5002).putInt(1).array()
+                stream.write(req(0x31, versionBody))
+            }
             REQ_HEARTBEAT -> stream.write(req(0x41, null))
             REQ_CONFIG_CAPTURE -> {
                 val cfg = CaptureConfig.parse(body)
                 logger.log("CONFIG_CAPTURE $cfg")
                 host.onCaptureConfig(cfg)
-                val rly = ByteBuffer.allocate(if (cfg.supportExtendProtocol != 0) 9 else 8).order(ByteOrder.LITTLE_ENDIAN)
-                    .putInt(H264).putShort(cfg.encodeWidth.toShort()).putShort(cfg.encodeHeight.toShort())
+                val rly = ByteBuffer.allocate(if (cfg.supportExtendProtocol != 0) 9 else 8)
+                    .order(ByteOrder.LITTLE_ENDIAN)
+                    .putInt(H264)
+                    .putShort(cfg.encodeWidth.toShort()).putShort(cfg.encodeHeight.toShort())
                 if (cfg.supportExtendProtocol != 0) rly.put(cfg.supportExtendProtocol.toByte())
                 stream.write(req(0x11, rly.array()))
             }

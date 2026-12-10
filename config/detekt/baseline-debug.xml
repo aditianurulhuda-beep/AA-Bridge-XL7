@@ -51,7 +51,7 @@
     <ID>LongParameterList:QdTransport.kt$QdFrames$(w: Int, h: Int, encodingType: Int, fps: Int, bitRate: Int, interval: Int)</ID>
     <ID>LongParameterList:QdTransport.kt$QdTransport.Companion$(now: Long, startedAt: Long, lastReadAt: Long, carSpoke: Boolean, carInfo: Boolean, writeSince: Long)</ID>
     <ID>LongParameterList:WorkflowStepper.kt$( serverRunning: Boolean, connection: ConnectionSnapshot, hotspotEnabled: Boolean, bluetoothEnabled: Boolean, connectionMode: String = "wireless", lanMode: String = "hotspot", wifiEnabled: Boolean = false, )</ID>
-    <ID>LongParameterList:WorkflowStepper.kt$(state: HomeState, serverRunning: Boolean, hotspotEnabled: Boolean, bluetoothEnabled: Boolean, connection: ConnectionSnapshot, connectionMode: String = "wireless", lanMode: String = "hotspot", wifiEnabled: Boolean = false)</ID>
+    <ID>LongParameterList:WorkflowStepper.kt$( state: HomeState, serverRunning: Boolean, hotspotEnabled: Boolean, bluetoothEnabled: Boolean, connection: ConnectionSnapshot, connectionMode: String = "wireless", lanMode: String = "hotspot", wifiEnabled: Boolean = false, )</ID>
     <ID>LoopWithTooManyJumpStatements:AaTlsChannel.kt$AaTlsChannel$while</ID>
     <ID>LoopWithTooManyJumpStatements:AaTlsHandshake.kt$AaTlsHandshake$while</ID>
     <ID>LoopWithTooManyJumpStatements:AaTlsReceiver.kt$AaTlsReceiver$while</ID>
@@ -531,10 +531,6 @@
     <ID>MaxLineLength:AaSessionProbe.kt$AaSessionProbe$val chBody = if (message.payload.size &gt;= 2) message.payload.copyOfRange(2, message.payload.size) else ByteArray(0)</ID>
     <ID>MaxLineLength:AaSessionProbe.kt$AaSessionProbe$val hex = if (sniffing) " " + dev.caraalink.diagnostics.ProtocolSniffer.hexPreview(chBody) else ""</ID>
     <ID>MaxLineLength:AaSessionProbe.kt$AaSessionProbe$}</ID>
-    <ID>MaxLineLength:AdbHandshakeProbe.kt$AdbHandshakeProbe$ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ERROR, lastError = "openAccessory() returned null") }</ID>
-    <ID>MaxLineLength:AdbHandshakeProbe.kt$AdbHandshakeProbe$it.copy(phase = ConnectionPhase.SNIFFING, accessoryManufacturer = accessory.manufacturer, accessoryModel = accessory.model, lastError = null)</ID>
-    <ID>MaxLineLength:AdbHandshakeProbe.kt$AdbHandshakeProbe$send(conn, "CNXN v=0x${Integer.toHexString(version)} maxdata=$maxData", buildAdbMessage(CMD_CNXN, version, maxData, payload))</ID>
-    <ID>MaxLineLength:AdbHandshakeProbe.kt$AdbHandshakeProbe$send(conn, "WRTE pxc head 0x${Integer.toHexString(cmd + 1)}", buildAdbMessage(CMD_WRTE, LOCAL_STREAM_ID, message.arg0, reply))</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$fun autoStartOnHeadUnit(context: Context): Boolean</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$fun carConnectedOnce(context: Context): Boolean</ID>
     <ID>MaxLineLength:AppSettings.kt$AppSettings$fun carDisplayName(context: Context): String</ID>
@@ -613,10 +609,6 @@
     <ID>MaxLineLength:MainActivity.kt$MainActivity$title = { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(dev.aditixl7.R.string.changelog_whats_new_title)) }</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$val firstScreen = if (AppSettings.setupComplete(this) &amp;&amp; dev.caraalink.ui.permissionsGranted(this)) Screen.HOME else Screen.SETUP</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$}</ID>
-    <ID>MaxLineLength:MirrorChannels.kt$MirrorControlChannel$REQ_GET_VERSION -&gt; stream.write(req(0x31, ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putInt(5002).putInt(1).array()))</ID>
-    <ID>MaxLineLength:MirrorChannels.kt$MirrorControlChannel$logger.log("MIRROR ctrl 0x%04X len=%d [sniff] ".format(type, body.size) + dev.caraalink.diagnostics.ProtocolSniffer.hexPreview(body))</ID>
-    <ID>MaxLineLength:MirrorChannels.kt$MirrorControlChannel$logger.log("MIRROR ctrl 0x%04X len=%d".format(type, body.size) + if (sniffing) " " + dev.caraalink.diagnostics.ProtocolSniffer.hexPreview(body) else "")</ID>
-    <ID>MaxLineLength:MirrorChannels.kt$MirrorControlChannel$val</ID>
     <ID>MaxLineLength:QdTransport.kt$QdBin$fun speech(): ByteArray</ID>
     <ID>MaxLineLength:QdTransport.kt$QdBin$put("!BIN".toByteArray()).putInt(type).putInt(SIZE).putInt(SIZE).putInt(64).putInt(requestSize).putInt(responseSize).putInt(action)</ID>
     <ID>MaxLineLength:QdTransport.kt$QdBin$return ByteBuffer.allocate(total).put(block(TYPE_HU, 2, 64, 0).putInt(8, total).putInt(64, text.size).array()).put(text).array()</ID>
@@ -679,17 +671,6 @@
     <ID>MaxLineLength:SettingsScreen.kt$val descRes = if (mode == "auto") R.string.settings_car_screen_shape_auto_desc else if (mode == "landscape") R.string.settings_car_screen_shape_landscape_desc else R.string.settings_car_screen_shape_portrait_desc</ID>
     <ID>MaxLineLength:SettingsScreen.kt$val descRes = if (mode == "auto") R.string.settings_connection_mode_auto_desc else if (mode == "usb") R.string.settings_connection_mode_usb_desc else R.string.settings_connection_mode_wireless_desc</ID>
     <ID>MaxLineLength:SettingsScreen.kt$}</ID>
-    <ID>MaxLineLength:SetupScreen.kt$(context.granted(Manifest.permission.ACCESS_COARSE_LOCATION) || context.granted(Manifest.permission.ACCESS_FINE_LOCATION))</ID>
-    <ID>MaxLineLength:SetupScreen.kt$Column</ID>
-    <ID>MaxLineLength:SetupScreen.kt$Icon(Icons.Rounded.Check, contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(20.dp))</ID>
-    <ID>MaxLineLength:SetupScreen.kt$Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))</ID>
-    <ID>MaxLineLength:SetupScreen.kt$Text(stringResource(R.string.setup_subtitle), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:SetupScreen.kt$colors = CardDefaults.cardColors(containerColor = if (active) colors.surfaceContainerHigh else colors.surfaceContainerLow)</ID>
-    <ID>MaxLineLength:UpdateChecker.kt$UpdateChecker$UpdateInfo("Update available: v$tag", finalUrl, "https://github.com/$OWNER/$REPO/releases/latest/download/AA-Bridge-XL7.apk")</ID>
-    <ID>MaxLineLength:UpdateChecker.kt$UpdateChecker$if (info.apkUrl != null) downloadAndInstall(context, info.apkUrl, info.title) else openPage(context, info.htmlUrl)</ID>
-    <ID>MaxLineLength:UpdateChecker.kt$UpdateChecker$result.isFailure -&gt; if (manual) toast(context, context.getString(dev.aditixl7.R.string.update_check_failed, result.exceptionOrNull()?.message ?: ""))</ID>
-    <ID>MaxLineLength:UpdateChecker.kt$UpdateChecker$val</ID>
-    <ID>MaxLineLength:UpdateChecker.kt$UpdateChecker$val intent = Intent(context, context.javaClass).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)</ID>
     <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService$ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ERROR, lastError = "No USB accessory permission") }</ID>
     <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService$ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ERROR, lastError = "openAccessory() returned null") }</ID>
     <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService$ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or location</ID>
@@ -709,11 +690,6 @@
     <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService.&lt;no name provided&gt;$mediaLog.log("avrcp ${codeName} action=${event.action} repeat=${event.repeatCount} downTime=${event.downTime}")</ID>
     <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService.Companion$/** QDLink ignores a cable session within 6 s of the last one (Shams-eldin's Emgrand Auto, from QDLink's code). */</ID>
     <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService.Companion$snapshot.phase == ConnectionPhase.ERROR &amp;&amp; previous != ConnectionPhase.ERROR &amp;&amp; snapshot.link != CarLink.WIRELESS</ID>
-    <ID>MaxLineLength:WorkflowStepper.kt$Box(Modifier.fillMaxWidth(progress).height(4.dp).clip(RoundedCornerShape(2.dp)).background(if (progress &gt; 0.99f) Color(0xFF22C55E) else Dash.Teal))</ID>
-    <ID>MaxLineLength:WorkflowStepper.kt$Row</ID>
-    <ID>MaxLineLength:WorkflowStepper.kt$androidx.compose.material3.Icon(painterResource(res), contentDescription = null, tint = color, modifier = Modifier.size(20.dp))</ID>
-    <ID>MaxLineLength:WorkflowStepper.kt$connectionMode == "wireless" &amp;&amp; !(if (lanMode == "wifi") wifiEnabled else hotspotEnabled) -&gt; R.string.hint_turn_on_hotspot</ID>
-    <ID>MaxLineLength:WorkflowStepper.kt$fun</ID>
     <ID>NestedBlockDepth:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun feed(aacFrame: ByteArray)</ID>
     <ID>NestedBlockDepth:AaSessionProbe.kt$AaSessionProbe$private fun attemptOnce(): Boolean</ID>
     <ID>NestedBlockDepth:AaTlsHandshake.kt$AaTlsHandshake$fun handshake()</ID>

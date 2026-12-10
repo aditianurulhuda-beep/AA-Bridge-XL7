@@ -58,7 +58,11 @@ fun WorkflowStepper(
         animateFloatAsState(if (stages[i].done) 1f else 0f, tween(600), label = "p$i")
     }
 
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         stages.forEachIndexed { index, stage ->
             StageIcon(stage.iconRes, stage.done, active == index)
             if (index < stages.size - 1) {
@@ -76,20 +80,38 @@ private fun StageIcon(res: Int, done: Boolean, active: Boolean) {
         else -> Color(0xFF34444A)
     }
     Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
-        androidx.compose.material3.Icon(painterResource(res), contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+        androidx.compose.material3.Icon(
+            painterResource(res),
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 
 @Composable
 private fun ProgressBar(progress: Float) {
     Box(Modifier.width(40.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF34444A))) {
-        Box(Modifier.fillMaxWidth(progress).height(4.dp).clip(RoundedCornerShape(2.dp)).background(if (progress > 0.99f) Color(0xFF22C55E) else Dash.Teal))
+        Box(
+            Modifier.fillMaxWidth(progress).height(4.dp).clip(RoundedCornerShape(2.dp))
+                .background(if (progress > 0.99f) Color(0xFF22C55E) else Dash.Teal),
+        )
     }
 }
 
-fun workflowHint(state: HomeState, serverRunning: Boolean, hotspotEnabled: Boolean, bluetoothEnabled: Boolean, connection: ConnectionSnapshot, connectionMode: String = "wireless", lanMode: String = "hotspot", wifiEnabled: Boolean = false): Int = when {
+fun workflowHint(
+    state: HomeState,
+    serverRunning: Boolean,
+    hotspotEnabled: Boolean,
+    bluetoothEnabled: Boolean,
+    connection: ConnectionSnapshot,
+    connectionMode: String = "wireless",
+    lanMode: String = "hotspot",
+    wifiEnabled: Boolean = false,
+): Int = when {
     !serverRunning -> R.string.hint_turn_on_aa_server
-    connectionMode == "wireless" && !(if (lanMode == "wifi") wifiEnabled else hotspotEnabled) -> R.string.hint_turn_on_hotspot
+    connectionMode == "wireless" &&
+        !(if (lanMode == "wifi") wifiEnabled else hotspotEnabled) -> R.string.hint_turn_on_hotspot
     connectionMode == "wireless" && !bluetoothEnabled -> R.string.hint_turn_on_bluetooth
     connection.link == CarLink.NONE -> R.string.hint_connect_headunit
     else -> when (state) {

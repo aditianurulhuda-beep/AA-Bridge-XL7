@@ -51,7 +51,10 @@ object UpdateChecker {
             logger(context).log("update check: ${result.exceptionOrNull() ?: outcome ?: "up to date"}")
             android.os.Handler(android.os.Looper.getMainLooper()).post {
                 when {
-                    result.isFailure -> if (manual) toast(context, context.getString(dev.aditixl7.R.string.update_check_failed, result.exceptionOrNull()?.message ?: ""))
+                    result.isFailure -> if (manual) {
+                        val message = result.exceptionOrNull()?.message ?: ""
+                        toast(context, context.getString(dev.aditixl7.R.string.update_check_failed, message))
+                    }
                     outcome != null -> promptUpdate(context, outcome)
                     manual -> toast(context, context.getString(dev.aditixl7.R.string.update_latest))
                 }
@@ -82,7 +85,8 @@ object UpdateChecker {
     }
 
     private fun checkViaRedirect(): UpdateInfo? {
-        val conn = (URL("https://github.com/$OWNER/$REPO/releases/latest").openConnection() as HttpURLConnection).apply {
+        val url = URL("https://github.com/$OWNER/$REPO/releases/latest")
+        val conn = (url.openConnection() as HttpURLConnection).apply {
             connectTimeout = 5000
             readTimeout = 5000
             instanceFollowRedirects = true
@@ -95,7 +99,11 @@ object UpdateChecker {
             val tag = Regex("/releases/tag/v?([^/?#]+)").find(finalUrl)?.groupValues?.get(1)?.removePrefix("v")
                 ?: return null
             if (tag == BuildConfig.VERSION_NAME) return null
-            UpdateInfo("Update available: v$tag", finalUrl, "https://github.com/$OWNER/$REPO/releases/latest/download/AA-Bridge-XL7.apk")
+            UpdateInfo(
+                "Update available: v$tag",
+                finalUrl,
+                "https://github.com/$OWNER/$REPO/releases/latest/download/AA-Bridge-XL7.apk",
+            )
         } finally {
             conn.disconnect()
         }
@@ -153,7 +161,11 @@ object UpdateChecker {
                 ),
             )
             .setPositiveButton(dev.aditixl7.R.string.update_download_button) { _, _ ->
-                if (info.apkUrl != null) downloadAndInstall(context, info.apkUrl, info.title) else openPage(context, info.htmlUrl)
+                if (info.apkUrl != null) {
+                    downloadAndInstall(context, info.apkUrl, info.title)
+                } else {
+                    openPage(context, info.htmlUrl)
+                }
             }
             .setNegativeButton(dev.aditixl7.R.string.update_later, null)
             .show()
@@ -216,7 +228,9 @@ object UpdateChecker {
         // Tapping the notification re-opens the app rather than a browser --
         // MainActivity.onCreate() runs checkIfDue() again, which re-shows the
         // download dialog since the same newer version is still out there.
-        val intent = Intent(context, context.javaClass).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val intent = Intent(context, context.javaClass).addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP,
+        )
         val pendingIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(dev.aditixl7.R.drawable.ic_stat_bridge)

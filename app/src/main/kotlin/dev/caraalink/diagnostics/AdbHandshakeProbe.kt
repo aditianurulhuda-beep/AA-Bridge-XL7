@@ -44,14 +44,21 @@ class AdbHandshakeProbe(private val context: Context) {
         val conn = UsbAccessoryConnection.open(context, accessory)
         if (conn == null) {
             Log.e(TAG, "start: openAccessory() returned null")
-            ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ERROR, lastError = "openAccessory() returned null") }
+            ConnectionStateHolder.update {
+                it.copy(phase = ConnectionPhase.ERROR, lastError = "openAccessory() returned null")
+            }
             running.set(false)
             return
         }
         connection = conn
         logger.log("Opened accessory manufacturer=${accessory.manufacturer} model=${accessory.model}")
         ConnectionStateHolder.update {
-            it.copy(phase = ConnectionPhase.SNIFFING, accessoryManufacturer = accessory.manufacturer, accessoryModel = accessory.model, lastError = null)
+            it.copy(
+                phase = ConnectionPhase.SNIFFING,
+                accessoryManufacturer = accessory.manufacturer,
+                accessoryModel = accessory.model,
+                lastError = null,
+            )
         }
 
         readThread = Thread({
@@ -138,7 +145,11 @@ class AdbHandshakeProbe(private val context: Context) {
         val version = if (newVersion) VERSION_SKIP_CHECKSUM else VERSION
         val maxData = if (newVersion) hostMaxData else MAX_DATA
         val payload = "device::ro.product.name=jadbd".toByteArray(Charsets.US_ASCII)
-        send(conn, "CNXN v=0x${Integer.toHexString(version)} maxdata=$maxData", buildAdbMessage(CMD_CNXN, version, maxData, payload))
+        send(
+            conn,
+            "CNXN v=0x${Integer.toHexString(version)} maxdata=$maxData",
+            buildAdbMessage(CMD_CNXN, version, maxData, payload),
+        )
     }
 
     /**
@@ -175,7 +186,11 @@ class AdbHandshakeProbe(private val context: Context) {
         if (cmd xor len != bb.getInt(8) || cmd != PXC_MAIN_CHANNEL) return
         val reply = ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN)
             .putInt(cmd + 1).putInt(16).putInt((cmd + 1) xor 16).putInt(bb.getInt(12)).array()
-        send(conn, "WRTE pxc head 0x${Integer.toHexString(cmd + 1)}", buildAdbMessage(CMD_WRTE, LOCAL_STREAM_ID, message.arg0, reply))
+        send(
+            conn,
+            "WRTE pxc head 0x${Integer.toHexString(cmd + 1)}",
+            buildAdbMessage(CMD_WRTE, LOCAL_STREAM_ID, message.arg0, reply),
+        )
     }
 
     /**
