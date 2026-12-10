@@ -170,7 +170,9 @@ class AaSessionProbe(
     // feed() calls were queued on the SAME single mediaExecutor thread as
     // video decode, so a video backlog delayed audio right along with it.
     // A separate thread means one falling behind can't stall the other.
-    private val audioExecutor = Executors.newSingleThreadExecutor { r -> Thread(r, "AaSessionProbe-audio").apply { isDaemon = true } }
+    private val audioExecutor = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "AaSessionProbe-audio").apply { isDaemon = true }
+    }
 
     /**
      * Sends one touch event on the INPUT_SOURCE channel: `InputReport{
@@ -439,9 +441,15 @@ class AaSessionProbe(
                 if (night == nightSent) return
                 nightSent = night
                 logger.log("TX SENSOR_EVENT night=$night")
-                val batch = AaProtobuf.Writer().message(10, AaProtobuf.Writer().bool(1, night).build()).build() // night_mode
-                runCatching { channel.sendChannelSpecific(AaServiceDiscovery.CHANNEL_SENSOR, AaFraming.MSG_SENSOR_EVENT, batch) }
-                    .onFailure { logger.log("SENSOR_EVENT send failed: $it") }
+                val nightMode = AaProtobuf.Writer().bool(1, night).build()
+                val batch = AaProtobuf.Writer().message(10, nightMode).build() // night_mode
+                runCatching {
+                    channel.sendChannelSpecific(
+                        AaServiceDiscovery.CHANNEL_SENSOR,
+                        AaFraming.MSG_SENSOR_EVENT,
+                        batch,
+                    )
+                }.onFailure { logger.log("SENSOR_EVENT send failed: $it") }
             }
             while ((running.get() || draining) && (everEstablished || index < config.maxMessages)) {
                 index++
@@ -454,7 +462,11 @@ class AaSessionProbe(
                 lastMessageAt = System.currentTimeMillis()
                 if (message.channelId != AaFraming.CHANNEL_CONTROL) {
                     val chId = AaFraming.controlMessageId(message.payload)
-                    val chBody = if (message.payload.size >= 2) message.payload.copyOfRange(2, message.payload.size) else ByteArray(0)
+                    val chBody = if (message.payload.size >= 2) {
+                        message.payload.copyOfRange(2, message.payload.size)
+                    } else {
+                        ByteArray(0)
+                    }
                     // MEDIA_DATA fires once per video/audio frame -- DiagnosticLogger
                     // does a synchronous file write per call, so logging every one of
                     // those unconditionally was quietly throttling the decode loop.
@@ -462,7 +474,11 @@ class AaSessionProbe(
                     // (open/setup/focus messages) is rare enough to always log.
                     val sniffing = dev.caraalink.settings.AppSettings.verboseLogging(context)
                     if (chId != AaFraming.MSG_MEDIA_DATA || sniffing) {
-                        val hex = if (sniffing) " " + dev.caraalink.diagnostics.ProtocolSniffer.hexPreview(chBody) else ""
+                        val hex = if (sniffing) {
+                            " " + dev.caraalink.diagnostics.ProtocolSniffer.hexPreview(chBody)
+                        } else {
+                            ""
+                        }
                         logger.log(
                             "MESSAGE on ${AaFraming.channelName(message.channelId)} " +
                                 "${AaFraming.controlMessageName(chId ?: -1)} (${chBody.size}B)$hex",
@@ -528,9 +544,14 @@ class AaSessionProbe(
                             // sent right after the setup response grants the phone focus
                             // to start encoding video.
                             val focus = AaProtobuf.Writer().int(1, 1).bool(2, false).build()
-                            channel.sendChannelSpecific(message.channelId, AaFraming.MSG_MEDIA_VIDEO_FOCUS_NOTIFICATION, focus)
+                            channel.sendChannelSpecific(
+                                message.channelId,
+                                AaFraming.MSG_MEDIA_VIDEO_FOCUS_NOTIFICATION,
+                                focus,
+                            )
                         }
-                    } else if (chId == AaFraming.MSG_MEDIA_START &&
+                    } else if (
+                        chId == AaFraming.MSG_MEDIA_START &&
                         (message.channelId == AaServiceDiscovery.CHANNEL_MEDIA_SINK_VIDEO ||
                             message.channelId == AaServiceDiscovery.CHANNEL_MEDIA_SINK_MEDIA_AUDIO)
                     ) {
@@ -540,7 +561,10 @@ class AaSessionProbe(
                         val session = AaProtobuf.parse(chBody).firstOrNull { it.number == 1 }?.varint?.toInt() ?: 0
                         avAckManager.recordSession(message.channelId, session)
                         logger.log("RX MEDIA_START on ${AaFraming.channelName(message.channelId)} session=$session")
-                    } else if (chId == AaFraming.MSG_MEDIA_DATA && message.channelId == AaServiceDiscovery.CHANNEL_MEDIA_SINK_VIDEO) {
+                    } else if (
+                        chId == AaFraming.MSG_MEDIA_DATA &&
+                        message.channelId == AaServiceDiscovery.CHANNEL_MEDIA_SINK_VIDEO
+                    ) {
                         // handleMediaWithTimestampIndication(): payload is an
                         // 8-byte big-endian Timestamp (microseconds) followed
                         // by the raw H.264 Annex-B bytes.
@@ -562,7 +586,10 @@ class AaSessionProbe(
                         // for decode, so a slow/dropped decode doesn't also
                         // stall the phone's own send side.
                         avAckManager.sendAvAck(message.channelId)
-                    } else if (chId == AaFraming.MSG_MEDIA_CODEC_CONFIG && message.channelId == AaServiceDiscovery.CHANNEL_MEDIA_SINK_VIDEO) {
+                    } else if (
+                        chId == AaFraming.MSG_MEDIA_CODEC_CONFIG &&
+                        message.channelId == AaServiceDiscovery.CHANNEL_MEDIA_SINK_VIDEO
+                    ) {
                         // SPS/PPS, no timestamp prefix (unlike MEDIA_MESSAGE_DATA) --
                         // feed as-is, timestamp 0, ahead of the IDR frame that follows it.
                         logger.log("RX MEDIA_CODEC_CONFIG on MEDIA_SINK_VIDEO (${chBody.size}B)")
@@ -592,7 +619,12 @@ class AaSessionProbe(
                                 // whatever was already playing and never resuming it,
                                 // since music doesn't resend its own config afterward.
                                 val player = audioPlayer
-                                    ?: AaAudioPlayer(context, sampleRate = 48_000, channelCount = 2, preview = config.preview).also { audioPlayer = it }
+                                    ?: AaAudioPlayer(
+                                        context,
+                                        sampleRate = 48_000,
+                                        channelCount = 2,
+                                        preview = config.preview,
+                                    ).also { audioPlayer = it }
                                 audioExecutor.execute { player.setCodecConfig(chBody) }
                             }
                         } else if (chBody.size > 8) {
@@ -606,7 +638,8 @@ class AaSessionProbe(
                         // AudioTrack-timing bug after all).
                         avAckManager.sendAvAck(message.channelId)
                     } else if (chId == AaFraming.MSG_MEDIA_VIDEO_FOCUS_REQUEST) {
-                        // NATIVE(2) is the driver's Exit (as openauto reads it) unless the reason is PHONE_SCREEN_OFF(1). Phones
+                        // NATIVE(2) is the driver's Exit (as openauto reads it) unless the reason
+                        // is PHONE_SCREEN_OFF(1). Phones
                         // also send one at startup, so it only counts once video has arrived on this connection.
                         val fields = AaProtobuf.parse(chBody)
                         val mode = fields.firstOrNull { it.number == 2 }?.varint
@@ -614,7 +647,11 @@ class AaSessionProbe(
                         logger.log("RX VIDEO_FOCUS_REQUEST mode=$mode reason=$reason")
                         if (mode == 2L && reason != 1L && videoThisConnection) stop() else {
                             val focus = AaProtobuf.Writer().int(1, 1).bool(2, false).build() // PROJECTED
-                            channel.sendChannelSpecific(message.channelId, AaFraming.MSG_MEDIA_VIDEO_FOCUS_NOTIFICATION, focus)
+                            channel.sendChannelSpecific(
+                                message.channelId,
+                                AaFraming.MSG_MEDIA_VIDEO_FOCUS_NOTIFICATION,
+                                focus,
+                            )
                         }
                     } else if (chId == AaFraming.MSG_MEDIA_MICROPHONE_REQUEST &&
                         message.channelId == AaServiceDiscovery.CHANNEL_MEDIA_SOURCE_MICROPHONE
@@ -642,11 +679,22 @@ class AaSessionProbe(
                             micCapture?.stop()
                             micCapture = null
                         }
-                    } else if (chId == AaFraming.MSG_INPUT_BINDING_REQUEST && message.channelId == AaServiceDiscovery.CHANNEL_INPUT_SOURCE) {
+                    } else if (
+                        chId == AaFraming.MSG_INPUT_BINDING_REQUEST &&
+                        message.channelId == AaServiceDiscovery.CHANNEL_INPUT_SOURCE
+                    ) {
                         // Key binding for steering-wheel buttons; openauto answers BindingResponse{status=OK(0)}.
                         logger.log("RX INPUT_BINDING_REQUEST -> OK")
-                        channel.sendChannelSpecific(message.channelId, AaFraming.MSG_INPUT_BINDING_RESPONSE, AaProtobuf.Writer().int(1, 0).build())
-                    } else if (chId == AaFraming.MSG_SENSOR_REQUEST && message.channelId == AaServiceDiscovery.CHANNEL_SENSOR) {
+                        val bindingResponse = AaProtobuf.Writer().int(1, 0).build()
+                        channel.sendChannelSpecific(
+                            message.channelId,
+                            AaFraming.MSG_INPUT_BINDING_RESPONSE,
+                            bindingResponse,
+                        )
+                    } else if (
+                        chId == AaFraming.MSG_SENSOR_REQUEST &&
+                        message.channelId == AaServiceDiscovery.CHANNEL_SENSOR
+                    ) {
                         // SensorRequest{type=1, min_update_period=2}. Reply
                         // SensorStartResponseMessage{status=0} on
                         // SENSOR_MESSAGE_RESPONSE (32770).
@@ -664,7 +712,10 @@ class AaSessionProbe(
                 }
                 val id = AaFraming.controlMessageId(message.payload)
                 val body = message.payload.copyOfRange(2, message.payload.size)
-                logger.log("MESSAGE ${AaFraming.controlMessageName(id ?: -1)} (${body.size}B, ${message.frames} frame(s))")
+                logger.log(
+                    "MESSAGE ${AaFraming.controlMessageName(id ?: -1)} " +
+                        "(${body.size}B, ${message.frames} frame(s))",
+                )
                 logger.logBytes("RXBODY", body, minOf(body.size, 256))
                 when (id) {
                     AaFraming.MSG_SERVICE_DISCOVERY_REQUEST -> {
@@ -675,7 +726,10 @@ class AaSessionProbe(
                         val discoveryConfig = AaServiceDiscovery.configFromSettings(context, preview = config.preview)
                         phoneMediaAudio = discoveryConfig.phoneMediaAudio
                         val response = AaServiceDiscovery.build(discoveryConfig)
-                        logger.log("TX SERVICE_DISCOVERY_RESPONSE ${response.size}B (${AaServiceDiscovery.describe(discoveryConfig)})")
+                        logger.log(
+                            "TX SERVICE_DISCOVERY_RESPONSE ${response.size}B " +
+                                "(${AaServiceDiscovery.describe(discoveryConfig)})",
+                        )
                         logger.logBytes("TXBODY", response, response.size)
                         channel.sendControlEncrypted(AaFraming.MSG_SERVICE_DISCOVERY_RESPONSE, response)
                     }
@@ -694,7 +748,10 @@ class AaSessionProbe(
                         // (the actual reason "AA's exit button doesn't work").
                         // Acknowledge, then stop for real instead of reconnecting.
                         val reason = AaProtobuf.parse(body).firstOrNull { it.number == 1 }?.varint
-                        logger.log("RX SHUTDOWN_REQUEST reason=$reason -- acking and ending session (no auto-reconnect)")
+                        logger.log(
+                            "RX SHUTDOWN_REQUEST reason=$reason -- acking and ending session " +
+                                "(no auto-reconnect)",
+                        )
                         channel.sendControlEncrypted(AaFraming.MSG_SHUTDOWN_RESPONSE, ByteArray(0))
                         running.set(false)
                     }
@@ -718,7 +775,10 @@ class AaSessionProbe(
                         // openauto and libheadunit always grant PROJECTED (2).
                         val requestType = AaProtobuf.parse(body).firstOrNull { it.number == 1 }?.varint
                         logger.log("RX NAV_FOCUS_REQUEST type=$requestType -> granting projected")
-                        channel.sendControlEncrypted(AaFraming.MSG_NAV_FOCUS_NOTIFICATION, AaProtobuf.Writer().int(1, 2).build())
+                        channel.sendControlEncrypted(
+                            AaFraming.MSG_NAV_FOCUS_NOTIFICATION,
+                            AaProtobuf.Writer().int(1, 2).build(),
+                        )
                     }
                 }
             }

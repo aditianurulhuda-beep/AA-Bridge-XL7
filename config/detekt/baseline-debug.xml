@@ -517,33 +517,6 @@
     <ID>MagicNumber:WorkflowStepper.kt$600</ID>
     <ID>MatchingDeclarationName:Theme.kt$Dash</ID>
     <ID>MatchingDeclarationName:WorkflowStepper.kt$WorkflowStage</ID>
-    <ID>MaxLineLength:AaSessionProbe.kt$AaSessionProbe$// NATIVE(2) is the driver's Exit (as openauto reads it) unless the reason is PHONE_SCREEN_OFF(1). Phones</ID>
-    <ID>MaxLineLength:AaSessionProbe.kt$AaSessionProbe$?:</ID>
-    <ID>MaxLineLength:AaSessionProbe.kt$AaSessionProbe$channel.sendChannelSpecific(message.channelId, AaFraming.MSG_INPUT_BINDING_RESPONSE, AaProtobuf.Writer().int(1, 0).build())</ID>
-    <ID>MaxLineLength:AaSessionProbe.kt$AaSessionProbe$channel.sendChannelSpecific(message.channelId, AaFraming.MSG_MEDIA_VIDEO_FOCUS_NOTIFICATION, focus)</ID>
-    <ID>MaxLineLength:AaSessionProbe.kt$AaSessionProbe$channel.sendControlEncrypted(AaFraming.MSG_NAV_FOCUS_NOTIFICATION, AaProtobuf.Writer().int(1, 2).build())</ID>
-    <ID>MaxLineLength:AaSessionProbe.kt$AaSessionProbe$logger.log("MESSAGE ${AaFraming.controlMessageName(id ?: -1)} (${body.size}B, ${message.frames} frame(s))")</ID>
-    <ID>MaxLineLength:AaSessionProbe.kt$AaSessionProbe$logger.log("RX SHUTDOWN_REQUEST reason=$reason -- acking and ending session (no auto-reconnect)")</ID>
-    <ID>MaxLineLength:AaSessionProbe.kt$AaSessionProbe$logger.log("TX SERVICE_DISCOVERY_RESPONSE ${response.size}B (${AaServiceDiscovery.describe(discoveryConfig)})")</ID>
-    <ID>MaxLineLength:AaSessionProbe.kt$AaSessionProbe$private</ID>
-    <ID>MaxLineLength:AaSessionProbe.kt$AaSessionProbe$runCatching { channel.sendChannelSpecific(AaServiceDiscovery.CHANNEL_SENSOR, AaFraming.MSG_SENSOR_EVENT, batch) }</ID>
-    <ID>MaxLineLength:AaSessionProbe.kt$AaSessionProbe$val batch = AaProtobuf.Writer().message(10, AaProtobuf.Writer().bool(1, night).build()).build() // night_mode</ID>
-    <ID>MaxLineLength:AaSessionProbe.kt$AaSessionProbe$val chBody = if (message.payload.size &gt;= 2) message.payload.copyOfRange(2, message.payload.size) else ByteArray(0)</ID>
-    <ID>MaxLineLength:AaSessionProbe.kt$AaSessionProbe$val hex = if (sniffing) " " + dev.caraalink.diagnostics.ProtocolSniffer.hexPreview(chBody) else ""</ID>
-    <ID>MaxLineLength:AaSessionProbe.kt$AaSessionProbe$}</ID>
-    <ID>MaxLineLength:AppSettings.kt$AppSettings$fun autoStartOnHeadUnit(context: Context): Boolean</ID>
-    <ID>MaxLineLength:AppSettings.kt$AppSettings$fun carConnectedOnce(context: Context): Boolean</ID>
-    <ID>MaxLineLength:AppSettings.kt$AppSettings$fun carDisplayName(context: Context): String</ID>
-    <ID>MaxLineLength:AppSettings.kt$AppSettings$fun devModeConfirmed(context: Context): Boolean</ID>
-    <ID>MaxLineLength:AppSettings.kt$AppSettings$fun lastConnectedGateway(context: Context): String</ID>
-    <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setAutoStartOnHeadUnit(context: Context, value: Boolean)</ID>
-    <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setCarConnectedOnce(context: Context)</ID>
-    <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setCarDisplayName(context: Context, name: String)</ID>
-    <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setCarOrientation(context: Context, value: String)</ID>
-    <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setDevModeConfirmed(context: Context, value: Boolean)</ID>
-    <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setLastConnectedGateway(context: Context, gw: String)</ID>
-    <ID>MaxLineLength:AppSettings.kt$AppSettings$fun setSetupComplete(context: Context, value: Boolean)</ID>
-    <ID>MaxLineLength:AppSettings.kt$AppSettings$val wifiTransport = active?.let { cm.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) } ?: false</ID>
     <ID>MaxLineLength:DashParts.kt$Text(label.uppercase(), color = labelColor, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)</ID>
     <ID>MaxLineLength:DashParts.kt$fun</ID>
     <ID>MaxLineLength:HomeScreen.kt$!AndroidAutoServer.isRunning() -&gt; { AndroidAutoServer.openSettings(context); prereqSettingsOpened = true }</ID>

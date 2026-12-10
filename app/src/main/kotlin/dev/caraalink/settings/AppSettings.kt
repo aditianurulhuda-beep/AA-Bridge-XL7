@@ -28,18 +28,29 @@ object AppSettings {
     enum class AaFillMode { FIT, FILL }
 
     fun setupComplete(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.SETUP_COMPLETE, false)
-    fun setSetupComplete(context: Context, value: Boolean) = prefs(context).edit { putBoolean(PreferenceKeys.SETUP_COMPLETE, value) }
-    fun devModeConfirmed(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.DEV_MODE_CONFIRMED, false)
-    fun setDevModeConfirmed(context: Context, value: Boolean) = prefs(context).edit { putBoolean(PreferenceKeys.DEV_MODE_CONFIRMED, value) }
-    fun carConnectedOnce(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.CAR_CONNECTED_ONCE, false)
-    fun carDisplayName(context: Context): String = prefs(context).getString(PreferenceKeys.CAR_DISPLAY_NAME, "Suzuki XL7") ?: "Suzuki XL7"
-    fun setCarDisplayName(context: Context, name: String) = prefs(context).edit { putString(PreferenceKeys.CAR_DISPLAY_NAME, name) }
-    fun autoStartOnHeadUnit(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.AUTO_START_ON_HEAD_UNIT, false)
-    fun setAutoStartOnHeadUnit(context: Context, value: Boolean) = prefs(context).edit { putBoolean(PreferenceKeys.AUTO_START_ON_HEAD_UNIT, value) }
+    fun setSetupComplete(context: Context, value: Boolean) =
+        prefs(context).edit { putBoolean(PreferenceKeys.SETUP_COMPLETE, value) }
+    fun devModeConfirmed(context: Context): Boolean =
+        prefs(context).getBoolean(PreferenceKeys.DEV_MODE_CONFIRMED, false)
+    fun setDevModeConfirmed(context: Context, value: Boolean) =
+        prefs(context).edit { putBoolean(PreferenceKeys.DEV_MODE_CONFIRMED, value) }
+    fun carConnectedOnce(context: Context): Boolean =
+        prefs(context).getBoolean(PreferenceKeys.CAR_CONNECTED_ONCE, false)
+    fun carDisplayName(context: Context): String =
+        prefs(context).getString(PreferenceKeys.CAR_DISPLAY_NAME, "Suzuki XL7") ?: "Suzuki XL7"
+    fun setCarDisplayName(context: Context, name: String) =
+        prefs(context).edit { putString(PreferenceKeys.CAR_DISPLAY_NAME, name) }
+    fun autoStartOnHeadUnit(context: Context): Boolean =
+        prefs(context).getBoolean(PreferenceKeys.AUTO_START_ON_HEAD_UNIT, false)
+    fun setAutoStartOnHeadUnit(context: Context, value: Boolean) =
+        prefs(context).edit { putBoolean(PreferenceKeys.AUTO_START_ON_HEAD_UNIT, value) }
 
-    fun lastConnectedGateway(context: Context): String = prefs(context).getString(PreferenceKeys.LAST_CONNECTED_GATEWAY, "") ?: ""
-    fun setLastConnectedGateway(context: Context, gw: String) = prefs(context).edit { putString(PreferenceKeys.LAST_CONNECTED_GATEWAY, gw) }
-    fun setCarConnectedOnce(context: Context) = prefs(context).edit { putBoolean(PreferenceKeys.CAR_CONNECTED_ONCE, true) }
+    fun lastConnectedGateway(context: Context): String =
+        prefs(context).getString(PreferenceKeys.LAST_CONNECTED_GATEWAY, "") ?: ""
+    fun setLastConnectedGateway(context: Context, gw: String) =
+        prefs(context).edit { putString(PreferenceKeys.LAST_CONNECTED_GATEWAY, gw) }
+    fun setCarConnectedOnce(context: Context) =
+        prefs(context).edit { putBoolean(PreferenceKeys.CAR_CONNECTED_ONCE, true) }
 
     fun wirelessCar(context: Context): RememberedCar? {
         val p = prefs(context)
@@ -83,7 +94,8 @@ object AppSettings {
             "portrait" -> CarOrientation.PORTRAIT
             else -> CarOrientation.AUTO
         }
-    fun setCarOrientation(context: Context, value: String) = prefs(context).edit { putString(PreferenceKeys.CAR_ORIENTATION, value) }
+    fun setCarOrientation(context: Context, value: String) =
+        prefs(context).edit { putString(PreferenceKeys.CAR_ORIENTATION, value) }
 
     fun frameRate(context: Context): Int =
         prefs(context).getString(PreferenceKeys.VIDEO_FRAME_RATE, VideoConstants.DEFAULT_FRAME_RATE.toString())
@@ -258,7 +270,10 @@ object AppSettings {
                 } && runCatching {
                     val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
                     val active = cm?.activeNetwork
-                    val wifiTransport = active?.let { cm.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) } ?: false
+                    val wifiTransport = active?.let {
+                        cm.getNetworkCapabilities(it)
+                            ?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)
+                    } ?: false
                     // hotspot mode: Wi-Fi interface present but Wi-Fi is not the active transport
                     !wifiTransport
                 }.getOrDefault(true)
