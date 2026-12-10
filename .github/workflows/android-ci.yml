@@ -27,6 +27,12 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # Cache Gradle's dependency cache + wrapper between runs so builds do
+      # not re-download everything from Maven Central (which intermittently
+      # rate-limits with HTTP 429).
+      - name: Cache Gradle dependencies
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Accept Android SDK licenses
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true

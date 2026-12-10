@@ -24,6 +24,12 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      # Cache Gradle's dependency cache + wrapper between runs so builds do
+      # not re-download everything from Maven Central (which intermittently
+      # rate-limits with HTTP 429).
+      - name: Cache Gradle dependencies
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Install Android SDK command-line tools
         run: |
           mkdir -p "$ANDROID_HOME/cmdline-tools"
