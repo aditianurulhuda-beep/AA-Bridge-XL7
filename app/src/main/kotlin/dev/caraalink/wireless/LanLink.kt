@@ -177,17 +177,19 @@ class LanLink(
                 .filterIsInstance<Inet4Address>()
                 .firstOrNull { !it.isLoopbackAddress && !it.isLinkLocalAddress }
         }.getOrNull()
-        if (fromWlan != null) return fromWlan
-        val fromLink = runCatching {
-            val cm = context.getSystemService(ConnectivityManager::class.java)
-            val props: LinkProperties? = cm?.activeNetwork?.let { cm.getLinkProperties(it) }
-            props?.linkAddresses?.mapNotNull { it.address as? Inet4Address }
-                ?.firstOrNull { !it.isLoopbackAddress && !it.isLinkLocalAddress }
-        }.getOrNull()
-        if (fromLink != null) return fromLink
-        return runCatching {
-            val ip = context.getSystemService(WifiManager::class.java)?.connectionInfo?.ipAddress ?: return null
-            fromInt(ip)
+        val fromLink = if (fromWlan != null) {
+            null
+        } else {
+            runCatching {
+                val cm = context.getSystemService(ConnectivityManager::class.java)
+                val props: LinkProperties? = cm?.activeNetwork?.let { cm.getLinkProperties(it) }
+                props?.linkAddresses?.mapNotNull { it.address as? Inet4Address }
+                    ?.firstOrNull { !it.isLoopbackAddress && !it.isLinkLocalAddress }
+            }.getOrNull()
+        }
+        return fromWlan ?: fromLink ?: runCatching {
+            val ip = context.getSystemService(WifiManager::class.java)?.connectionInfo?.ipAddress
+            ip?.let { fromInt(it) }
         }.getOrNull()
     }
 
@@ -203,17 +205,24 @@ class LanLink(
     /** Router / MiFi address, used as the subnet base. In hotspot mode the phone IS the gateway. */
     @Suppress("DEPRECATION")
     private fun gateway(local: Inet4Address): Inet4Address? {
-        if (isHotspot()) return local
-        val fromLink = runCatching {
-            val cm = context.getSystemService(ConnectivityManager::class.java)
-            val props: LinkProperties? = cm?.activeNetwork?.let { cm.getLinkProperties(it) }
-            props?.routes?.mapNotNull { it.gateway as? Inet4Address }?.firstOrNull()
-        }.getOrNull()
-        if (fromLink != null) return fromLink
-        return runCatching {
-            val gw = context.getSystemService(WifiManager::class.java)?.dhcpInfo?.gateway ?: return null
-            fromInt(gw)
-        }.getOrNull()
+        val hotspot = isHotspot()
+        val fromLink = if (hotspot) {
+            null
+        } else {
+            runCatching {
+                val cm = context.getSystemService(ConnectivityManager::class.java)
+                val props: LinkProperties? = cm?.activeNetwork?.let { cm.getLinkProperties(it) }
+                props?.routes?.mapNotNull { it.gateway as? Inet4Address }?.firstOrNull()
+            }.getOrNull()
+        }
+        return when {
+            hotspot -> local
+            fromLink != null -> fromLink
+            else -> runCatching {
+                val gw = context.getSystemService(WifiManager::class.java)?.dhcpInfo?.gateway
+                gw?.let { fromInt(it) }
+            }.getOrNull()
+        }
     }
 
     companion object {

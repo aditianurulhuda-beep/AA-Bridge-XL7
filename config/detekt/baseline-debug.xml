@@ -516,17 +516,10 @@
     <ID>ReturnCount:CarSession.kt$CarSession$private fun onEncodedFrame(buf: java.nio.ByteBuffer, offset: Int, size: Int, isConfig: Boolean, isKey: Boolean)</ID>
     <ID>ReturnCount:CarSession.kt$CarSession$private fun openAndroidAuto()</ID>
     <ID>ReturnCount:CarSession.kt$CarSession.&lt;no name provided&gt;$override fun run()</ID>
-    <ID>ReturnCount:LanLink.kt$LanLink$@Suppress("DEPRECATION") private fun gateway(local: Inet4Address): Inet4Address?</ID>
-    <ID>ReturnCount:LanLink.kt$LanLink$@Suppress("DEPRECATION") private fun localAddress(): Inet4Address?</ID>
     <ID>ReturnCount:MainActivity.kt$MainActivity$private fun maybeAutoStartOnAttach(intent: Intent?, recreated: Boolean = false)</ID>
     <ID>ReturnCount:MainActivity.kt$MainActivity$private fun maybeStartAaTls(intent: Intent?)</ID>
-    <ID>ReturnCount:NearbyDevices.kt$fun findCar(peers: List&lt;NearbyDevice&gt;, car: RememberedCar): CarMatch</ID>
     <ID>ReturnCount:QdTransport.kt$QdReader$fun feed(data: ByteArray, len: Int)</ID>
     <ID>ReturnCount:QdTransport.kt$QdReader$private fun indexOfMagic(from: Int): Int</ID>
-    <ID>ReturnCount:SocketTransport.kt$SocketTransport$private fun bindWithRetry(port: Int): ServerSocket?</ID>
-    <ID>ReturnCount:UpdateChecker.kt$UpdateChecker$private fun apkAssetUrl(release: JSONObject): String?</ID>
-    <ID>ReturnCount:UpdateChecker.kt$UpdateChecker$private fun checkViaApi(): UpdateInfo?</ID>
-    <ID>ReturnCount:UpdateChecker.kt$UpdateChecker$private fun checkViaRedirect(): UpdateInfo?</ID>
     <ID>ReturnCount:UsbLinkForegroundService.kt$UsbLinkForegroundService$private fun onWirelessSessionEnded(reason: String)</ID>
     <ID>ReturnCount:UsbLinkForegroundService.kt$UsbLinkForegroundService.&lt;no name provided&gt;$override fun onGroupLost()</ID>
     <ID>ThrowsCount:AaTlsHandshake.kt$AaTlsHandshake$fun handshake()</ID>

@@ -51,19 +51,20 @@ class SocketTransport(
 
     /** A just-closed ServerSocket can briefly refuse a rebind on some ROMs (seen as EADDRINUSE on MIUI). */
     private fun bindWithRetry(port: Int): ServerSocket? {
-        repeat(12) { attempt ->
-            val server = try {
-                ServerSocket().apply { reuseAddress = true; bind(InetSocketAddress(port)) }
+        var result: ServerSocket? = null
+        var attempt = 0
+        while (attempt < 12 && result == null) {
+            try {
+                result = ServerSocket().apply { reuseAddress = true; bind(InetSocketAddress(port)) }
             } catch (e: IOException) {
                 // MIUI can hold a just-closed port for a few seconds; give it
                 // up to ~5 s before giving up on this port.
                 if (attempt == 11) logger.log("listen on $port failed: ${e.message}")
                 try { Thread.sleep(400) } catch (_: InterruptedException) { return null }
-                return@repeat
             }
-            return server
+            attempt++
         }
-        return null
+        return result
     }
 
     override fun stop(reason: String) {

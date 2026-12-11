@@ -11,11 +11,10 @@ sealed interface CarMatch {
 }
 
 /** By address only; a same-name device is just a suggestion, since every Emgrand reports the same model name. */
-fun findCar(peers: List<NearbyDevice>, car: RememberedCar): CarMatch {
-    peers.firstOrNull { it.address.equals(car.address, ignoreCase = true) }?.let { return CarMatch.Found(it) }
-    peers.firstOrNull { it.name == car.name }?.let { return CarMatch.SameName(it) }
-    return CarMatch.None
-}
+fun findCar(peers: List<NearbyDevice>, car: RememberedCar): CarMatch =
+    peers.firstOrNull { it.address.equals(car.address, ignoreCase = true) }?.let { CarMatch.Found(it) }
+        ?: peers.firstOrNull { it.name == car.name }?.let { CarMatch.SameName(it) }
+        ?: CarMatch.None
 
 /** WPS primary device type "category-OUI-sub": 7 is displays, 8 is multimedia devices. */
 fun isCarType(primaryDeviceType: String?): Boolean =

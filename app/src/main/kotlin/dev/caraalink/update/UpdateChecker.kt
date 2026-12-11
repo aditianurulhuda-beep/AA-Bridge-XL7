@@ -80,8 +80,11 @@ object UpdateChecker {
         val body = get("https://api.github.com/repos/$OWNER/$REPO/releases/latest") ?: return null
         val json = JSONObject(body)
         val tag = json.getString("tag_name").removePrefix("v")
-        if (tag == BuildConfig.VERSION_NAME) return null
-        return UpdateInfo("Update available: v$tag", json.getString("html_url"), apkAssetUrl(json))
+        return if (tag == BuildConfig.VERSION_NAME) {
+            null
+        } else {
+            UpdateInfo("Update available: v$tag", json.getString("html_url"), apkAssetUrl(json))
+        }
     }
 
     private fun checkViaRedirect(): UpdateInfo? {
@@ -97,13 +100,15 @@ object UpdateChecker {
             val finalUrl = conn.url.toString()
             // final URL looks like .../releases/tag/vX.Y.Z
             val tag = Regex("/releases/tag/v?([^/?#]+)").find(finalUrl)?.groupValues?.get(1)?.removePrefix("v")
-                ?: return null
-            if (tag == BuildConfig.VERSION_NAME) return null
-            UpdateInfo(
-                "Update available: v$tag",
-                finalUrl,
-                "https://github.com/$OWNER/$REPO/releases/latest/download/AA-Bridge-XL7.apk",
-            )
+            if (tag == null || tag == BuildConfig.VERSION_NAME) {
+                null
+            } else {
+                UpdateInfo(
+                    "Update available: v$tag",
+                    finalUrl,
+                    "https://github.com/$OWNER/$REPO/releases/latest/download/AA-Bridge-XL7.apk",
+                )
+            }
         } finally {
             conn.disconnect()
         }
@@ -112,11 +117,11 @@ object UpdateChecker {
     /** First `.apk` asset's direct download URL, or null if the release has none attached. */
     private fun apkAssetUrl(release: JSONObject): String? {
         val assets = release.optJSONArray("assets") ?: return null
-        for (i in 0 until assets.length()) {
-            val asset = assets.getJSONObject(i)
-            if (asset.getString("name").endsWith(".apk")) return asset.getString("browser_download_url")
+        return (0 until assets.length()).firstNotNullOfOrNull { i ->
+            assets.getJSONObject(i)
+                .takeIf { it.getString("name").endsWith(".apk") }
+                ?.getString("browser_download_url")
         }
-        return null
     }
 
     /** null on a 404 (nothing there to compare against); throws on any other non-2xx. */
