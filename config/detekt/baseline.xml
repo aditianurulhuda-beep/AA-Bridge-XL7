@@ -587,25 +587,6 @@
     <ID>MaxLineLength:SettingsScreen.kt$val descRes = if (mode == "auto") R.string.settings_car_screen_shape_auto_desc else if (mode == "landscape") R.string.settings_car_screen_shape_landscape_desc else R.string.settings_car_screen_shape_portrait_desc</ID>
     <ID>MaxLineLength:SettingsScreen.kt$val descRes = if (mode == "auto") R.string.settings_connection_mode_auto_desc else if (mode == "usb") R.string.settings_connection_mode_usb_desc else R.string.settings_connection_mode_wireless_desc</ID>
     <ID>MaxLineLength:SettingsScreen.kt$}</ID>
-    <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService$ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ERROR, lastError = "No USB accessory permission") }</ID>
-    <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService$ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ERROR, lastError = "openAccessory() returned null") }</ID>
-    <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService$ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or location</ID>
-    <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService$checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED</ID>
-    <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService$for</ID>
-    <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService$s = CarSession(this, null, keepAndroidAuto = true) { reason -&gt; handler.post { if (session === s) onWirelessSessionEnded(reason) } }</ID>
-    <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService$val active = it.wireless == WirelessPhase.SEARCHING || it.wireless == WirelessPhase.CONNECTING || it.wireless == WirelessPhase.RECONNECTING</ID>
-    <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService$val channel = NotificationChannel(CHANNEL_ID, getString(R.string.fgs_channel), NotificationManager.IMPORTANCE_LOW)</ID>
-    <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService$val location = if (wireless &amp;&amp; needsLocationForWifiDirect() &amp;&amp; hasFineLocation()) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0</ID>
-    <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService$val micGranted = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED</ID>
-    <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService$val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)</ID>
-    <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService$while (SocketTransport.accepted == before &amp;&amp; android.os.SystemClock.elapsedRealtime() &lt; until) Thread.sleep(100)</ID>
-    <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService$wirelessLog.log("start wireless ignored: ${if (ConnectionStateHolder.snapshot.link == CarLink.CABLE) "cable session active" else "no car"}")</ID>
-    <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService$wirelessLog.log("start wireless${if (lan) " (LAN)" else ""}: looking for '${targetCar.name}' ${targetCar.address}")</ID>
-    <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService$wirelessLog.log("wireless auto-reconnect attempt $wirelessReconnectAttempts/$MAX_WIRELESS_RECONNECT_ATTEMPTS after: $reason")</ID>
-    <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService.&lt;no name provided&gt;$KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE -&gt; "MEDIA_PLAY_PAUSE"</ID>
-    <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService.&lt;no name provided&gt;$mediaLog.log("avrcp ${codeName} action=${event.action} repeat=${event.repeatCount} downTime=${event.downTime}")</ID>
-    <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService.Companion$/** QDLink ignores a cable session within 6 s of the last one (Shams-eldin's Emgrand Auto, from QDLink's code). */</ID>
-    <ID>MaxLineLength:UsbLinkForegroundService.kt$UsbLinkForegroundService.Companion$snapshot.phase == ConnectionPhase.ERROR &amp;&amp; previous != ConnectionPhase.ERROR &amp;&amp; snapshot.link != CarLink.WIRELESS</ID>
     <ID>NestedBlockDepth:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun feed(aacFrame: ByteArray)</ID>
     <ID>NestedBlockDepth:AaSessionProbe.kt$AaSessionProbe$private fun attemptOnce(): Boolean</ID>
     <ID>NestedBlockDepth:AaTlsHandshake.kt$AaTlsHandshake$fun handshake()</ID>

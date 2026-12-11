@@ -142,13 +142,17 @@ class UsbLinkForegroundService : Service() {
             val codeName = when (event.keyCode) {
                 KeyEvent.KEYCODE_MEDIA_NEXT -> "MEDIA_NEXT"
                 KeyEvent.KEYCODE_MEDIA_PREVIOUS -> "MEDIA_PREVIOUS"
-                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE -> "MEDIA_PLAY_PAUSE"
+                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY,
+                KeyEvent.KEYCODE_MEDIA_PAUSE -> "MEDIA_PLAY_PAUSE"
                 KeyEvent.KEYCODE_MEDIA_STOP -> "MEDIA_STOP"
                 KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> "MEDIA_FF"
                 KeyEvent.KEYCODE_MEDIA_REWIND -> "MEDIA_REWIND"
                 else -> "KEY_${event.keyCode}"
             }
-            mediaLog.log("avrcp ${codeName} action=${event.action} repeat=${event.repeatCount} downTime=${event.downTime}")
+            mediaLog.log(
+                "avrcp ${codeName} action=${event.action} repeat=${event.repeatCount} " +
+                    "downTime=${event.downTime}",
+            )
         }
     }
 
@@ -229,7 +233,9 @@ class UsbLinkForegroundService : Service() {
             true
         } catch (e: SecurityException) {
             Log.w(TAG, "startForeground(connectedDevice) refused -- accessory permission likely lapsed", e)
-            ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ERROR, lastError = "No USB accessory permission") }
+            ConnectionStateHolder.update {
+                it.copy(phase = ConnectionPhase.ERROR, lastError = "No USB accessory permission")
+            }
             stopSelf()
             false
         }
@@ -287,7 +293,9 @@ class UsbLinkForegroundService : Service() {
         }
         session = s
         if (!s.start()) {
-            ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ERROR, lastError = "openAccessory() returned null") }
+            ConnectionStateHolder.update {
+                it.copy(phase = ConnectionPhase.ERROR, lastError = "openAccessory() returned null")
+            }
             session = null
             // openAccessory() can fail this way for a beat right after a
             // physical USB-C reconnect (uevent port0-partner "add" lands a
@@ -351,14 +359,23 @@ class UsbLinkForegroundService : Service() {
      */
     private fun startForegroundWithMic(wireless: Boolean = false) {
         val notification = buildNotification(ConnectionStateHolder.snapshot)
-        val micGranted = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        val micGranted = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
         // Wi-Fi Direct scans count as location access up to Android 12, so a reconnect mid-drive needs this type.
-        val location = if (wireless && needsLocationForWifiDirect() && hasFineLocation()) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
+        val location = if (wireless && needsLocationForWifiDirect() && hasFineLocation()) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+        } else {
+            0
+        }
         // The microphone type only exists from Android 11; on 10 it's an undeclared type and throws.
         if (micGranted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             try {
-                startForeground(NOTIFICATION_ID, notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or location)
+                startForeground(
+                    NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or location,
+                )
                 phoneLog.log("service started with microphone")
                 return
             } catch (e: SecurityException) {
@@ -372,7 +389,8 @@ class UsbLinkForegroundService : Service() {
     private fun needsLocationForWifiDirect() = Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2
 
     private fun hasFineLocation() =
-        checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
 
     // --- wireless ---
 
@@ -396,12 +414,20 @@ class UsbLinkForegroundService : Service() {
         // startForegroundService needs startForeground even when there turns out to be nothing to do.
         startForegroundWithMic(wireless = true)
         if (ConnectionStateHolder.snapshot.link == CarLink.CABLE || (!lan && target == null)) {
-            wirelessLog.log("start wireless ignored: ${if (ConnectionStateHolder.snapshot.link == CarLink.CABLE) "cable session active" else "no car"}")
+            val why = if (ConnectionStateHolder.snapshot.link == CarLink.CABLE) {
+                "cable session active"
+            } else {
+                "no car"
+            }
+            wirelessLog.log("start wireless ignored: $why")
             if (session == null) stopSelfCleanly()
             return
         }
         val targetCar = target ?: RememberedCar("CarbitLink", "")
-        wirelessLog.log("start wireless${if (lan) " (LAN)" else ""}: looking for '${targetCar.name}' ${targetCar.address}")
+        wirelessLog.log(
+            "start wireless${if (lan) " (LAN)" else ""}: " +
+                "looking for '${targetCar.name}' ${targetCar.address}",
+        )
         stopping = false
         acquireWakeLock()
         closeWireless(disconnect = false)
@@ -426,7 +452,9 @@ class UsbLinkForegroundService : Service() {
         session?.stop()
         session = null
         lateinit var s: CarSession
-        s = CarSession(this, null, keepAndroidAuto = true) { reason -> handler.post { if (session === s) onWirelessSessionEnded(reason) } }
+        s = CarSession(this, null, keepAndroidAuto = true) { reason ->
+            handler.post { if (session === s) onWirelessSessionEnded(reason) }
+        }
         session = s
         s.startWireless(allowLan = lanMode)
     }
@@ -503,10 +531,18 @@ class UsbLinkForegroundService : Service() {
         Thread({
             val before = SocketTransport.accepted
             for (port in ports) {
-                for ((label, pkg) in listOf("own" to CarHello.APP_PACKAGE, "carbitlink" to CarHello.CARBITLINK_PACKAGE)) {
+                for (
+                    (label, pkg) in listOf(
+                        "own" to CarHello.APP_PACKAGE,
+                        "carbitlink" to CarHello.CARBITLINK_PACKAGE,
+                    )
+                ) {
                     val answered = CarHello.send(host, local, pkg, port)
                     val until = android.os.SystemClock.elapsedRealtime() + HELLO_WAIT_MS
-                    while (SocketTransport.accepted == before && android.os.SystemClock.elapsedRealtime() < until) Thread.sleep(100)
+                    while (
+                        SocketTransport.accepted == before &&
+                        android.os.SystemClock.elapsedRealtime() < until
+                    ) Thread.sleep(100)
                     if (SocketTransport.accepted > before) {
                         wirelessLog.log("hello answered: $label on $port (reply=$answered)")
                         return@Thread
@@ -585,7 +621,10 @@ class UsbLinkForegroundService : Service() {
         if (isTransportIoFailure(reason) && wirelessReconnectAttempts < MAX_WIRELESS_RECONNECT_ATTEMPTS &&
             AppSettings.isLanReady(this)) {
             wirelessReconnectAttempts++
-            wirelessLog.log("wireless auto-reconnect attempt $wirelessReconnectAttempts/$MAX_WIRELESS_RECONNECT_ATTEMPTS after: $reason")
+            wirelessLog.log(
+                "wireless auto-reconnect attempt $wirelessReconnectAttempts/" +
+                    "$MAX_WIRELESS_RECONNECT_ATTEMPTS after: $reason",
+            )
             scheduleWirelessReconnect()
             return
         }
@@ -710,7 +749,8 @@ class UsbLinkForegroundService : Service() {
 
     private fun notifyOpenToReconnect() {
         val name = wirelessTarget?.name ?: return
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val intent = Intent(this, MainActivity::class.java)
+        val open = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE)
         val n = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_bridge)
             .setContentTitle(getString(R.string.app_name))
@@ -771,7 +811,9 @@ class UsbLinkForegroundService : Service() {
         dev.caraalink.aa.AaSessionProbe.active?.stop()
         // Searching phases end with the service; NOT_FOUND, FAILED and WIFI_OFF stay for Home.
         ConnectionStateHolder.update {
-            val active = it.wireless == WirelessPhase.SEARCHING || it.wireless == WirelessPhase.CONNECTING || it.wireless == WirelessPhase.RECONNECTING
+            val active = it.wireless == WirelessPhase.SEARCHING ||
+                it.wireless == WirelessPhase.CONNECTING ||
+                it.wireless == WirelessPhase.RECONNECTING
             it.copy(link = CarLink.NONE, wireless = if (active) WirelessPhase.IDLE else it.wireless)
         }
         sniffer?.stop()
@@ -797,7 +839,11 @@ class UsbLinkForegroundService : Service() {
     }
 
     private fun createNotificationChannel() {
-        val channel = NotificationChannel(CHANNEL_ID, getString(R.string.fgs_channel), NotificationManager.IMPORTANCE_LOW)
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            getString(R.string.fgs_channel),
+            NotificationManager.IMPORTANCE_LOW,
+        )
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
@@ -855,7 +901,10 @@ class UsbLinkForegroundService : Service() {
         private const val TRANSPORT_RECONNECT_BASE_DELAY_MS = 2_000L
         private const val MAX_WIRELESS_RECONNECT_ATTEMPTS = 3
         private const val WIRELESS_RECONNECT_DELAY_MS = 5_000L
-        /** QDLink ignores a cable session within 6 s of the last one (Shams-eldin's Emgrand Auto, from QDLink's code). */
+        /**
+         * QDLink ignores a cable session within 6 s of the last one (Shams-eldin's Emgrand Auto,
+         * from QDLink's code).
+         */
         private val QD_RECONNECT_DELAYS_MS = longArrayOf(6_000, 6_000, 10_000, 30_000, 60_000)
         private const val OPEN_TO_RECONNECT_ID = 4
         private const val SEARCH_TIMEOUT_MS = 30_000L
@@ -868,7 +917,9 @@ class UsbLinkForegroundService : Service() {
         const val ACTION_START_SESSION = "dev.caraalink.service.action.START_SESSION"
         /** A session that just failed stops the service; a leftover ERROR seen by a later update must not. */
         internal fun shouldStopOnError(previous: ConnectionPhase?, snapshot: ConnectionSnapshot): Boolean =
-            snapshot.phase == ConnectionPhase.ERROR && previous != ConnectionPhase.ERROR && snapshot.link != CarLink.WIRELESS
+            snapshot.phase == ConnectionPhase.ERROR &&
+                previous != ConnectionPhase.ERROR &&
+                snapshot.link != CarLink.WIRELESS
 
         /**
          * XL7 head units close their mirror ports after a drop and never reopen them,
