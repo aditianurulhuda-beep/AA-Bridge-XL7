@@ -27,8 +27,6 @@ import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.ui.theme.Dash
 
-data class WorkflowStage(val iconRes: Int, val done: Boolean)
-
 @Composable
 fun WorkflowStepper(
     serverRunning: Boolean,
