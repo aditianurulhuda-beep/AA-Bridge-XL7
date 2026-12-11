@@ -174,8 +174,9 @@ class AaAudioPlayer(
 
     @Synchronized
     fun feed(aacFrame: ByteArray) {
-        val c = codec ?: return
-        val t = track ?: return
+        val c = codec
+        val t = track
+        if (c == null || t == null) return
         try {
             val inIndex = c.dequeueInputBuffer(10_000)
             if (inIndex >= 0) {

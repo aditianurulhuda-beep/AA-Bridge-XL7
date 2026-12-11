@@ -38,6 +38,36 @@ class AaMicCapture(private val context: Context, private val onChunk: (ByteArray
     private var thread: Thread? = null
     private var record: AudioRecord? = null
 
+    @SuppressLint("MissingPermission") // caller (start) is responsible for RECORD_AUDIO having been granted
+    private fun createRecorder(): AudioRecord? {
+        val minBuf = AudioRecord.getMinBufferSize(
+            SAMPLE_RATE,
+            AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT,
+        )
+        return if (minBuf <= 0) {
+            logger.log("getMinBufferSize failed: $minBuf")
+            running.set(false)
+            null
+        } else {
+            val rec = AudioRecord(
+                MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                SAMPLE_RATE,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+                minBuf.coerceAtLeast(CHUNK_BYTES * 4),
+            )
+            if (rec.state != AudioRecord.STATE_INITIALIZED) {
+                logger.log("AudioRecord init failed")
+                rec.release()
+                running.set(false)
+                null
+            } else {
+                rec
+            }
+        }
+    }
+
     @SuppressLint("MissingPermission") // caller is responsible for RECORD_AUDIO having been granted
     fun start() {
         if (!running.compareAndSet(false, true)) return
@@ -46,29 +76,7 @@ class AaMicCapture(private val context: Context, private val onChunk: (ByteArray
             runCatching { audioManager?.stopBluetoothSco() }
             runCatching { audioManager?.isBluetoothScoOn = false }
         }
-        val minBuf = AudioRecord.getMinBufferSize(
-            SAMPLE_RATE,
-            AudioFormat.CHANNEL_IN_MONO,
-            AudioFormat.ENCODING_PCM_16BIT,
-        )
-        if (minBuf <= 0) {
-            logger.log("getMinBufferSize failed: $minBuf")
-            running.set(false)
-            return
-        }
-        val rec = AudioRecord(
-            MediaRecorder.AudioSource.VOICE_RECOGNITION,
-            SAMPLE_RATE,
-            AudioFormat.CHANNEL_IN_MONO,
-            AudioFormat.ENCODING_PCM_16BIT,
-            minBuf.coerceAtLeast(CHUNK_BYTES * 4),
-        )
-        if (rec.state != AudioRecord.STATE_INITIALIZED) {
-            logger.log("AudioRecord init failed")
-            rec.release()
-            running.set(false)
-            return
-        }
+        val rec = createRecorder() ?: return
         record = rec
         rec.startRecording()
         thread = Thread({

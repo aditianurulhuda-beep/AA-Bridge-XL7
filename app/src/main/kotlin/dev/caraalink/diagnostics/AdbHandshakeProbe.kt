@@ -201,9 +201,10 @@ class AdbHandshakeProbe(private val context: Context) {
      */
     private fun maybeAnswerClientInfo(conn: UsbAccessoryConnection, message: AdbMessage): Boolean {
         val p = message.payload
-        if (p.size < 16) return false
-        val bb = ByteBuffer.wrap(p).order(ByteOrder.LITTLE_ENDIAN)
-        if (bb.getInt(0) != PXC_CLIENT_INFO || bb.getInt(0) xor bb.getInt(4) != bb.getInt(8)) return false
+        val bb = if (p.size >= 16) ByteBuffer.wrap(p).order(ByteOrder.LITTLE_ENDIAN) else null
+        val isClientInfo = bb != null &&
+            (bb.getInt(0) == PXC_CLIENT_INFO && bb.getInt(0) xor bb.getInt(4) == bb.getInt(8))
+        if (!isClientInfo) return false
         val json = org.json.JSONObject()
             .put("pxcVersion", "1.0.2")
             .put("phoneUUID", "caraalink-" + android.os.Build.MODEL.replace(' ', '_'))

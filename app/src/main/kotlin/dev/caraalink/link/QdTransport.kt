@@ -201,15 +201,14 @@ class QdReader(
         }
     }
 
-    private fun indexOfMagic(from: Int): Int {
-        for (i in from..buf.size - 4) {
-            val headMatches = buf[i] == 0x35.toByte() && buf[i + 1] == 0x41.toByte()
-            val tailMatches = buf[i + 2] == 0x35.toByte() && buf[i + 3] == 0x41.toByte()
-            if (headMatches && tailMatches) return i
-            if (QdBin.isBin(buf, i)) return i
-        }
-        return -1
+    private fun isMagicAt(i: Int): Boolean {
+        val headMatches = buf[i] == 0x35.toByte() && buf[i + 1] == 0x41.toByte()
+        val tailMatches = buf[i + 2] == 0x35.toByte() && buf[i + 3] == 0x41.toByte()
+        return headMatches && tailMatches
     }
+
+    private fun indexOfMagic(from: Int): Int =
+        (from..buf.size - 4).firstOrNull { isMagicAt(it) || QdBin.isBin(buf, it) } ?: -1
 
     companion object {
         private const val MAX_FRAME = 4 * 1024 * 1024

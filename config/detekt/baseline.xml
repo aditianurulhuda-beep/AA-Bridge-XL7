@@ -499,13 +499,8 @@
     <ID>NestedBlockDepth:QdTransport.kt$QdTransport$private fun onBinCommand(b: ByteArray, cmd: Int, value: Int)</ID>
     <ID>NestedBlockDepth:QdTransport.kt$QdTransport$private fun timerLoop()</ID>
     <ID>NestedBlockDepth:QdTransport.kt$QdTransport.VideoStream$override fun write(data: ByteArray)</ID>
-    <ID>ReturnCount:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun feed(aacFrame: ByteArray)</ID>
-    <ID>ReturnCount:AaMicCapture.kt$AaMicCapture$@SuppressLint("MissingPermission") // caller is responsible for RECORD_AUDIO having been granted fun start()</ID>
     <ID>ReturnCount:AaSessionProbe.kt$AaSessionProbe$private fun attemptOnce(): Boolean</ID>
-    <ID>ReturnCount:AaVideoDecoder.kt$AaVideoDecoder$@Synchronized fun feed(timestampUs: Long, nal: ByteArray)</ID>
-    <ID>ReturnCount:AdbHandshakeProbe.kt$AdbHandshakeProbe$private fun maybeAnswerClientInfo(conn: UsbAccessoryConnection, message: AdbMessage): Boolean</ID>
     <ID>ReturnCount:AdbHandshakeProbe.kt$AdbHandshakeProbe$private fun parseAdbMessage(bytes: ByteArray): Pair&lt;AdbMessage, Int&gt;?</ID>
-    <ID>ReturnCount:AdbTransport.kt$AdbTransport$private fun sendZeroKick(): Boolean</ID>
     <ID>ReturnCount:CarSession.kt$CarSession$fun start(): Boolean</ID>
     <ID>ReturnCount:CarSession.kt$CarSession$private fun onEncodedFrame(buf: java.nio.ByteBuffer, offset: Int, size: Int, isConfig: Boolean, isKey: Boolean)</ID>
     <ID>ReturnCount:CarSession.kt$CarSession$private fun openAndroidAuto()</ID>
@@ -513,7 +508,6 @@
     <ID>ReturnCount:MainActivity.kt$MainActivity$private fun maybeAutoStartOnAttach(intent: Intent?, recreated: Boolean = false)</ID>
     <ID>ReturnCount:MainActivity.kt$MainActivity$private fun maybeStartAaTls(intent: Intent?)</ID>
     <ID>ReturnCount:QdTransport.kt$QdReader$fun feed(data: ByteArray, len: Int)</ID>
-    <ID>ReturnCount:QdTransport.kt$QdReader$private fun indexOfMagic(from: Int): Int</ID>
     <ID>ReturnCount:UsbLinkForegroundService.kt$UsbLinkForegroundService$private fun onWirelessSessionEnded(reason: String)</ID>
     <ID>ReturnCount:UsbLinkForegroundService.kt$UsbLinkForegroundService.&lt;no name provided&gt;$override fun onGroupLost()</ID>
     <ID>ThrowsCount:AaTlsHandshake.kt$AaTlsHandshake$fun handshake()</ID>

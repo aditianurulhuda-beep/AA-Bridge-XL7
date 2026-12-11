@@ -154,17 +154,20 @@ class AdbTransport(
 
     /** Returns false if every attempt failed -- caller must not enter [readLoop] on that fd. */
     private fun sendZeroKick(): Boolean {
-        repeat(50) { attempt ->
+        var sent = false
+        var attempt = 0
+        while (attempt < 50 && !sent) {
             try {
                 synchronized(writeLock) { conn.output.write(ByteArray(24)); conn.output.flush() }
                 logger.log("zero kick sent (attempt ${attempt + 1}), waiting for CNXN")
-                return true
+                sent = true
             } catch (e: IOException) {
                 logger.log("zero kick attempt ${attempt + 1} failed: ${e.message}")
                 try { Thread.sleep(20) } catch (_: InterruptedException) { return false } // stopped mid-retry
             }
+            attempt++
         }
-        return false
+        return sent
     }
 
     private fun readLoop() {

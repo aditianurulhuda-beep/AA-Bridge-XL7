@@ -74,10 +74,11 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
                 dev.caraalink.diagnostics.PerfStats.aaDecoderMisses++
                 return
             }
-            val buffer = c.getInputBuffer(index) ?: return
-            buffer.clear()
-            buffer.put(nal)
-            c.queueInputBuffer(index, 0, nal.size, timestampUs, 0)
+            c.getInputBuffer(index)?.let { buffer ->
+                buffer.clear()
+                buffer.put(nal)
+                c.queueInputBuffer(index, 0, nal.size, timestampUs, 0)
+            }
         } catch (e: Exception) {
             Log.w(TAG, "feed failed", e)
         }
