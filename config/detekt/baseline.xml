@@ -553,40 +553,6 @@
     <ID>MaxLineLength:HomeScreen.kt$stringResource(workflowHint(displayState, serverRunning, hotspotEnabled, bluetoothEnabled, connection, connectionMode, lanMode, wifiEnabled))</ID>
     <ID>MaxLineLength:HomeScreen.kt$val alert = displayState == HomeState.NEEDS_TAP || displayState == HomeState.NOT_FOUND || displayState == HomeState.WIFI_OFF</ID>
     <ID>MaxLineLength:HomeScreen.kt$val cm = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$// Each label reads in its own script's direction (the support row is Arabic on every phone) but stays on the list's side.</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, tint = Dash.Teal) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(shape).background(Dash.Tile).border(1.dp, Dash.TileBorder, shape)</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$SettingsRow(rememberVectorPainter(Icons.Rounded.Info), stringResource(R.string.settings_about), onClick = onAbout)</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$Text(stringResource(R.string.settings_car_name), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$Text(stringResource(R.string.settings_car_name_hint), style = MaterialTheme.typography.bodySmall, color = Dash.Muted)</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$Text(title.uppercase(), color = Dash.Teal, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$UiOrientationOption</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$confirmButton = { TextButton(onClick = { showDialog = false }) { Text(stringResource(R.string.settings_close)) } }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$headlineContent = { Text(stringResource(R.string.language_label), style = MaterialTheme.typography.bodyLarge) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$headlineContent = { Text(stringResource(R.string.settings_audio_route), style = MaterialTheme.typography.bodyLarge) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$headlineContent = { Text(stringResource(R.string.settings_auto_start_head_unit), style = MaterialTheme.typography.bodyLarge) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$headlineContent = { Text(stringResource(R.string.settings_car_screen_shape), style = MaterialTheme.typography.bodyLarge) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$headlineContent = { Text(stringResource(R.string.settings_connection_mode), style = MaterialTheme.typography.bodyLarge) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$headlineContent = { Text(stringResource(R.string.settings_mock_mode), style = MaterialTheme.typography.bodyLarge) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$headlineContent = { Text(stringResource(R.string.settings_ui_orientation), style = MaterialTheme.typography.bodyLarge) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$headlineContent = { Text(stringResource(R.string.settings_wireless_car), style = MaterialTheme.typography.bodyLarge) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$headlineContent = { Text(stringResource(labelRes), style = MaterialTheme.typography.bodyMedium) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$leadingContent = { Icon(painterResource(R.drawable.ic_car), contentDescription = null, tint = MaterialTheme.colorScheme.primary) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$listOf("auto" to R.string.settings_car_screen_shape_auto, "landscape" to R.string.settings_car_screen_shape_landscape, "portrait" to R.string.settings_car_screen_shape_portrait)</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$listOf("auto" to R.string.settings_connection_mode_auto, "usb" to R.string.settings_connection_mode_usb, "wireless" to R.string.settings_connection_mode_wireless)</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$supportingContent = supporting?.let { { Text(it, color = Dash.Muted, style = LocalTextStyle.current.merge(own)) } }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$supportingContent = { Text(stringResource(descRes), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$supportingContent = { Text(stringResource(if (isEnglish) R.string.language_english else R.string.language_indonesian)) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$supportingContent = { Text(stringResource(if (on) R.string.settings_mock_mode_on else R.string.settings_mock_mode_off)) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$supportingContent = { Text(stringResource(label(value)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$supportingContent = { Text(stringResource(summaryRes), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$title = { Text(stringResource(R.string.settings_audio_route), style = MaterialTheme.typography.titleLarge) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$title = { Text(stringResource(R.string.settings_car_screen_shape), style = MaterialTheme.typography.titleLarge) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$title = { Text(stringResource(R.string.settings_connection_mode), style = MaterialTheme.typography.titleLarge) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$title = { Text(stringResource(R.string.settings_ui_orientation), style = MaterialTheme.typography.titleLarge) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$val descRes = if (mode == "auto") R.string.settings_car_screen_shape_auto_desc else if (mode == "landscape") R.string.settings_car_screen_shape_landscape_desc else R.string.settings_car_screen_shape_portrait_desc</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$val descRes = if (mode == "auto") R.string.settings_connection_mode_auto_desc else if (mode == "usb") R.string.settings_connection_mode_usb_desc else R.string.settings_connection_mode_wireless_desc</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$}</ID>
     <ID>NestedBlockDepth:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun feed(aacFrame: ByteArray)</ID>
     <ID>NestedBlockDepth:AaSessionProbe.kt$AaSessionProbe$private fun attemptOnce(): Boolean</ID>
     <ID>NestedBlockDepth:AaTlsHandshake.kt$AaTlsHandshake$fun handshake()</ID>
