@@ -519,43 +519,6 @@
     <ID>MatchingDeclarationName:WorkflowStepper.kt$WorkflowStage</ID>
     <ID>MaxLineLength:DashParts.kt$Text(label.uppercase(), color = labelColor, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)</ID>
     <ID>MaxLineLength:DashParts.kt$fun</ID>
-    <ID>MaxLineLength:HomeScreen.kt$!AndroidAutoServer.isRunning() -&gt; { AndroidAutoServer.openSettings(context); prereqSettingsOpened = true }</ID>
-    <ID>MaxLineLength:HomeScreen.kt$!AppSettings.isBluetoothEnabled(context) -&gt; AppSettings.openBluetoothSettings(context)</ID>
-    <ID>MaxLineLength:HomeScreen.kt$!AppSettings.isBluetoothEnabled(context) -&gt; { AppSettings.openBluetoothSettings(context); prereqSettingsOpened = true }</ID>
-    <ID>MaxLineLength:HomeScreen.kt$!modeReady -&gt; if (lanMode == "wifi") AppSettings.openWifiSettings(context) else AppSettings.openHotspotSettings(context)</ID>
-    <ID>MaxLineLength:HomeScreen.kt$.</ID>
-    <ID>MaxLineLength:HomeScreen.kt$&lt;no name provided&gt;$val wm = context.getSystemService(android.content.Context.WIFI_SERVICE) as? android.net.wifi.WifiManager</ID>
-    <ID>MaxLineLength:HomeScreen.kt$AmberButton(stringResource(R.string.home_wifi_settings), { context.startActivity(Intent(Settings.Panel.ACTION_WIFI).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) })</ID>
-    <ID>MaxLineLength:HomeScreen.kt$Column</ID>
-    <ID>MaxLineLength:HomeScreen.kt$ConnectivityToggles(hotspotEnabled, bluetoothEnabled, wifiEnabled, lanMode, mockMode, context, { showTurnOffServerPrompt = false })</ID>
-    <ID>MaxLineLength:HomeScreen.kt$HomeState.CONNECTED -&gt; StatusRing(RingMode.FULL, car, stringResource(R.string.ring_connected), onClick = { if (mockMode) { mockState = HomeState.READY; showTurnOffServerPrompt = true } else { stopLink(context); showTurnOffServerPrompt = true } })</ID>
-    <ID>MaxLineLength:HomeScreen.kt$HomeState.CONNECTING -&gt; StatusRing(RingMode.CONNECTING, car, stringResource(R.string.ring_connecting), onClick = { android.util.Log.i("HomeScreen", "tap stop while CONNECTING"); if (mockMode) mockState = HomeState.READY else { ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.DISCONNECTED, wireless = WirelessPhase.IDLE) }; stopLink(context) } })</ID>
-    <ID>MaxLineLength:HomeScreen.kt$HomeState.NEEDS_TAP -&gt; StatusRing(RingMode.ALERT, touchApp, stringResource(R.string.ring_needs_tap), onClick = { AndroidAutoServer.openSettings(context) })</ID>
-    <ID>MaxLineLength:HomeScreen.kt$HomeState.NOT_FOUND</ID>
-    <ID>MaxLineLength:HomeScreen.kt$HomeState.READY</ID>
-    <ID>MaxLineLength:HomeScreen.kt$HomeState.SEARCHING -&gt; StatusRing(RingMode.SEARCHING, car, stringResource(R.string.ring_searching), onClick = { android.util.Log.i("HomeScreen", "tap stop while SEARCHING"); if (mockMode) mockState = HomeState.READY else { ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.DISCONNECTED, wireless = WirelessPhase.IDLE) }; stopLink(context) } })</ID>
-    <ID>MaxLineLength:HomeScreen.kt$Row</ID>
-    <ID>MaxLineLength:HomeScreen.kt$Text(label, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)</ID>
-    <ID>MaxLineLength:HomeScreen.kt$Text(stringResource(R.string.home_hotspot_required_body), style = MaterialTheme.typography.bodyMedium, color = Dash.Amber, textAlign = TextAlign.Center)</ID>
-    <ID>MaxLineLength:HomeScreen.kt$Text(stringResource(R.string.home_missing_prereqs, missingPrereqs), style = MaterialTheme.typography.bodySmall, color = Dash.Amber, textAlign = TextAlign.Center)</ID>
-    <ID>MaxLineLength:HomeScreen.kt$Text(stringResource(R.string.home_still_failing_hint), style = MaterialTheme.typography.bodySmall, color = Dash.Muted, textAlign = TextAlign.Center)</ID>
-    <ID>MaxLineLength:HomeScreen.kt$Text(stringResource(R.string.home_turn_off_aa_hint), style = MaterialTheme.typography.bodySmall, color = Dash.Amber, textAlign = TextAlign.Center)</ID>
-    <ID>MaxLineLength:HomeScreen.kt$Text(stringResource(body), style = MaterialTheme.typography.bodyLarge, color = Dash.Muted, textAlign = TextAlign.Center)</ID>
-    <ID>MaxLineLength:HomeScreen.kt$Text(stringResource(displayState.bodyRes()), style = MaterialTheme.typography.bodyMedium, color = Dash.Muted, textAlign = TextAlign.Center)</ID>
-    <ID>MaxLineLength:HomeScreen.kt$Text(stringResource(workflowHint(displayState, serverRunning, hotspotEnabled, bluetoothEnabled, connection, connectionMode, lanMode, wifiEnabled)), style = MaterialTheme.typography.bodySmall, color = Dash.Amber, textAlign = TextAlign.Center)</ID>
-    <ID>MaxLineLength:HomeScreen.kt$Text(title, style = MaterialTheme.typography.headlineMedium, color = Dash.Text, textAlign = TextAlign.Center)</ID>
-    <ID>MaxLineLength:HomeScreen.kt$Text(title, style = MaterialTheme.typography.titleLarge, color = Dash.Text, textAlign = TextAlign.Center)</ID>
-    <ID>MaxLineLength:HomeScreen.kt$context.startService(Intent(context, UsbLinkForegroundService::class.java).setAction(UsbLinkForegroundService.ACTION_STOP))</ID>
-    <ID>MaxLineLength:HomeScreen.kt$else</ID>
-    <ID>MaxLineLength:HomeScreen.kt$if (!modeReady) add(if (lanMode == "wifi") stringResource(R.string.tile_wifi) else stringResource(R.string.tile_hotspot))</ID>
-    <ID>MaxLineLength:HomeScreen.kt$if (lanMode == "hotspot") stringResource(R.string.home_mode_hotspot_desc) else stringResource(R.string.home_mode_wifi_desc)</ID>
-    <ID>MaxLineLength:HomeScreen.kt$if (lanMode == "hotspot") stringResource(R.string.tile_wifi) else stringResource(R.string.tile_hotspot)</ID>
-    <ID>MaxLineLength:HomeScreen.kt$if (lanMode == "wifi") AppSettings.openWifiSettings(context) else AppSettings.openHotspotSettings(context)</ID>
-    <ID>MaxLineLength:HomeScreen.kt$painterResource(if (lanMode == "hotspot") R.drawable.ic_hotspot else R.drawable.ic_wifi)</ID>
-    <ID>MaxLineLength:HomeScreen.kt$stringResource(R.string.home_mode_label, if (lanMode == "hotspot") stringResource(R.string.tile_hotspot) else stringResource(R.string.tile_wifi))</ID>
-    <ID>MaxLineLength:HomeScreen.kt$stringResource(workflowHint(displayState, serverRunning, hotspotEnabled, bluetoothEnabled, connection, connectionMode, lanMode, wifiEnabled))</ID>
-    <ID>MaxLineLength:HomeScreen.kt$val alert = displayState == HomeState.NEEDS_TAP || displayState == HomeState.NOT_FOUND || displayState == HomeState.WIFI_OFF</ID>
-    <ID>MaxLineLength:HomeScreen.kt$val cm = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager</ID>
     <ID>NestedBlockDepth:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun feed(aacFrame: ByteArray)</ID>
     <ID>NestedBlockDepth:AaSessionProbe.kt$AaSessionProbe$private fun attemptOnce(): Boolean</ID>
     <ID>NestedBlockDepth:AaTlsHandshake.kt$AaTlsHandshake$fun handshake()</ID>
