@@ -92,7 +92,7 @@ private fun ProgressBar(progress: Float) {
     Box(Modifier.width(40.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF34444A))) {
         Box(
             Modifier.fillMaxWidth(progress).height(4.dp).clip(RoundedCornerShape(2.dp))
-                .background(if (progress > 0.99f) Color(0xFF22C55E) else Dash.Teal),
+                .background(if (progress > 0.99f) Dash.Success else Dash.Teal),
         )
     }
 }

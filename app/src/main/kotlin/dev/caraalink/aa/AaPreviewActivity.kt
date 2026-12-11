@@ -10,6 +10,8 @@ import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.widget.FrameLayout
 
+private const val TOUCH_MOVE_MIN_INTERVAL_MS = 30
+
 /** On-phone stand-in for the car screen: a live, interactive Android Auto session for testing without the car. */
 class AaPreviewActivity : Activity() {
 
@@ -79,7 +81,7 @@ class AaPreviewActivity : Activity() {
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> 1
                 MotionEvent.ACTION_MOVE -> {
                     val now = System.currentTimeMillis()
-                    if (now - lastMoveAt < 30) return@setOnTouchListener true
+                    if (now - lastMoveAt < TOUCH_MOVE_MIN_INTERVAL_MS) return@setOnTouchListener true
                     lastMoveAt = now
                     2
                 }

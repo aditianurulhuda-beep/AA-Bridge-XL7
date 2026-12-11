@@ -95,21 +95,21 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
     val pulse by motion.animateFloat(0f, 1f, infiniteRepeatable(tween(400), RepeatMode.Reverse), label = "pulse")
     // Searching: red <-> gray; connecting: gray <-> green.
     val searchingColor = if (pulse < 0.5f) Color(0xFFEF4444) else Color(0xFF9CA3AF)
-    val connectingColor = if (pulse < 0.5f) Color(0xFF9CA3AF) else Color(0xFF22C55E)
+    val connectingColor = if (pulse < 0.5f) Color(0xFF9CA3AF) else Dash.Success
     // Ring (arc) color.
     val arcColor = when (mode) {
         RingMode.IDLE -> Color(0xFFEF4444)
         RingMode.ALERT -> Color(0xFFEF4444)
         RingMode.SEARCHING -> searchingColor
         RingMode.CONNECTING -> connectingColor
-        RingMode.FULL -> Color(0xFF22C55E)
+        RingMode.FULL -> Dash.Success
     }
     // Label & icon color.
     val labelColor = when (mode) {
-        RingMode.IDLE -> Color(0xFF22C55E)
+        RingMode.IDLE -> Dash.Success
         RingMode.ALERT -> Color(0xFFEF4444)
         RingMode.SEARCHING -> Color(0xFFEF4444)
-        RingMode.CONNECTING -> Color(0xFF22C55E)
+        RingMode.CONNECTING -> Dash.Success
         RingMode.FULL -> Color(0xFFEF4444)
     }
     // Solid arc color; shading comes from the layered glow strokes below.

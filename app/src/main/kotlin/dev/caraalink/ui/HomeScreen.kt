@@ -564,7 +564,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                                     if (lanMode == "hotspot") R.drawable.ic_hotspot else R.drawable.ic_wifi,
                                 ),
                                 contentDescription = null,
-                                tint = Color(0xFF22C55E),
+                                tint = Dash.Success,
                                 modifier = Modifier.size(28.dp),
                             )
                             Spacer(Modifier.width(12.dp))
@@ -856,7 +856,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                             if (lanMode == "hotspot") R.drawable.ic_hotspot else R.drawable.ic_wifi,
                         ),
                         contentDescription = null,
-                        tint = Color(0xFF22C55E),
+                        tint = Dash.Success,
                         modifier = Modifier.size(28.dp),
                     )
                     Spacer(Modifier.width(12.dp))
@@ -1090,7 +1090,7 @@ private fun ConnectivityTile(
             )
         }
         // Status dot
-        val baseColor = if (on) Color(0xFF22C55E) else Color(0xFFEF4444)
+        val baseColor = if (on) Dash.Success else Color(0xFFEF4444)
         val dotColor = if (warning) {
             val infiniteTransition = androidx.compose.animation.core.rememberInfiniteTransition(label = "dot")
             val t = infiniteTransition.animateFloat(

@@ -17,6 +17,9 @@ import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
 import javax.net.ssl.X509TrustManager
 
+private const val HEX_RADIX = 16
+private const val BITS_PER_BYTE = 8
+
 /**
  * The Android Auto head-unit ("receiver") identity: the cert chain we present
  * to the phone's gearhead during the AA TLS handshake, and the private key
@@ -70,11 +73,11 @@ object AaIdentity {
             append("identity from $source: ")
             append("leaf='${leaf.subjectX500Principal.name}' ")
             append("issuer='${leaf.issuerX500Principal.name}' ")
-            append("serial=0x${leaf.serialNumber.toString(16)} ")
+            append("serial=0x${leaf.serialNumber.toString(HEX_RADIX)} ")
             append("valid=${leaf.notBefore.toInstant()}..${leaf.notAfter.toInstant()} ")
             append("sha256=${fingerprint(leaf)} ")
             append("chain=${chain.size} ")
-            append("key=${key.algorithm}/${key.encoded.size * 8}b")
+            append("key=${key.algorithm}/${key.encoded.size * BITS_PER_BYTE}b")
         }
 
         private fun buildSslContext(presentChain: List<X509Certificate>): SSLContext {

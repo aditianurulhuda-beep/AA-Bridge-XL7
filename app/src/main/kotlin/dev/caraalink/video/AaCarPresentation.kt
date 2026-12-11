@@ -17,6 +17,9 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
 
+private const val STARTING_TEXT_SIZE_SP = 24f
+private const val TOUCH_MOVE_MIN_INTERVAL_MS = 30
+
 /**
  * Car-side view for a live Android Auto session: the decoded video,
  * letterboxed to its real resolution, with touches forwarded live
@@ -58,7 +61,7 @@ class AaCarPresentation(
         // The handshake can take a while; say so until the first frame lands instead of showing black.
         val starting = TextView(context).apply {
             setText(dev.aditixl7.R.string.car_starting)
-            textSize = 24f
+            textSize = STARTING_TEXT_SIZE_SP
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
         }
@@ -90,7 +93,7 @@ class AaCarPresentation(
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> 1
                 MotionEvent.ACTION_MOVE -> {
                     val now = android.os.SystemClock.uptimeMillis()
-                    if (now - lastMoveAt < 30) return@setOnTouchListener true
+                    if (now - lastMoveAt < TOUCH_MOVE_MIN_INTERVAL_MS) return@setOnTouchListener true
                     lastMoveAt = now
                     2
                 }

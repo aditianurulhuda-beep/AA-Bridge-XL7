@@ -544,7 +544,7 @@ private fun AudioRouteRow() {
 
 @Composable
 private fun RadioDot(selected: Boolean) {
-    val color = if (selected) Color(0xFF22C55E) else Dash.Muted
+    val color = if (selected) Dash.Success else Dash.Muted
     androidx.compose.foundation.layout.Box(
         Modifier.size(14.dp)
             .background(if (selected) color else Color.Transparent, CircleShape)

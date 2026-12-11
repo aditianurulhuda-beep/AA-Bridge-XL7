@@ -12,6 +12,7 @@ object Dash {
     val Cyan = Color(0xFFA89060)
     val Amber = Color(0xFFC97A1A)
     val Orange = Color(0xFFD96A10)
+    val Success = Color(0xFF22C55E)
     val Text = Color(0xFF2B2B2B)
     val Muted = Color(0xFF6B6558)
     val GlowTeal = Color(0xFFEDE3CC)

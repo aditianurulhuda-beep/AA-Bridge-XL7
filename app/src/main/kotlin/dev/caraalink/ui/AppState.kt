@@ -50,11 +50,17 @@ data class SetupProgress(
     val carConnectedOnce: Boolean,
 )
 
+private const val STEP_PERMISSIONS = 1
+private const val STEP_DEVELOPER_MODE = 2
+private const val STEP_SERVER = 3
+private const val STEP_CAR_CONNECTED = 4
+private const val STEP_DONE = 5
+
 /** First unfinished step, 1..4, or 5 when all are done. A running server proves developer mode is on. */
 fun SetupProgress.currentStep(): Int = when {
-    !permissionsGranted -> 1
-    !(devModeConfirmed || serverRunning) -> 2
-    !serverRunning -> 3
-    !carConnectedOnce -> 4
-    else -> 5
+    !permissionsGranted -> STEP_PERMISSIONS
+    !(devModeConfirmed || serverRunning) -> STEP_DEVELOPER_MODE
+    !serverRunning -> STEP_SERVER
+    !carConnectedOnce -> STEP_CAR_CONNECTED
+    else -> STEP_DONE
 }

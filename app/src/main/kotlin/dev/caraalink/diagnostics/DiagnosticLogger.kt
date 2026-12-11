@@ -17,6 +17,9 @@ import java.util.concurrent.TimeUnit
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
+private const val PRINTABLE_ASCII_FIRST = 0x20
+private const val PRINTABLE_ASCII_LAST = 0x7e
+
 /**
  * Writes timestamped lines to ONE shared, app-wide log file (no more
  * separate `aa-session-*.log` / `car-session-*.log` / `usb-sniff-*.log`
@@ -37,7 +40,7 @@ class DiagnosticLogger(private val context: Context, private val tag: String) {
         for (i in 0 until length) {
             val b = bytes[i]
             hex.append(String.format(Locale.ROOT, "%02X ", b))
-            ascii.append(if (b in 0x20..0x7e) b.toInt().toChar() else '.')
+            ascii.append(if (b in PRINTABLE_ASCII_FIRST..PRINTABLE_ASCII_LAST) b.toInt().toChar() else '.')
         }
         log("$direction ($length bytes): $hex | $ascii")
     }

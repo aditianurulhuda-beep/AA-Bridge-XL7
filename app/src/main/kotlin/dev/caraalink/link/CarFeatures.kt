@@ -12,6 +12,8 @@ import android.os.Looper
 import dev.caraalink.diagnostics.logSwallowedFailure
 import org.json.JSONObject
 
+private const val LOCATION_MIN_TIME_MS = 1000L
+
 /**
  * Answers the head unit's own feature requests on the PXC main channel.
  * Reply formats CONFIRMED from CarbitLink's handlers (claude/roadmap.md):
@@ -31,7 +33,7 @@ class CarFeatures(private val context: Context) {
         try {
             lm.getProviders(true).forEach { p ->
                 lm.getLastKnownLocation(p)?.let { if (last == null || it.time > last!!.time) last = it }
-                lm.requestLocationUpdates(p, 1000L, 0f, listener, Looper.getMainLooper())
+                lm.requestLocationUpdates(p, LOCATION_MIN_TIME_MS, 0f, listener, Looper.getMainLooper())
             }
             started = true
         } catch (_: SecurityException) {

@@ -12,6 +12,8 @@ import android.view.Surface
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
+private const val INPUT_POLL_TIMEOUT_MS = 10L
+
 /**
  * Minimal H.264 Annex-B decoder for the AA video channel's raw NAL bytes,
  * rendering straight to a [Surface]. Standard [MediaCodec] usage (not part
@@ -68,7 +70,7 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
         val c = codec ?: return
         dev.caraalink.diagnostics.PerfStats.recordAaFrame(nal.size)
         try {
-            val index = freeInputs.poll(10, TimeUnit.MILLISECONDS) ?: run {
+            val index = freeInputs.poll(INPUT_POLL_TIMEOUT_MS, TimeUnit.MILLISECONDS) ?: run {
                 dev.caraalink.diagnostics.PerfStats.aaDecoderMisses++
                 return
             }

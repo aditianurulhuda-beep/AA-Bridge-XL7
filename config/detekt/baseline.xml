@@ -49,8 +49,6 @@
     <ID>MagicNumber:AaAudioPlayer.kt$AaAudioPlayer$10_000</ID>
     <ID>MagicNumber:AaAudioPlayer.kt$AaAudioPlayer$4</ID>
     <ID>MagicNumber:AaAudioPlayer.kt$AaAudioPlayer$4096</ID>
-    <ID>MagicNumber:AaCarPresentation.kt$AaCarPresentation$24f</ID>
-    <ID>MagicNumber:AaCarPresentation.kt$AaCarPresentation$30</ID>
     <ID>MagicNumber:AaFraming.kt$AaFraming$0x03</ID>
     <ID>MagicNumber:AaFraming.kt$AaFraming$0x04</ID>
     <ID>MagicNumber:AaFraming.kt$AaFraming$0x08</ID>
@@ -63,13 +61,10 @@
     <ID>MagicNumber:AaFraming.kt$AaFraming$5</ID>
     <ID>MagicNumber:AaFraming.kt$AaFraming$6</ID>
     <ID>MagicNumber:AaFraming.kt$AaFraming$8</ID>
-    <ID>MagicNumber:AaIdentity.kt$AaIdentity.Loaded$16</ID>
-    <ID>MagicNumber:AaIdentity.kt$AaIdentity.Loaded$8</ID>
     <ID>MagicNumber:AaMicCapture.kt$AaMicCapture$0xFF</ID>
     <ID>MagicNumber:AaMicCapture.kt$AaMicCapture$4</ID>
     <ID>MagicNumber:AaMicCapture.kt$AaMicCapture$50</ID>
     <ID>MagicNumber:AaMicCapture.kt$AaMicCapture$8</ID>
-    <ID>MagicNumber:AaPreviewActivity.kt$AaPreviewActivity$30</ID>
     <ID>MagicNumber:AaProtobuf.kt$AaProtobuf$0x7</ID>
     <ID>MagicNumber:AaProtobuf.kt$AaProtobuf$0x7F</ID>
     <ID>MagicNumber:AaProtobuf.kt$AaProtobuf$0x80</ID>
@@ -169,7 +164,6 @@
     <ID>MagicNumber:AaVersionProbe.kt$AaVersionProbe$4</ID>
     <ID>MagicNumber:AaVersionProbe.kt$AaVersionProbe$512</ID>
     <ID>MagicNumber:AaVersionProbe.kt$AaVersionProbe$6</ID>
-    <ID>MagicNumber:AaVideoDecoder.kt$AaVideoDecoder$10</ID>
     <ID>MagicNumber:AdbHandshakeProbe.kt$AdbHandshakeProbe$0xFF</ID>
     <ID>MagicNumber:AdbHandshakeProbe.kt$AdbHandshakeProbe$1024</ID>
     <ID>MagicNumber:AdbHandshakeProbe.kt$AdbHandshakeProbe$12</ID>
@@ -203,10 +197,6 @@
     <ID>MagicNumber:AppSettings.kt$AppSettings$1024.0</ID>
     <ID>MagicNumber:AppSettings.kt$AppSettings$4</ID>
     <ID>MagicNumber:AppSettings.kt$AppSettings$4.0</ID>
-    <ID>MagicNumber:AppState.kt$3</ID>
-    <ID>MagicNumber:AppState.kt$4</ID>
-    <ID>MagicNumber:AppState.kt$5</ID>
-    <ID>MagicNumber:CarFeatures.kt$CarFeatures$1000L</ID>
     <ID>MagicNumber:CarHello.kt$CarHello$10</ID>
     <ID>MagicNumber:CarHello.kt$CarHello$1000</ID>
     <ID>MagicNumber:CarHello.kt$CarHello$16</ID>
@@ -242,6 +232,7 @@
     <ID>MagicNumber:ConnectionDiagnosticsActivity.kt$ConnectionDiagnosticsActivity$24</ID>
     <ID>MagicNumber:ConnectionDiagnosticsActivity.kt$ConnectionDiagnosticsActivity$26f</ID>
     <ID>MagicNumber:ConnectionDiagnosticsActivity.kt$ConnectionDiagnosticsActivity$6</ID>
+    <ID>MagicNumber:Dash.kt$Dash$0xFF22C55E</ID>
     <ID>MagicNumber:Dash.kt$Dash$0xFF2B2B2B</ID>
     <ID>MagicNumber:Dash.kt$Dash$0xFF6B6558</ID>
     <ID>MagicNumber:Dash.kt$Dash$0xFF8B7355</ID>
@@ -258,7 +249,6 @@
     <ID>MagicNumber:DashParts.kt$0.5f</ID>
     <ID>MagicNumber:DashParts.kt$0xFF1A0F02</ID>
     <ID>MagicNumber:DashParts.kt$0xFF1F1F1F</ID>
-    <ID>MagicNumber:DashParts.kt$0xFF22C55E</ID>
     <ID>MagicNumber:DashParts.kt$0xFF33302A</ID>
     <ID>MagicNumber:DashParts.kt$0xFF34444A</ID>
     <ID>MagicNumber:DashParts.kt$0xFF4A463C</ID>
@@ -284,11 +274,8 @@
     <ID>MagicNumber:DeveloperToolsActivity.kt$DeveloperToolsActivity$52</ID>
     <ID>MagicNumber:DeveloperToolsActivity.kt$DeveloperToolsActivity$6</ID>
     <ID>MagicNumber:DeveloperToolsActivity.kt$DeveloperToolsActivity$8</ID>
-    <ID>MagicNumber:DiagnosticLogger.kt$DiagnosticLogger$0x20</ID>
-    <ID>MagicNumber:DiagnosticLogger.kt$DiagnosticLogger$0x7e</ID>
     <ID>MagicNumber:HomeScreen.kt$0xFF</ID>
     <ID>MagicNumber:HomeScreen.kt$0xFF000000</ID>
-    <ID>MagicNumber:HomeScreen.kt$0xFF22C55E</ID>
     <ID>MagicNumber:HomeScreen.kt$0xFF9A9388</ID>
     <ID>MagicNumber:HomeScreen.kt$0xFFEF4444</ID>
     <ID>MagicNumber:HomeScreen.kt$1000</ID>
@@ -471,7 +458,6 @@
     <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$88</ID>
     <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$90</ID>
     <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$92</ID>
-    <ID>MagicNumber:SettingsScreen.kt$0xFF22C55E</ID>
     <ID>MagicNumber:SetupScreen.kt$2_000</ID>
     <ID>MagicNumber:SetupScreen.kt$4</ID>
     <ID>MagicNumber:SetupScreen.kt$5</ID>
@@ -495,9 +481,7 @@
     <ID>MagicNumber:UsbLinkForegroundService.kt$UsbLinkForegroundService.&lt;no name provided&gt;$30_000L</ID>
     <ID>MagicNumber:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$1024</ID>
     <ID>MagicNumber:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$16</ID>
-    <ID>MagicNumber:WirelessLink.kt$WirelessLink$33</ID>
     <ID>MagicNumber:WorkflowStepper.kt$0.99f</ID>
-    <ID>MagicNumber:WorkflowStepper.kt$0xFF22C55E</ID>
     <ID>MagicNumber:WorkflowStepper.kt$0xFF34444A</ID>
     <ID>MagicNumber:WorkflowStepper.kt$600</ID>
     <ID>MaxLineLength:DashParts.kt$Text(label.uppercase(), color = labelColor, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)</ID>
