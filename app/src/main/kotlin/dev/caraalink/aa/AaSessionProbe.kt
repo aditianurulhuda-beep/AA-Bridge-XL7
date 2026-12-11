@@ -451,7 +451,10 @@ class AaSessionProbe(
                     )
                 }.onFailure { logger.log("SENSOR_EVENT send failed: $it") }
             }
-            while ((running.get() || draining) && (everEstablished || index < config.maxMessages)) {
+            val keepGoing: () -> Boolean = {
+                (running.get() || draining) && (everEstablished || index < config.maxMessages)
+            }
+            while (keepGoing()) {
                 index++
                 if (System.currentTimeMillis() - lastPingSentAt > 5_000) {
                     lastPingSentAt = System.currentTimeMillis()

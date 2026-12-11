@@ -129,12 +129,16 @@ class PxcChannel(
     private fun preview(body: ByteArray): String {
         if (body.isEmpty()) return ""
         val text = String(body, Charsets.UTF_8)
-        return if (text.all { it == '\n' || it == '\r' || it == '\t' || it.code in 32..126 }) {
+        return if (isPlainPreviewText(text)) {
             " " + text.replace(Regex("\\s+"), " ").take(300)
         } else {
             " hex=" + body.take(48).joinToString("") { "%02X".format(it) }
         }
     }
+
+    /** True when [text] is blank-ish ASCII the log preview can show as-is instead of hex. */
+    private fun isPlainPreviewText(text: String): Boolean =
+        text.all { it == '\n' || it == '\r' || it == '\t' || it.code in 32..126 }
 
     private fun hex(v: Int) = "%08X".format(v)
 

@@ -2,11 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues></ManuallySuppressedIssues>
   <CurrentIssues>
-    <ID>ComplexCondition:AaFraming.kt$AaFraming$nal[i] == 0.toByte() &amp;&amp; nal[i + 1] == 0.toByte() &amp;&amp; (nal[i + 2] == 1.toByte() || (nal[i + 2] == 0.toByte() &amp;&amp; i + 3 &lt; nal.size &amp;&amp; nal[i + 3] == 1.toByte()))</ID>
-    <ID>ComplexCondition:AaSessionProbe.kt$AaSessionProbe$(running.get() || draining) &amp;&amp; (everEstablished || index &lt; config.maxMessages)</ID>
-    <ID>ComplexCondition:HomeScreen.kt$!(serverRunning &amp;&amp; hotspotEnabled &amp;&amp; bluetoothEnabled &amp;&amp; connection.link != CarLink.NONE)</ID>
-    <ID>ComplexCondition:PxcChannel.kt$PxcChannel$text.all { it == '\n' || it == '\r' || it == '\t' || it.code in 32..126 }</ID>
-    <ID>ComplexCondition:QdTransport.kt$QdReader$buf[i] == 0x35.toByte() &amp;&amp; buf[i + 1] == 0x41.toByte() &amp;&amp; buf[i + 2] == 0x35.toByte() &amp;&amp; buf[i + 3] == 0x41.toByte()</ID>
     <ID>CyclomaticComplexMethod:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun setCodecConfig(csd0: ByteArray)</ID>
     <ID>CyclomaticComplexMethod:AaFraming.kt$AaFraming$fun controlMessageName(id: Int): String</ID>
     <ID>CyclomaticComplexMethod:AaServiceDiscovery.kt$AaServiceDiscovery$fun configFromSettings(context: Context, preview: Boolean = false): Config</ID>

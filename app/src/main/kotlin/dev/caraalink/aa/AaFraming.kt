@@ -265,9 +265,12 @@ object AaFraming {
     fun containsIdr(nal: ByteArray): Boolean {
         var i = 0
         while (i < nal.size - 4) {
-            if (nal[i] == 0.toByte() && nal[i + 1] == 0.toByte() &&
-                (nal[i + 2] == 1.toByte() || (nal[i + 2] == 0.toByte() && i + 3 < nal.size && nal[i + 3] == 1.toByte()))
-            ) {
+            val startCode = nal[i] == 0.toByte() && nal[i + 1] == 0.toByte() &&
+                (
+                    nal[i + 2] == 1.toByte() ||
+                        (nal[i + 2] == 0.toByte() && i + 3 < nal.size && nal[i + 3] == 1.toByte())
+                    )
+            if (startCode) {
                 val headerAt = if (nal[i + 2] == 1.toByte()) i + 3 else i + 4
                 if (headerAt < nal.size && (nal[headerAt].toInt() and 0x1F) == 5) return true
                 i = headerAt

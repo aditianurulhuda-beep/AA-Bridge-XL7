@@ -203,10 +203,9 @@ class QdReader(
 
     private fun indexOfMagic(from: Int): Int {
         for (i in from..buf.size - 4) {
-            if (
-                buf[i] == 0x35.toByte() && buf[i + 1] == 0x41.toByte() &&
-                buf[i + 2] == 0x35.toByte() && buf[i + 3] == 0x41.toByte()
-            ) return i
+            val headMatches = buf[i] == 0x35.toByte() && buf[i + 1] == 0x41.toByte()
+            val tailMatches = buf[i + 2] == 0x35.toByte() && buf[i + 3] == 0x41.toByte()
+            if (headMatches && tailMatches) return i
             if (QdBin.isBin(buf, i)) return i
         }
         return -1

@@ -638,7 +638,9 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                 )
             }
                     HomeActions(displayState)
-                    if (!(serverRunning && hotspotEnabled && bluetoothEnabled && connection.link != CarLink.NONE)) {
+                    val allReady = serverRunning && hotspotEnabled && bluetoothEnabled &&
+                        connection.link != CarLink.NONE
+                    if (!allReady) {
                         val hint = workflowHint(
                             displayState, serverRunning, hotspotEnabled, bluetoothEnabled,
                             connection, connectionMode, lanMode, wifiEnabled,
@@ -927,7 +929,9 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            if (!(serverRunning && hotspotEnabled && bluetoothEnabled && connection.link != CarLink.NONE)) {
+            val allReady = serverRunning && hotspotEnabled && bluetoothEnabled &&
+                connection.link != CarLink.NONE
+            if (!allReady) {
                 Spacer(Modifier.height(8.dp))
                 Text(
                     stringResource(
