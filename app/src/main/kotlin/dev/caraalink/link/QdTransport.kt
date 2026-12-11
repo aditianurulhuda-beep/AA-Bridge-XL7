@@ -487,9 +487,13 @@ class QdTransport(
                     carW = even(maxOf(w, h))
                     carH = even(minOf(w, h))
                 }
-                val (long, short, mw, mh) = phoneSizes()
-                send(QdBin.reply(b, 72).putInt(192, Build.VERSION.SDK_INT).putInt(196, long).putInt(200, short)
-                    .putInt(204, mw).putInt(208, mh).array())
+                val sizes = phoneSizes()
+                send(
+                    QdBin.reply(b, 72).putInt(192, Build.VERSION.SDK_INT)
+                        .putInt(196, sizes.long).putInt(200, sizes.short)
+                        .putInt(204, sizes.mirrorWidth).putInt(208, sizes.mirrorHeight)
+                        .array(),
+                )
                 send(QdBin.upgrade())
                 logger.log("QD TX: Version reply + Upgrade")
             }
@@ -617,21 +621,28 @@ class QdTransport(
     private fun videoBitRate() = bitRate.takeIf { it > 0 } ?: 4_000_000
 
     /** Phone long and short side, and the car-shaped mirror area that fits in them. */
-    private fun phoneSizes(): IntArray {
+    private data class PhoneSizes(
+        val long: Int,
+        val short: Int,
+        val mirrorWidth: Int,
+        val mirrorHeight: Int,
+    )
+
+    private fun phoneSizes(): PhoneSizes {
         val dm = Resources.getSystem().displayMetrics
         val long = maxOf(dm.widthPixels, dm.heightPixels)
         val short = minOf(dm.widthPixels, dm.heightPixels)
         val phoneAspect = long.toFloat() / short
         val (mw, mh) = if (carW.toFloat() / carH > phoneAspect) even((carH * phoneAspect).toInt()) to carH
             else carW to even((carW / phoneAspect).toInt())
-        return intArrayOf(long, short, mw, mh)
+        return PhoneSizes(long, short, mw, mh)
     }
 
     private fun phoneInfo(w: Int, h: Int, mirrorType: Int): JSONObject {
-        val (long, short, mw, mh) = phoneSizes()
+        val sizes = phoneSizes()
         return JSONObject()
-            .put("PhoneWidth", long).put("PhoneHeight", short)
-            .put("MirrorWidth", mw).put("MirrorHeight", mh)
+            .put("PhoneWidth", sizes.long).put("PhoneHeight", sizes.short)
+            .put("MirrorWidth", sizes.mirrorWidth).put("MirrorHeight", sizes.mirrorHeight)
             .put("PhoneWidthInApp", w).put("PhoneHeightInApp", h).put("MirrorWidthInApp", w).put("MirrorHeightInApp", h)
             .put("MirrorTypeSupport", mirrorType).put("Platform", 0)
             .put("PlatformVersion", Build.VERSION.SDK_INT.toString())
@@ -702,11 +713,11 @@ class QdTransport(
         /** The car's capture request up to 208, amended as QDLink's in-app capture does, then the AU padded to 512. */
         private fun binFrame(au: ByteArray): ByteArray {
             val total = QdBin.SIZE + (au.size + QdBin.SIZE - 1) / QdBin.SIZE * QdBin.SIZE
-            val (long, short) = phoneSizes()
+            val sizes = phoneSizes()
             val header = QdBin.reply(binScreen ?: QdBin.block(QdBin.TYPE_SCREEN, 0, 28, 88).array(), 208)
             val rate = header.getInt(180).takeIf { it > 0 } ?: 24
             val gop = header.getInt(188).takeIf { it > 0 } ?: 4
-            header.putInt(8, total).putInt(92, au.size).putInt(100, long).putInt(104, short)
+            header.putInt(8, total).putInt(92, au.size).putInt(100, sizes.long).putInt(104, sizes.short)
                 .putInt(116, carW).putInt(120, carH).putInt(132, 3).putInt(136, 90)
                 .putInt(140, 1).putInt(148, 1920).putInt(152, 1080)
                 .putInt(180, rate).putInt(188, gop)

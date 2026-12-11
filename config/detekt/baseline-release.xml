@@ -20,7 +20,6 @@
     <ID>CyclomaticComplexMethod:QdTransport.kt$QdReader$fun feed(data: ByteArray, len: Int)</ID>
     <ID>CyclomaticComplexMethod:QdTransport.kt$QdTransport$private fun onBin(b: ByteArray, extra: ByteArray)</ID>
     <ID>CyclomaticComplexMethod:QdTransport.kt$QdTransport$private fun onCommand(msg: JSONObject)</ID>
-    <ID>DestructuringDeclarationWithTooManyEntries:QdTransport.kt$QdTransport$val (long, short, mw, mh) = phoneSizes()</ID>
     <ID>HasPlatformType:AaTouchSender.kt$AaTouchSender$fun shutdown()</ID>
     <ID>InjectDispatcher:HomeScreen.kt$IO</ID>
     <ID>InjectDispatcher:SetupScreen.kt$IO</ID>
