@@ -2,6 +2,7 @@ package dev.caraalink.diagnostics
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -13,9 +14,17 @@ object ConnectionHistory {
 
     data class Entry(val timestamp: Long, val mode: String, val durationMs: Long)
 
+    private fun readEntries(prefs: SharedPreferences): JSONArray =
+        try {
+            JSONArray(prefs.getString(KEY, "[]"))
+        } catch (e: Exception) {
+            Log.w("ConnectionHistory", "corrupt history, starting fresh: ${e.message}")
+            JSONArray()
+        }
+
     fun record(context: Context, mode: String, durationMs: Long) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val arr = try { JSONArray(prefs.getString(KEY, "[]")) } catch (e: Exception) { JSONArray() }
+        val arr = readEntries(prefs)
         val o = JSONObject().apply {
             put("ts", System.currentTimeMillis())
             put("mode", mode)
@@ -31,7 +40,7 @@ object ConnectionHistory {
 
     fun all(context: Context): List<Entry> {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val arr = try { JSONArray(prefs.getString(KEY, "[]")) } catch (e: Exception) { JSONArray() }
+        val arr = readEntries(prefs)
         val out = mutableListOf<Entry>()
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue

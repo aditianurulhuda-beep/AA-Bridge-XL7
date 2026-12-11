@@ -34,14 +34,22 @@ object CarHello {
      * True when the car answered with [ANSWER]. Retries only a failed connect, 10 times 1 s apart,
      * so a silent car fails fast.
      */
-    fun send(host: String, local: InetAddress?, packageName: String, port: Int = PORT): Boolean {
+    fun send(
+        host: String,
+        local: InetAddress?,
+        packageName: String,
+        port: Int = PORT,
+        onFailure: (IOException) -> Unit = {},
+    ): Boolean {
         val packet = packet(packageName)
+        var lastError: IOException? = null
         repeat(10) {
             val s = Socket()
             try {
                 if (local != null) s.bind(InetSocketAddress(local, 0))
                 s.connect(InetSocketAddress(host, port), 3000)
             } catch (e: IOException) {
+                lastError = e
                 runCatching { s.close() }
                 Thread.sleep(1000)
                 return@repeat
@@ -55,6 +63,7 @@ object CarHello {
                 }.getOrDefault(false)
             }
         }
+        lastError?.let(onFailure)
         return false
     }
 }

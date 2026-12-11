@@ -537,7 +537,9 @@ class UsbLinkForegroundService : Service() {
                         "carbitlink" to CarHello.CARBITLINK_PACKAGE,
                     )
                 ) {
-                    val answered = CarHello.send(host, local, pkg, port)
+                    val answered = CarHello.send(host, local, pkg, port) { e ->
+                        wirelessLog.log("hello to $host:$port failed: ${e.message}")
+                    }
                     val until = android.os.SystemClock.elapsedRealtime() + HELLO_WAIT_MS
                     while (
                         SocketTransport.accepted == before &&

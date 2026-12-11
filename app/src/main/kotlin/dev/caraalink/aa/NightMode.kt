@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
+import android.util.Log
 import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -28,6 +29,7 @@ object NightMode {
         return try {
             lm.getProviders(true).mapNotNull { lm.getLastKnownLocation(it) }.maxByOrNull { it.time }
         } catch (e: SecurityException) {
+            Log.w("NightMode", "last known location unavailable: ${e.message}")
             null
         }
     }

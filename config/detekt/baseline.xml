@@ -539,11 +539,6 @@
     <ID>ReturnCount:UpdateChecker.kt$UpdateChecker$private fun checkViaRedirect(): UpdateInfo?</ID>
     <ID>ReturnCount:UsbLinkForegroundService.kt$UsbLinkForegroundService$private fun onWirelessSessionEnded(reason: String)</ID>
     <ID>ReturnCount:UsbLinkForegroundService.kt$UsbLinkForegroundService.&lt;no name provided&gt;$override fun onGroupLost()</ID>
-    <ID>SwallowedException:CarHello.kt$CarHello$e: IOException</ID>
-    <ID>SwallowedException:CarSessionServerCheckTest.kt$CarSessionServerCheckTest$e: SocketTimeoutException</ID>
-    <ID>SwallowedException:ConnectionHistory.kt$ConnectionHistory$e: Exception</ID>
-    <ID>SwallowedException:NightMode.kt$NightMode$e: SecurityException</ID>
-    <ID>SwallowedException:SocketTransport.kt$SocketTransport$e: IOException</ID>
     <ID>ThrowsCount:AaTlsHandshake.kt$AaTlsHandshake$fun handshake()</ID>
     <ID>TooGenericExceptionCaught:AaAudioPlayer.kt$AaAudioPlayer$e: Exception</ID>
     <ID>TooGenericExceptionCaught:AaSessionProbe.kt$AaSessionProbe$e: Exception</ID>

@@ -14,8 +14,11 @@ class CarSessionServerCheckTest {
             assertTrue(CarSession.isListening(server.localPort))
 
             server.soTimeout = 300
-            val connected = try { server.accept().close(); true } catch (e: SocketTimeoutException) { false }
-            assertFalse("the check must not use up AA's one connection slot", connected)
+            val outcome = runCatching { server.accept().close() }
+            assertTrue(
+                "the check must not use up AA's one connection slot (accept outcome: $outcome)",
+                outcome.exceptionOrNull() is SocketTimeoutException,
+            )
         }
     }
 
