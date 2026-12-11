@@ -67,7 +67,7 @@ class CarVideoEncoder(
             // then never output a frame, so the car hung on initializing. 1.1.1 ran without them.
         }
         val callback = object : MediaCodec.Callback() {
-            override fun onInputBufferAvailable(codec: MediaCodec, index: Int) {}
+            override fun onInputBufferAvailable(codec: MediaCodec, index: Int) = Unit
 
             override fun onOutputBufferAvailable(codec: MediaCodec, index: Int, info: MediaCodec.BufferInfo) {
                 if (released) return

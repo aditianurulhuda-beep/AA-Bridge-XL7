@@ -67,7 +67,7 @@ class AaCarPresentation(
                 st.setDefaultBufferSize(videoWidth, videoHeight)
                 surface = Surface(st).also(onSurface)
             }
-            override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {}
+            override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) = Unit
             override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
                 onSurface(null)
                 surface?.release()

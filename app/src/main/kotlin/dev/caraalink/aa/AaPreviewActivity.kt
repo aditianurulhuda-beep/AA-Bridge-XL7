@@ -109,7 +109,7 @@ class AaPreviewActivity : Activity() {
                 if (AaSessionProbe.active == null) target.start()
             }
 
-            override fun surfaceChanged(holder: SurfaceHolder, format: Int, w: Int, h: Int) {}
+            override fun surfaceChanged(holder: SurfaceHolder, format: Int, w: Int, h: Int) = Unit
 
             override fun surfaceDestroyed(holder: SurfaceHolder) {
                 // Same fix as CarSession's real-car path: actually end the

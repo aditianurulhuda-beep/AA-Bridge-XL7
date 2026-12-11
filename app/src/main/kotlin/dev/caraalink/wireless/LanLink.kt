@@ -97,10 +97,10 @@ class LanLink(
         var reported = false
         val l = object : NsdManager.DiscoveryListener {
             override fun onDiscoveryStarted(type: String) = logger.log("LAN mDNS: looking for $type")
-            override fun onDiscoveryStopped(type: String) {}
+            override fun onDiscoveryStopped(type: String) = Unit
             override fun onStartDiscoveryFailed(type: String, code: Int) = logger.log("LAN mDNS: start failed $code")
-            override fun onStopDiscoveryFailed(type: String, code: Int) {}
-            override fun onServiceLost(s: NsdServiceInfo) {}
+            override fun onStopDiscoveryFailed(type: String, code: Int) = Unit
+            override fun onServiceLost(s: NsdServiceInfo) = Unit
             override fun onServiceFound(s: NsdServiceInfo) {
                 @Suppress("DEPRECATION")
                 manager.resolveService(s, object : NsdManager.ResolveListener {

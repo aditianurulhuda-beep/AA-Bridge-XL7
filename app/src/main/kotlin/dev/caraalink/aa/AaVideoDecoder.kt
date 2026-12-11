@@ -54,7 +54,7 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
                 Log.w(TAG, "decoder error", e)
             }
 
-            override fun onOutputFormatChanged(codec: MediaCodec, format: MediaFormat) {}
+            override fun onOutputFormatChanged(codec: MediaCodec, format: MediaFormat) = Unit
         }, Handler(t.looper))
         c.configure(format, surface, null, 0)
         c.start()

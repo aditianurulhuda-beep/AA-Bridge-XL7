@@ -26,12 +26,6 @@
     <ID>CyclomaticComplexMethod:QdTransport.kt$QdTransport$private fun onBin(b: ByteArray, extra: ByteArray)</ID>
     <ID>CyclomaticComplexMethod:QdTransport.kt$QdTransport$private fun onCommand(msg: JSONObject)</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:QdTransport.kt$QdTransport$val (long, short, mw, mh) = phoneSizes()</ID>
-    <ID>EmptyFunctionBlock:AaCarPresentation.kt$AaCarPresentation.&lt;no name provided&gt;${}</ID>
-    <ID>EmptyFunctionBlock:AaPreviewActivity.kt$AaPreviewActivity.&lt;no name provided&gt;${}</ID>
-    <ID>EmptyFunctionBlock:AaVideoDecoder.kt$AaVideoDecoder.&lt;no name provided&gt;${}</ID>
-    <ID>EmptyFunctionBlock:CarVideoEncoder.kt$CarVideoEncoder.&lt;no name provided&gt;${}</ID>
-    <ID>EmptyFunctionBlock:LanLink.kt$LanLink.&lt;no name provided&gt;${}</ID>
-    <ID>EmptyFunctionBlock:WirelessLink.kt$WirelessLink.&lt;no name provided&gt;${}</ID>
     <ID>LongMethod:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun setCodecConfig(csd0: ByteArray)</ID>
     <ID>LongMethod:AaCarPresentation.kt$AaCarPresentation$@SuppressLint("ClickableViewAccessibility") override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:AaServiceDiscovery.kt$AaServiceDiscovery$fun build(config: Config = Config()): ByteArray</ID>
