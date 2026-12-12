@@ -114,7 +114,6 @@ fun workflowHint(
     connection.link == CarLink.NONE -> R.string.hint_connect_headunit
     else -> when (state) {
         HomeState.SEARCHING, HomeState.CONNECTING -> R.string.hint_searching
-        HomeState.NEEDS_TAP -> R.string.hint_needs_tap
         HomeState.NOT_FOUND -> R.string.hint_not_found
         HomeState.WIFI_OFF -> R.string.hint_wifi_off
         else -> R.string.hint_ready

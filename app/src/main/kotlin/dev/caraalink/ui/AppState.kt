@@ -6,11 +6,10 @@ import dev.caraalink.connection.WirelessPhase
 import dev.caraalink.wireless.RememberedCar
 import dev.caraalink.connection.ConnectionPhase
 
-enum class HomeState { READY, NEEDS_TAP, CONNECTED, SEARCHING, CONNECTING, NOT_FOUND, WIFI_OFF }
+enum class HomeState { READY, CONNECTED, SEARCHING, CONNECTING, NOT_FOUND, WIFI_OFF }
 
 fun HomeState.bodyRes(): Int = when (this) {
     HomeState.READY -> dev.aditixl7.R.string.home_ready_body
-    HomeState.NEEDS_TAP -> dev.aditixl7.R.string.home_needs_tap_body
     HomeState.CONNECTED -> dev.aditixl7.R.string.home_connected_body
     HomeState.SEARCHING -> dev.aditixl7.R.string.home_searching_body
     HomeState.CONNECTING -> dev.aditixl7.R.string.home_connecting_body
