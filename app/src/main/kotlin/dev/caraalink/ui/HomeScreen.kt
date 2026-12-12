@@ -92,8 +92,15 @@ private const val SEARCH_STAGE_EARLY_END_SEC = 15L
 private const val SEARCH_STAGE_MID_END_SEC = 45L
 private const val SECONDS_PER_MINUTE = 60L
 
-private fun formatElapsed(sec: Long): String =
+internal fun formatElapsed(sec: Long): String =
     "%d:%02d".format(java.util.Locale.ROOT, sec / SECONDS_PER_MINUTE, sec % SECONDS_PER_MINUTE)
+
+/** Staged instruction shown while searching/connecting, by elapsed seconds. */
+internal fun searchStageRes(elapsedSec: Long): Int = when {
+    elapsedSec < SEARCH_STAGE_EARLY_END_SEC -> dev.aditixl7.R.string.home_search_car_hint
+    elapsedSec < SEARCH_STAGE_MID_END_SEC -> dev.aditixl7.R.string.home_search_stage_mid
+    else -> dev.aditixl7.R.string.home_search_stage_late
+}
 
 /** True while the screen is resumed: polls the head unit server every 2 s. */
 @Composable
@@ -624,11 +631,7 @@ private fun rememberSearchElapsedSec(state: HomeState): Long {
 @Composable
 private fun SearchHint(state: HomeState, elapsedSec: Long) {
     if (state == HomeState.SEARCHING || state == HomeState.CONNECTING) {
-        val stageRes = when {
-            elapsedSec < SEARCH_STAGE_EARLY_END_SEC -> R.string.home_search_car_hint
-            elapsedSec < SEARCH_STAGE_MID_END_SEC -> R.string.home_search_stage_mid
-            else -> R.string.home_search_stage_late
-        }
+        val stageRes = searchStageRes(elapsedSec)
         Spacer(Modifier.height(12.dp))
         Text(
             stringResource(R.string.home_search_elapsed, formatElapsed(elapsedSec)),

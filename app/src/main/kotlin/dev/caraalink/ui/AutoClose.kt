@@ -12,6 +12,9 @@ import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.ConnectionStateHolder
 import kotlinx.coroutines.delay
 
+/** Auto-close only once connected and the launch came from a quick-launch source. */
+internal fun shouldAutoClose(connected: Boolean, eligible: Boolean): Boolean = connected && eligible
+
 /** Once the car session reaches a connected phase, auto-close (for quick launches). */
 @Composable
 fun AutoCloseOnConnect(activity: Activity) {
@@ -26,11 +29,11 @@ fun AutoCloseOnConnect(activity: Activity) {
         onDispose { ConnectionStateHolder.removeListener(listener) }
     }
     LaunchedEffect(connected) {
-        if (connected && LaunchSourceHolder.isAutoCloseEligible()) {
+        if (shouldAutoClose(connected, LaunchSourceHolder.isAutoCloseEligible())) {
             delay(AUTO_CLOSE_DELAY_MS)
             activity.moveTaskToBack(true)
         }
     }
 }
 
-private const val AUTO_CLOSE_DELAY_MS = 1_000L
+internal const val AUTO_CLOSE_DELAY_MS = 1_000L
