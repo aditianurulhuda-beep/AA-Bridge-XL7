@@ -1,9 +1,10 @@
 package dev.caraalink.ui
 
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.theme.AaBridgeTheme
@@ -38,21 +39,25 @@ class HomeModeTilesTest {
     }
 
     @Test
-    fun `connection mode status is text, not a toggle or button`() {
+    fun `connection mode status is text with no click action`() {
         seed()
         setContent()
 
-        composeRule.onNodeWithText("Connection mode: Not connected").assertExists()
-        composeRule.onNode(hasText("Connection mode: Not connected") and isToggleable()).assertDoesNotExist()
+        // The status row is present (tag survives locale changes) but carries
+        // no click semantics -- it is information, not a button.
+        composeRule.onNodeWithTag(UiTags.HOME_MODE_STATUS).assertExists()
+        composeRule.onNode(hasText("Connection mode: Not connected") and hasClickAction())
+            .assertDoesNotExist()
     }
 
     @Test
-    fun `connectivity tiles still respond to taps`() {
+    fun `connectivity tile click target is clickable and responds to taps`() {
         seed()
         setContent()
 
-        // The AA Server tile is a real control; tapping must not crash.
-        composeRule.onNodeWithText("AA Server").performClick()
-        composeRule.onNodeWithText("AA Server").assertExists()
+        // Target the clickable circle itself, not its text label sibling.
+        composeRule.onNodeWithTag(UiTags.HOME_TILE_AA_SERVER)
+            .assert(hasClickAction())
+            .performClick()
     }
 }

@@ -10,6 +10,7 @@ import android.widget.Toast
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -100,6 +101,7 @@ private val TILE_DIAMETER = 56.dp
 private val TILE_BORDER_WIDTH = 1.5.dp
 private val TILE_ICON_SIZE = 22.dp
 private val TILE_DOT_SIZE = 12.dp
+private val TILE_DOT_PADDING = 8.dp
 private val TILE_LABEL_GAP = 4.dp
 private const val TILE_BORDER_ALPHA = 0.7f
 
@@ -769,7 +771,7 @@ private fun ModeStatusBox(mode: LanNetworkMode) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().testTag(UiTags.HOME_MODE_STATUS),
     ) {
         Icon(
             painterResource(if (mode == LanNetworkMode.HOTSPOT) R.drawable.ic_hotspot else R.drawable.ic_wifi),
@@ -904,6 +906,7 @@ private fun ConnectivityToggles(
             on = if (state.mock) true else state.server,
             onClick = { AndroidAutoServer.openSettings(context); onDismissTurnOffPrompt() },
             warning = if (state.mock) false else (!state.server),
+            modifier = Modifier.testTag(UiTags.HOME_TILE_AA_SERVER),
         )
         ConnectivityTile(
             label = stringResource(R.string.tile_hotspot),
@@ -936,14 +939,16 @@ private fun ConnectivityTile(
     on: Boolean,
     onClick: () -> Unit,
     warning: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
     val color = if (on) Dash.Teal else Color(0xFF9A9388)
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            Modifier
+            modifier
                 .size(TILE_DIAMETER)
-                // Bezel + disc echo the main ring's look, just smaller.
+                // Circular, echoing the main ring's layered bezel/disc shape
+                // at a smaller scale (palette follows the dashboard theme).
                 .background(Brush.radialGradient(listOf(Dash.TileBorder, Dash.Muted)), CircleShape)
                 .border(TILE_BORDER_WIDTH, color.copy(alpha = TILE_BORDER_ALPHA), CircleShape)
                 .clip(CircleShape)
@@ -961,29 +966,7 @@ private fun ConnectivityTile(
                 tint = color,
                 modifier = Modifier.size(TILE_ICON_SIZE),
             )
-            // Status dot at the bezel edge, same meaning as before.
-            val baseColor = if (on) Dash.Success else Color(0xFFEF4444)
-            val dotColor = if (warning) {
-                val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "dot")
-                    .animateFloat(
-                        initialValue = 0f,
-                        targetValue = 1f,
-                        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-                            animation = androidx.compose.animation.core.tween(250),
-                            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
-                        ),
-                        label = "dotT",
-                    ).value
-                androidx.compose.ui.graphics.lerp(baseColor, Color(0xFF000000), t)
-            } else baseColor
-            Box(
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(6.dp)
-                    .size(TILE_DOT_SIZE)
-                    .clip(CircleShape)
-                    .background(dotColor),
-            )
+            TileStatusDot(on, warning)
         }
         Spacer(Modifier.height(TILE_LABEL_GAP))
         Text(
@@ -993,8 +976,36 @@ private fun ConnectivityTile(
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
             maxLines = 2,
+            modifier = Modifier.width(TILE_DIAMETER),
         )
     }
+}
+
+/** Tiny status dot on the tile bezel; blinks toward black when attention is needed. */
+@Composable
+private fun BoxScope.TileStatusDot(on: Boolean, warning: Boolean) {
+    val baseColor = if (on) Dash.Success else Color(0xFFEF4444)
+    val dotColor = if (warning) {
+        val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "dot")
+            .animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                    animation = androidx.compose.animation.core.tween(250),
+                    repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+                ),
+                label = "dotT",
+            ).value
+        androidx.compose.ui.graphics.lerp(baseColor, Color(0xFF000000), t)
+    } else baseColor
+    Box(
+        Modifier
+            .align(Alignment.TopEnd)
+            .padding(TILE_DOT_PADDING)
+            .size(TILE_DOT_SIZE)
+            .clip(CircleShape)
+            .background(dotColor),
+    )
 }
 
 /** Zips the logs and opens the share sheet, so a tester far away can send them over any chat app. */
