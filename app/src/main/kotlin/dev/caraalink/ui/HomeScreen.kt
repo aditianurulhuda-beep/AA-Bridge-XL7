@@ -44,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -85,6 +86,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val SERVER_POLL_MS = 2_000L
+private const val SEARCH_TICK_MS = 1_000L
+private const val SEARCH_STAGE_EARLY_END_SEC = 15L
+private const val SEARCH_STAGE_MID_END_SEC = 45L
+private const val SECONDS_PER_MINUTE = 60L
+
+private fun formatElapsed(sec: Long): String =
+    "%d:%02d".format(java.util.Locale.ROOT, sec / SECONDS_PER_MINUTE, sec % SECONDS_PER_MINUTE)
 
 /** True while the screen is resumed: polls the head unit server every 2 s. */
 @Composable
@@ -579,6 +587,55 @@ private fun StateRing(state: HomeState, ready: Boolean, onTap: (HomeState) -> Un
     }
 }
 
+/**
+ * Elapsed seconds since the current SEARCHING/CONNECTING run began,
+ * ticking once a second; resets when the state leaves searching.
+ */
+@Composable
+private fun rememberSearchElapsedSec(state: HomeState): Long {
+    var startMs by remember { mutableLongStateOf(0L) }
+    var elapsedSec by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(state) {
+        if (state == HomeState.SEARCHING || state == HomeState.CONNECTING) {
+            if (startMs == 0L) startMs = System.currentTimeMillis()
+            while (true) {
+                elapsedSec = (System.currentTimeMillis() - startMs) / SEARCH_TICK_MS
+                delay(SEARCH_TICK_MS)
+            }
+        } else {
+            startMs = 0L
+            elapsedSec = 0L
+        }
+    }
+    return elapsedSec
+}
+
+/** Running elapsed timer plus the staged instruction while searching/connecting. */
+@Composable
+private fun SearchHint(state: HomeState, elapsedSec: Long) {
+    if (state == HomeState.SEARCHING || state == HomeState.CONNECTING) {
+        val stageRes = when {
+            elapsedSec < SEARCH_STAGE_EARLY_END_SEC -> R.string.home_search_car_hint
+            elapsedSec < SEARCH_STAGE_MID_END_SEC -> R.string.home_search_stage_mid
+            else -> R.string.home_search_stage_late
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(
+            stringResource(R.string.home_search_elapsed, formatElapsed(elapsedSec)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = Dash.Text,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(stageRes),
+            style = MaterialTheme.typography.bodyMedium,
+            color = Dash.Muted,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
 /** Ring plus its title/body block, shared by portrait and landscape. */
 @Composable
 private fun RingTitleBlock(
@@ -590,6 +647,7 @@ private fun RingTitleBlock(
 ) {
     val context = LocalContext.current
     val portrait = LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
+    val searchElapsedSec = rememberSearchElapsedSec(state)
     StateRing(state, missingText == null, onRingTap)
     Spacer(Modifier.height(if (portrait) 22.dp else 8.dp))
     Text(
@@ -614,15 +672,7 @@ private fun RingTitleBlock(
             textAlign = TextAlign.Center,
         )
     }
-    if (state == HomeState.SEARCHING || state == HomeState.CONNECTING) {
-        Spacer(Modifier.height(12.dp))
-        Text(
-            stringResource(R.string.home_search_car_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = Dash.Muted,
-            textAlign = TextAlign.Center,
-        )
-    }
+    SearchHint(state, searchElapsedSec)
     if (hotspotHint && !AppSettings.isLanReady(context)) {
         Spacer(Modifier.height(12.dp))
         Text(

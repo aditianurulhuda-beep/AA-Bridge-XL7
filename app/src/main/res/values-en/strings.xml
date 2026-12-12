@@ -20,6 +20,9 @@
     <string name="home_ready_title">Ready to drive</string>
     <string name="home_ready_body">Plug into the car, or go wireless.</string>
     <string name="home_connect_wireless">Connect without a cable</string>
+    <string name="home_search_elapsed">Searching… %1$s</string>
+    <string name="home_search_stage_mid">Keep the car screen on its phone-link page — the app keeps searching.</string>
+    <string name="home_search_stage_late">Still waiting? Reopen the phone-link page in the car, or tap the ring to restart the search.</string>
     <string name="home_search_car_hint">Open the phone-link page in the car now; the link will complete as soon as it answers.</string>
     <string name="home_searching_body">Looking for your car… Keep the car screen on.</string>
     <string name="home_connecting_body">Android Auto will appear on your car screen.</string>
