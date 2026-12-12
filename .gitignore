@@ -1,6 +1,3 @@
-# Agent instructions (local context only — do not commit)
-AGENTS.md
-
 # Gradle
 .gradle/
 build/
