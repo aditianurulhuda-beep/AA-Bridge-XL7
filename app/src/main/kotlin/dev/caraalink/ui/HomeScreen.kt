@@ -77,6 +77,8 @@ import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.theme.Dash
+import dev.caraalink.wireless.LanNetworkMode
+import dev.caraalink.wireless.LanNetworkModeDetector
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -166,13 +168,15 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
     var flowInProgress by remember { mutableStateOf(false) }
     var showTurnOffServerPrompt by remember { mutableStateOf(false) }
     var prereqSettingsOpened by remember { mutableStateOf(false) }
-    var lanMode by remember { mutableStateOf(AppSettings.linkMode(context)) }
+    var detectedMode by remember {
+        mutableStateOf(if (mockMode) LanNetworkMode.HOTSPOT else LanNetworkModeDetector.detect(context))
+    }
     val connectionMode = when (AppSettings.connectionModeOverride(context)) {
         "usb" -> "usb"
         "wireless" -> "wireless"
         else -> if (connection.link == CarLink.CABLE) "usb" else "wireless"
     }
-    val modeReady = if (lanMode == "wifi") AppSettings.isWifiEnabled(context) else AppSettings.isHotspotEnabled(context)
+    val modeReady = detectedMode != LanNetworkMode.NONE
     val usbMode = connectionMode == "usb"
     val allPrereqsReady = if (usbMode) {
         AndroidAutoServer.isRunning()
@@ -183,8 +187,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
         if (!AndroidAutoServer.isRunning()) add(stringResource(R.string.home_aa_server))
         if (!usbMode) {
             if (!modeReady) {
-                val tile = if (lanMode == "wifi") R.string.tile_wifi else R.string.tile_hotspot
-                add(stringResource(tile))
+                add(stringResource(R.string.home_missing_network))
             }
             if (!AppSettings.isBluetoothEnabled(context)) add(stringResource(R.string.tile_bluetooth))
         }
@@ -271,6 +274,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
             hotspotEnabled = AppSettings.isHotspotEnabled(context)
             bluetoothEnabled = AppSettings.isBluetoothEnabled(context)
             wifiEnabled = AppSettings.isWifiEnabled(context)
+            detectedMode = if (mockMode) LanNetworkMode.HOTSPOT else LanNetworkModeDetector.detect(context)
             delay(5_000)
         }
     }
@@ -301,11 +305,9 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                 }
                 !modeReady -> {
                     if (!prereqSettingsOpened) {
-                        if (lanMode == "wifi") {
-                            AppSettings.openWifiSettings(context)
-                        } else {
-                            AppSettings.openHotspotSettings(context)
-                        }
+                        // No network detected yet: the phone hotspot is the primary
+                        // drive path; the shared Wi-Fi path is one tile tap away.
+                        AppSettings.openHotspotSettings(context)
                         prereqSettingsOpened = true
                     } else if (!AppSettings.isBluetoothEnabled(context)) {
                         AppSettings.openBluetoothSettings(context)
@@ -346,13 +348,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
     val openNextPrereq: () -> Unit = {
         when {
             !AndroidAutoServer.isRunning() -> AndroidAutoServer.openSettings(context)
-            !modeReady -> {
-                if (lanMode == "wifi") {
-                    AppSettings.openWifiSettings(context)
-                } else {
-                    AppSettings.openHotspotSettings(context)
-                }
-            }
+            !modeReady -> AppSettings.openHotspotSettings(context)
             !AppSettings.isBluetoothEnabled(context) -> AppSettings.openBluetoothSettings(context)
             else -> {
                 flowInProgress = false
@@ -411,11 +407,6 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
             HomeState.WIFI_OFF -> Unit
         }
     }
-    val toggleLanMode: () -> Unit = {
-        val next = if (lanMode == "hotspot") "wifi" else "hotspot"
-        lanMode = next
-        AppSettings.setLinkMode(context, next)
-    }
     val homeTitle = when (displayState) {
         HomeState.READY -> stringResource(R.string.home_ready_title)
         HomeState.CONNECTED -> AppSettings.carDisplayName(context)
@@ -435,8 +426,9 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
     val allReady = serverRunning && hotspotEnabled && bluetoothEnabled && connection.link != CarLink.NONE
     val hintRes = if (!allReady) {
         workflowHint(
-            displayState, serverRunning, hotspotEnabled, bluetoothEnabled,
-            connection, connectionMode, lanMode, wifiEnabled,
+            displayState,
+            HomePrereqs(serverRunning, bluetoothEnabled, connectionMode == "wireless", detectedMode),
+            connection,
         )
     } else {
         null
@@ -469,11 +461,10 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                 ) {
                     ModeAndTiles(
                         ui = ModeTilesUi(
-                            connectionMode == "wireless", lanMode,
+                            connectionMode == "wireless", detectedMode,
                             ConnectivityState(hotspotEnabled, bluetoothEnabled, wifiEnabled, mockMode),
                             showTurnOffServerPrompt,
                         ),
-                        onSwitchMode = toggleLanMode,
                         onDismissTurnOffPrompt = { showTurnOffServerPrompt = false },
                     )
                     HomeActions(displayState)
@@ -522,11 +513,10 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
             ) {
                 ModeAndTiles(
                     ui = ModeTilesUi(
-                        connectionMode == "wireless", lanMode,
+                        connectionMode == "wireless", detectedMode,
                         ConnectivityState(hotspotEnabled, bluetoothEnabled, wifiEnabled, mockMode),
                         showTurnOffServerPrompt,
                     ),
-                    onSwitchMode = toggleLanMode,
                     onDismissTurnOffPrompt = { showTurnOffServerPrompt = false },
                 )
                 if (hintRes != null) {
@@ -639,7 +629,7 @@ private fun RingTitleBlock(
 /** Everything [ModeAndTiles] renders, grouped so the composable stays small. */
 private data class ModeTilesUi(
     val wireless: Boolean,
-    val lanMode: String,
+    val mode: LanNetworkMode,
     val connectivity: ConnectivityState,
     val showTurnOffPrompt: Boolean,
 )
@@ -651,17 +641,19 @@ private data class ConnectivityState(
     val mock: Boolean,
 )
 
-/** The tappable LAN-mode box: icon plus mode label, switch hint and description. */
+/** The passive LAN-mode status box: icon plus detected mode and its description. */
 @Composable
-private fun ModeSwitcherBox(lanMode: String, onSwitchMode: () -> Unit) {
-    val hotspot = lanMode == "hotspot"
+private fun ModeStatusBox(mode: LanNetworkMode) {
     Box(
         Modifier
             .wrapContentWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(Dash.Tile)
-            .border(1.5.dp, Dash.Teal.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
-            .clickable { onSwitchMode() }
+            .border(
+                1.5.dp,
+                if (mode == LanNetworkMode.NONE) Dash.Muted.copy(alpha = 0.7f) else Dash.Teal.copy(alpha = 0.7f),
+                RoundedCornerShape(12.dp),
+            )
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Row(
@@ -670,24 +662,30 @@ private fun ModeSwitcherBox(lanMode: String, onSwitchMode: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
         ) {
             Icon(
-                painterResource(if (hotspot) R.drawable.ic_hotspot else R.drawable.ic_wifi),
+                painterResource(if (mode == LanNetworkMode.HOTSPOT) R.drawable.ic_hotspot else R.drawable.ic_wifi),
                 contentDescription = null,
-                tint = Dash.Success,
+                tint = if (mode == LanNetworkMode.NONE) Dash.Muted else Dash.Success,
                 modifier = Modifier.size(28.dp),
             )
             Spacer(Modifier.width(12.dp))
-            ModeSwitcherLabels(hotspot)
+            ModeStatusLabels(mode)
         }
     }
 }
 
 @Composable
-private fun ModeSwitcherLabels(hotspot: Boolean) {
+private fun ModeStatusLabels(mode: LanNetworkMode) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             stringResource(
                 R.string.home_mode_label,
-                stringResource(if (hotspot) R.string.tile_hotspot else R.string.tile_wifi),
+                stringResource(
+                    when (mode) {
+                        LanNetworkMode.HOTSPOT -> R.string.tile_hotspot
+                        LanNetworkMode.WIFI -> R.string.tile_wifi
+                        LanNetworkMode.NONE -> R.string.home_mode_none
+                    },
+                ),
             ),
             color = Dash.Text,
             fontWeight = FontWeight.Bold,
@@ -696,16 +694,12 @@ private fun ModeSwitcherLabels(hotspot: Boolean) {
         Spacer(Modifier.height(2.dp))
         Text(
             stringResource(
-                R.string.home_mode_switch_hint,
-                stringResource(if (hotspot) R.string.tile_wifi else R.string.tile_hotspot),
+                when (mode) {
+                    LanNetworkMode.HOTSPOT -> R.string.home_mode_hotspot_desc
+                    LanNetworkMode.WIFI -> R.string.home_mode_wifi_desc
+                    LanNetworkMode.NONE -> R.string.home_mode_none_desc
+                },
             ),
-            color = Dash.Muted,
-            fontSize = 12.sp,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(
-            stringResource(if (hotspot) R.string.home_mode_hotspot_desc else R.string.home_mode_wifi_desc),
             color = Dash.Amber,
             fontSize = 11.sp,
             textAlign = TextAlign.Center,
@@ -713,18 +707,17 @@ private fun ModeSwitcherLabels(hotspot: Boolean) {
     }
 }
 
-/** Mode switcher plus connectivity tiles (wireless), or the lone AA server tile (USB). */
+/** Detected-mode status plus connectivity tiles (wireless), or the lone AA server tile (USB). */
 @Composable
 private fun ModeAndTiles(
     ui: ModeTilesUi,
-    onSwitchMode: () -> Unit,
     onDismissTurnOffPrompt: () -> Unit,
 ) {
     val context = LocalContext.current
     if (ui.wireless) {
-        ModeSwitcherBox(ui.lanMode, onSwitchMode)
+        ModeStatusBox(ui.mode)
         Spacer(Modifier.height(12.dp))
-        ConnectivityToggles(ui.connectivity, ui.lanMode, context, onDismissTurnOffPrompt)
+        ConnectivityToggles(ui.connectivity, ui.mode, context, onDismissTurnOffPrompt)
         if (ui.showTurnOffPrompt) {
             Spacer(Modifier.height(6.dp))
             Text(
@@ -786,7 +779,7 @@ private fun HomeActions(
 @Composable
 private fun ConnectivityToggles(
     state: ConnectivityState,
-    lanMode: String = "hotspot",
+    mode: LanNetworkMode = LanNetworkMode.HOTSPOT,
     context: Context,
     onDismissTurnOffPrompt: () -> Unit = {},
 ) {
@@ -805,7 +798,7 @@ private fun ConnectivityToggles(
                 iconRes = R.drawable.ic_hotspot,
                 on = state.hotspot,
                 onClick = { AppSettings.openHotspotSettings(context) },
-                warning = !state.hotspot && lanMode == "hotspot",
+                warning = !state.hotspot && mode != LanNetworkMode.WIFI,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -823,7 +816,7 @@ private fun ConnectivityToggles(
                 iconRes = R.drawable.ic_wifi,
                 on = state.wifi,
                 onClick = { AppSettings.openWifiSettings(context) },
-                warning = !state.wifi && lanMode == "wifi",
+                warning = !state.wifi && mode != LanNetworkMode.HOTSPOT,
                 modifier = Modifier.weight(1f),
             )
         }

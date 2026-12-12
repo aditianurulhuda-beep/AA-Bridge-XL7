@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.LinkProperties
-import android.net.NetworkCapabilities
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
@@ -193,14 +192,9 @@ class LanLink(
         }.getOrNull()
     }
 
-    /** True when the phone hosts the network: wlan/ap has an address but Wi-Fi isn't the active transport. */
-    private fun isHotspot(): Boolean {
-        val wifiActive = runCatching {
-            val cm = context.getSystemService(ConnectivityManager::class.java)
-            cm?.activeNetwork?.let { cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) }
-        }.getOrNull() ?: false
-        return !wifiActive && localAddress() != null
-    }
+    /** True when the phone hosts the network, per the shared [LanNetworkModeDetector]. */
+    private fun isHotspot(): Boolean =
+        LanNetworkModeDetector.detect(context) == LanNetworkMode.HOTSPOT
 
     /** Router / MiFi address, used as the subnet base. In hotspot mode the phone IS the gateway. */
     @Suppress("DEPRECATION")
