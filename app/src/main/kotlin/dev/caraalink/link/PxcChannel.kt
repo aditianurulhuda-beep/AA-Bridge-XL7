@@ -117,15 +117,6 @@ class PxcChannel(
         .put("supportH264IFrame", true)
         .toString().toByteArray(Charsets.UTF_8)
 
-    private fun head(cmd: Int, body: ByteArray, extra: Int): ByteArray {
-        val total = 16 + body.size
-        return ByteBuffer.allocate(total).order(ByteOrder.LITTLE_ENDIAN)
-            .putInt(cmd).putInt(total).putInt(cmd xor total).putInt(extra).put(body).array()
-    }
-
-    private fun needsReply(cmd: Int) = !(cmd == 0x40010 || cmd == 0x30030 || cmd == 0x30020 ||
-        cmd == 0x30040 || cmd == 0x102B0 || (cmd and 0xFF000000.toInt()) == 0x60000000)
-
     private fun preview(body: ByteArray): String {
         if (body.isEmpty()) return ""
         val text = String(body, Charsets.UTF_8)
@@ -136,15 +127,25 @@ class PxcChannel(
         }
     }
 
-    /** True when [text] is blank-ish ASCII the log preview can show as-is instead of hex. */
-    private fun isPlainPreviewText(text: String): Boolean =
-        text.all { it == '\n' || it == '\r' || it == '\t' || it.code in 32..126 }
-
     private fun hex(v: Int) = "%08X".format(v)
 
     companion object {
         const val CLIENT_INFO = 0x10010
         const val P2C_CHANNEL = 0x20000
         const val HEARTBEAT = 0x70000000
+
+        /** 16-byte little-endian head `cmd, totalLen, cmd^totalLen, extra` + body. */
+        internal fun head(cmd: Int, body: ByteArray, extra: Int): ByteArray {
+            val total = 16 + body.size
+            return ByteBuffer.allocate(total).order(ByteOrder.LITTLE_ENDIAN)
+                .putInt(cmd).putInt(total).putInt(cmd xor total).putInt(extra).put(body).array()
+        }
+
+        internal fun needsReply(cmd: Int) = !(cmd == 0x40010 || cmd == 0x30030 || cmd == 0x30020 ||
+            cmd == 0x30040 || cmd == 0x102B0 || (cmd and 0xFF000000.toInt()) == 0x60000000)
+
+        /** True when [text] is blank-ish ASCII the log preview can show as-is instead of hex. */
+        internal fun isPlainPreviewText(text: String): Boolean =
+            text.all { it == '\n' || it == '\r' || it == '\t' || it.code in 32..126 }
     }
 }

@@ -152,7 +152,7 @@ class AaSessionProbe(
     val avAckManager = AaAvAckManager(logger) { activeChannel }
 
     /** Touch/ping sender (extracted to AaTouchSender). */
-    val touchSender = AaTouchSender(logger) { activeChannel }
+    val touchSender = AaTouchSender(logger, { activeChannel })
 
     // Video/audio decode used to run inline on this probe's single message-
     // receive thread (the same thread doing TLS unwrap and replying to every
