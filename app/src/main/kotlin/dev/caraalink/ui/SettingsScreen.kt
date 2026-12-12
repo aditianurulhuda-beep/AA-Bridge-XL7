@@ -663,6 +663,22 @@ private fun AdvancedSwitchRow(titleRes: Int, initial: Boolean, onSet: (Boolean) 
     }
 }
 
+/** Auto-detect DPI toggle; fully controlled so the parent can hide Manual DPI. */
+@Composable
+private fun DpiAutoRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    DashGroup {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = {
+                Text(stringResource(R.string.pref_dpi_auto_title), style = MaterialTheme.typography.bodyLarge)
+            },
+            trailingContent = {
+                Switch(checked = checked, onCheckedChange = onCheckedChange)
+            },
+        )
+    }
+}
+
 @Composable
 private fun AdvancedNumberRow(titleRes: Int, initial: Int, onSave: (Int) -> Unit) {
     var text by remember { mutableStateOf(initial.toString()) }
@@ -687,10 +703,8 @@ private fun AdvancedNumberRow(titleRes: Int, initial: Int, onSave: (Int) -> Unit
 
 /** Resolution mode picker (auto/custom), reconnecting on change. */
 @Composable
-private fun ResolutionModeRow() {
-    val context = LocalContext.current
+private fun ResolutionModeRow(mode: String, onModeChange: (String) -> Unit) {
     var showMode by remember { mutableStateOf(false) }
-    var mode by remember { mutableStateOf(AppSettings.resolutionMode(context).name.lowercase()) }
     DashGroup {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -714,10 +728,8 @@ private fun ResolutionModeRow() {
                         },
                         leadingContent = { RadioDot(mode == v) },
                         modifier = Modifier.clickable(onClick = {
-                            mode = v
-                            AppSettings.setResolutionMode(context, v)
+                            onModeChange(v)
                             showMode = false
-                            notifyVideoChanged(context)
                         }),
                     )
                 }
@@ -726,18 +738,27 @@ private fun ResolutionModeRow() {
     }
 }
 
-/** Video/advanced settings migrated from the legacy preference screen. */
+/**
+ * Inputs shown only in Custom resolution mode: custom width/height plus
+ * frame rate and bitrate. Width/height are ignored in Auto, but frame rate
+ * (AaServiceDiscovery) and bitrate (CarSession fallback) are read regardless
+ * of mode -- they are grouped here because Auto hides every non-Auto video
+ * input, per product request. Hiding never clears the stored values.
+ */
 @Composable
-private fun VideoAdvancedSection() {
+private fun CustomResolutionRows() {
     val context = LocalContext.current
-    ResolutionModeRow()
     val custom = AppSettings.customResolution(context)
     AdvancedNumberRow(R.string.pref_custom_width_title, custom?.first ?: 0) { w ->
-        AppSettings.setCustomResolution(context, w, custom?.second ?: 0)
+        // Re-read prefs: saving a row does not recompose, so the captured
+        // `custom` would still hold the previous width/height pair.
+        val current = AppSettings.customResolution(context)
+        AppSettings.setCustomResolution(context, w, current?.second ?: 0)
         notifyVideoChanged(context)
     }
     AdvancedNumberRow(R.string.pref_custom_height_title, custom?.second ?: 0) { h ->
-        AppSettings.setCustomResolution(context, custom?.first ?: 0, h)
+        val current = AppSettings.customResolution(context)
+        AppSettings.setCustomResolution(context, current?.first ?: 0, h)
         notifyVideoChanged(context)
     }
     AdvancedNumberRow(R.string.pref_frame_rate_title, AppSettings.frameRate(context)) {
@@ -748,13 +769,40 @@ private fun VideoAdvancedSection() {
         AppSettings.setVideoBitrateKbps(context, it)
         notifyVideoChanged(context)
     }
-    AdvancedSwitchRow(R.string.pref_dpi_auto_title, AppSettings.videoDpiAuto(context)) {
-        AppSettings.setVideoDpiAuto(context, it)
-        notifyVideoChanged(context)
+}
+
+/** Video/advanced settings migrated from the legacy preference screen. */
+@Composable
+private fun VideoAdvancedSection() {
+    val context = LocalContext.current
+    var resolutionMode by remember {
+        mutableStateOf(AppSettings.resolutionMode(context).name.lowercase())
     }
-    AdvancedNumberRow(R.string.pref_dpi_manual_title, AppSettings.manualVideoDpi(context)) {
-        AppSettings.setManualVideoDpi(context, it)
+    var dpiAuto by remember { mutableStateOf(AppSettings.videoDpiAuto(context)) }
+    ResolutionModeRow(mode = resolutionMode, onModeChange = { v ->
+        if (v != resolutionMode) {
+            resolutionMode = v
+            AppSettings.setResolutionMode(context, v)
+            notifyVideoChanged(context)
+        }
+    })
+    // In Auto mode the custom inputs are hidden instead of showing controls
+    // that don't belong to the selected mode. Every value stays stored in
+    // prefs and reappears unchanged when Custom is selected again.
+    if (resolutionMode == "custom") {
+        CustomResolutionRows()
+    }
+    DpiAutoRow(checked = dpiAuto, onCheckedChange = { v ->
+        dpiAuto = v
+        AppSettings.setVideoDpiAuto(context, v)
         notifyVideoChanged(context)
+    })
+    // Manual DPI is only used when auto-detect is off; hide it while auto is on.
+    if (!dpiAuto) {
+        AdvancedNumberRow(R.string.pref_dpi_manual_title, AppSettings.manualVideoDpi(context)) {
+            AppSettings.setManualVideoDpi(context, it)
+            notifyVideoChanged(context)
+        }
     }
     AdvancedSwitchRow(R.string.pref_auto_crop_title, AppSettings.aaAutoCrop(context)) {
         AppSettings.setAaAutoCrop(context, it)
