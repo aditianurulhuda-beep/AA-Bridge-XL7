@@ -1,5 +1,6 @@
 package dev.caraalink.ui
 
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.RepeatMode
@@ -10,6 +11,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +41,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -47,6 +51,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.painter.Painter
@@ -69,6 +77,12 @@ private val RING_INSET = 28.dp
 private val RING_STROKE_WIDTH = 11.dp
 private val RING_BEZEL_BORDER_WIDTH = 2.dp
 private const val RING_GLOW_ALPHA = 0.35f
+private const val RING_PULSE_HALF_MS = 600
+private const val RING_PRESS_MS = 90
+private const val RING_PRESS_SCALE = 0.96f
+private const val RING_REST_SCALE = 1f
+private val RING_RED = Color(0xFFEF4444)
+private val RING_GRAY = Color(0xFF9CA3AF)
 private val RING_BEZEL_COLOR_1 = Color(0xFF6E6A60)
 private val RING_BEZEL_COLOR_2 = Color(0xFF4A463C)
 private val RING_BORDER_COLOR_1 = Color(0xFF8D887C)
@@ -87,19 +101,33 @@ fun Modifier.dashGlow(glow: Color): Modifier = background(Dash.Background).drawB
     )
 }
 
-/** The status ring: spins while searching, fills and breathes when connected, turns amber when it needs the driver. */
+/** The engine start/stop style status ring: pulses while searching/connecting, steady when connected or alert. */
 @Composable
 fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val motion = rememberInfiniteTransition(label = "ring")
-    // Only the ring colour blinks (searching/connecting); everything else stays static.
-    val pulse by motion.animateFloat(0f, 1f, infiniteRepeatable(tween(400), RepeatMode.Reverse), label = "pulse")
+    // The ring colour pulses smoothly (searching/connecting): ±1.2 s full
+    // period, colours interpolated instead of blinked between two states.
+    val pulse by motion.animateFloat(
+        0f, 1f,
+        infiniteRepeatable(tween(RING_PULSE_HALF_MS, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "pulse",
+    )
     // Searching: red <-> gray; connecting: gray <-> green.
-    val searchingColor = if (pulse < 0.5f) Color(0xFFEF4444) else Color(0xFF9CA3AF)
-    val connectingColor = if (pulse < 0.5f) Color(0xFF9CA3AF) else Dash.Success
+    val searchingColor = lerp(RING_RED, RING_GRAY, pulse)
+    val connectingColor = lerp(RING_GRAY, Dash.Success, pulse)
+    // Push-button feel: the whole ring dips briefly while pressed.
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        if (pressed) RING_PRESS_SCALE else RING_REST_SCALE,
+        animationSpec = tween(RING_PRESS_MS),
+        label = "press",
+    )
+    val haptic = LocalHapticFeedback.current
     // Ring (arc) color.
     val arcColor = when (mode) {
-        RingMode.IDLE -> Color(0xFFEF4444)
-        RingMode.ALERT -> Color(0xFFEF4444)
+        RingMode.IDLE -> RING_RED
+        RingMode.ALERT -> RING_RED
         RingMode.SEARCHING -> searchingColor
         RingMode.CONNECTING -> connectingColor
         RingMode.FULL -> Dash.Success
@@ -107,10 +135,10 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
     // Label & icon color.
     val labelColor = when (mode) {
         RingMode.IDLE -> Dash.Success
-        RingMode.ALERT -> Color(0xFFEF4444)
-        RingMode.SEARCHING -> Color(0xFFEF4444)
+        RingMode.ALERT -> RING_RED
+        RingMode.SEARCHING -> RING_RED
         RingMode.CONNECTING -> Dash.Success
-        RingMode.FULL -> Color(0xFFEF4444)
+        RingMode.FULL -> RING_RED
     }
     // Solid arc color; shading comes from the layered glow strokes below.
     // Two identical stops keep sweepGradient valid (it needs >= 2 colors).
@@ -130,7 +158,24 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
                 CircleShape
             )
             .clip(CircleShape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onClick.invoke()
+                        },
+                    )
+                } else {
+                    Modifier
+                },
+            ),
         contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.fillMaxSize()) {
