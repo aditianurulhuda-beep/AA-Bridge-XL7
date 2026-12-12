@@ -22,7 +22,7 @@ import dev.caraalink.update.ChangelogRepository
 fun ChangelogScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val notes = ChangelogRepository.loadAll(context)
-    SubScreen(stringResource(R.string.changelog_title), onBack) {
+    SubScreen(stringResource(R.string.changelog_title), onBack, tag = UiTags.CHANGELOG_SCREEN) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             notes.forEach { note ->
                 Column(Modifier.padding(vertical = 12.dp)) {

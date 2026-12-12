@@ -21,7 +21,7 @@ import dev.caraalink.settings.AppSettings
 @Composable
 fun HelpScreen(onBack: () -> Unit, onRunSetup: () -> Unit) {
     val context = LocalContext.current
-    SubScreen(stringResource(R.string.help), onBack) {
+    SubScreen(stringResource(R.string.help), onBack, tag = UiTags.HELP_SCREEN) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             HelpCard(R.string.help_blank_q, R.string.help_blank_a, showMenu = true)
             HelpCard(R.string.help_tap_q, R.string.help_tap_a, showMenu = true)

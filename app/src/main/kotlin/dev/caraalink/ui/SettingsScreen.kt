@@ -68,6 +68,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -82,11 +83,21 @@ import dev.caraalink.update.UpdateChecker
 
 /** Page with a back arrow and a title; Settings, Help and About share it. */
 @Composable
-fun SubScreen(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun SubScreen(
+    title: String,
+    onBack: () -> Unit,
+    tag: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Surface(Modifier.fillMaxSize().dashGlow(Dash.GlowIdle), color = Color.Transparent, contentColor = Dash.Text) {
-        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .systemBarsPadding()
+                .let { if (tag != null) it.testTag(tag) else it },
+        ) {
             Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) {
+                IconButton(onClick = onBack, modifier = Modifier.testTag(UiTags.BACK)) {
                     Icon(
                         Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = null,
@@ -116,7 +127,7 @@ fun SettingsScreen(
     onLanguageChange: (String) -> Unit,
 ) {
     val context = LocalContext.current
-    SubScreen(stringResource(R.string.settings), onBack) {
+    SubScreen(stringResource(R.string.settings), onBack, tag = UiTags.SETTINGS_SCREEN) {
         SectionHeader(stringResource(R.string.settings_section_language))
         LanguageRow(onLanguageChange)
         SectionHeader(stringResource(R.string.settings_section_connection))
@@ -138,10 +149,16 @@ fun SettingsScreen(
             SettingsRow(rememberVectorPainter(Icons.Rounded.Refresh), stringResource(R.string.settings_updates)) {
                 UpdateChecker.checkNow(context, manual = true)
             }
-            SettingsRow(painterResource(R.drawable.ic_help), stringResource(R.string.help), onClick = onHelp)
+            SettingsRow(
+                painterResource(R.drawable.ic_help),
+                stringResource(R.string.help),
+                tag = UiTags.SETTINGS_HELP,
+                onClick = onHelp,
+            )
             SettingsRow(
                 rememberVectorPainter(Icons.Rounded.Info),
                 stringResource(R.string.settings_about),
+                tag = UiTags.SETTINGS_ABOUT,
                 onClick = onAbout,
             )
             SettingsRow(painterResource(R.drawable.ic_tune), stringResource(R.string.pref_developer_tools_title)) {
@@ -299,7 +316,13 @@ private fun DashGroup(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun SettingsRow(icon: Painter, label: String, supporting: String? = null, onClick: () -> Unit) {
+private fun SettingsRow(
+    icon: Painter,
+    label: String,
+    supporting: String? = null,
+    tag: String? = null,
+    onClick: () -> Unit,
+) {
     // Each label reads in its own script's direction (the support row is Arabic on every phone) but
     // stays on the list's side.
     val side = if (LocalLayoutDirection.current == LayoutDirection.Ltr) TextAlign.Left else TextAlign.Right
@@ -317,7 +340,9 @@ private fun SettingsRow(icon: Painter, label: String, supporting: String? = null
         },
         leadingContent = { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier
+            .clickable(onClick = onClick)
+            .let { if (tag != null) it.testTag(tag) else it },
     )
 }
 

@@ -1,0 +1,19 @@
+package dev.caraalink.ui
+
+/**
+ * Stable selectors for UI flow tests. Copy and locale change; these do not.
+ * Assert on tags, not on English strings, so the ID build stays testable.
+ */
+object UiTags {
+    const val SETUP_SCREEN = "setup_screen"
+    const val SETUP_DEV_DONE = "setup_dev_done"
+    const val HOME_SCREEN = "home_screen"
+    const val HOME_SETTINGS = "home_settings"
+    const val SETTINGS_SCREEN = "settings_screen"
+    const val HELP_SCREEN = "help_screen"
+    const val ABOUT_SCREEN = "about_screen"
+    const val CHANGELOG_SCREEN = "changelog_screen"
+    const val SETTINGS_HELP = "settings_help"
+    const val SETTINGS_ABOUT = "settings_about"
+    const val BACK = "subscreen_back"
+}
