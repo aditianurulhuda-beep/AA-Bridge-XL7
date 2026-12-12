@@ -42,6 +42,8 @@ import dev.caraalink.wireless.WirelessLink
 import dev.caraalink.wireless.findCar
 import java.net.InetAddress
 import dev.caraalink.diagnostics.UsbSnifferDiagnostic
+import dev.caraalink.ui.LaunchSourceHolder
+import dev.caraalink.ui.isCarConnected
 
 /**
  * Keeps the USB link alive while the app is backgrounded (screen off is
@@ -751,7 +753,10 @@ class UsbLinkForegroundService : Service() {
 
     private fun notifyOpenToReconnect() {
         val name = wirelessTarget?.name ?: return
-        val intent = Intent(this, MainActivity::class.java)
+        val intent = Intent(this, MainActivity::class.java).apply {
+            putExtra(LaunchSourceHolder.EXTRA_SOURCE, LaunchSourceHolder.SOURCE_NOTIFICATION_RETRY)
+            putExtra(LaunchSourceHolder.EXTRA_COMMAND, LaunchSourceHolder.COMMAND_CONNECT)
+        }
         val open = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE)
         val n = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_bridge)
@@ -759,6 +764,7 @@ class UsbLinkForegroundService : Service() {
             .setSubText(getString(R.string.made_by))
             .setContentText(getString(R.string.wireless_open_to_reconnect, name))
             .setContentIntent(open)
+            .addAction(0, getString(R.string.notif_connect_again), open)
             .setAutoCancel(true)
             .build()
         runCatching { getSystemService(NotificationManager::class.java).notify(OPEN_TO_RECONNECT_ID, n) }
@@ -877,15 +883,23 @@ class UsbLinkForegroundService : Service() {
             else -> cableStatus(snapshot)
         }
 
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        val isStreaming = snapshot.phase.isCarConnected()
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_bridge)
             .setContentTitle(getString(R.string.app_name))
             .setSubText(getString(R.string.made_by))
             .setContentText(statusText)
             .setOngoing(true)
             .setContentIntent(openAppIntent)
-            .addAction(0, getString(R.string.fgs_stop), stopIntent)
-            .build()
+        if (isStreaming) {
+            // Connected: only Stop makes sense.
+            builder.addAction(0, getString(R.string.fgs_stop), stopIntent)
+        } else {
+            // Not connected: Connect (open app to resume the flow) plus Stop.
+            builder.addAction(0, getString(R.string.fgs_connect), openAppIntent)
+            builder.addAction(1, getString(R.string.fgs_stop), stopIntent)
+        }
+        return builder.build()
     }
 
     private fun cableStatus(snapshot: ConnectionSnapshot): String = when (snapshot.phase) {

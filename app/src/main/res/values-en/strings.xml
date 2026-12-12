@@ -78,9 +78,11 @@
     <string name="fgs_connecting">Connecting to your car…</string>
     <string name="fgs_connected">Connected to your car</string>
     <string name="fgs_problem">Connection problem, trying again…</string>
+    <string name="fgs_connect">Connect</string>
     <string name="fgs_stop">Stop</string>
     <string name="fgs_connected_wireless">Connected wirelessly to %1$s</string>
     <string name="fgs_reconnecting_wireless">Reconnecting to %1$s…</string>
+    <string name="notif_connect_again">Connect again</string>
     <string name="wireless_open_to_reconnect">Open AA-Bridge XL7 to reconnect to %1$s</string>
     <string name="ring_ready">Ready</string>
     <string name="home_mode_label">Connection mode: %1$s</string>

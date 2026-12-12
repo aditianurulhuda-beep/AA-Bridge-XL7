@@ -124,9 +124,11 @@
     <string name="fgs_connecting">Menghubungkan ke mobil Anda…</string>
     <string name="fgs_connected">Terhubung ke mobil Anda</string>
     <string name="fgs_problem">Masalah koneksi, mencoba lagi…</string>
+    <string name="fgs_connect">Hubungkan</string>
     <string name="fgs_stop">Berhenti</string>
     <string name="fgs_connected_wireless">Terhubung nirkabel ke %1$s</string>
     <string name="fgs_reconnecting_wireless">Menghubungkan ulang ke %1$s…</string>
+    <string name="notif_connect_again">Hubungkan ulang</string>
     <string name="wireless_open_to_reconnect">Buka AA-Bridge XL7 untuk menghubungkan ulang ke %1$s</string>
     <string name="ring_ready">Hubungkan</string>
     <string name="home_mode_label">Mode koneksi: %1$s</string>
