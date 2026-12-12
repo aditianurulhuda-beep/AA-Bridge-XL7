@@ -9,14 +9,9 @@ import java.util.concurrent.Executors
  */
 class AaTouchSender(
     private val logger: dev.caraalink.diagnostics.DiagnosticLogger,
-    private val getChannel: () -> AaTlsChannel?,
+    private val getChannel: () -> AaChannelSender?,
+    val executor: ExecutorService = defaultTouchExecutor(),
 ) {
-    val executor: ExecutorService = Executors.newSingleThreadExecutor { r ->
-        Thread({
-            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY)
-            r.run()
-        }, "AaSessionProbe-touch").apply { isDaemon = true }
-    }
 
     fun sendTouch(pointers: List<Triple<Int, Int, Int>>, actionIndex: Int, action: Int) {
         val channel = getChannel() ?: return
@@ -27,6 +22,7 @@ class AaTouchSender(
                 val pointer = AaProtobuf.Writer().int(1, x).int(2, y).int(3, pointerId).build()
                 touchEventWriter.message(1, pointer)
             }
+
             val touchEvent = touchEventWriter
                 .int(2, actionIndex)
                 .int(3, action)
@@ -50,7 +46,7 @@ class AaTouchSender(
         runCatching { executor.execute { sendPing(channel) } }
     }
 
-    fun sendPing(channel: AaTlsChannel) {
+    fun sendPing(channel: AaChannelSender) {
         val ping = AaProtobuf.Writer().varint(1, System.currentTimeMillis() * 1000).int(2, 0).build()
         runCatching { channel.sendControlEncrypted(AaFraming.MSG_PING_REQUEST, ping) }
             .onFailure { logger.log("proactive PING_REQUEST send failed: $it") }
@@ -58,3 +54,11 @@ class AaTouchSender(
 
     fun shutdown() = executor.shutdownNow()
 }
+
+private fun defaultTouchExecutor(): ExecutorService =
+    Executors.newSingleThreadExecutor { r ->
+        Thread({
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY)
+            r.run()
+        }, "AaSessionProbe-touch").apply { isDaemon = true }
+    }

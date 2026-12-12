@@ -6,7 +6,7 @@ package dev.caraalink.aa
  */
 class AaAvAckManager(
     private val logger: dev.caraalink.diagnostics.DiagnosticLogger,
-    private val getChannel: () -> AaTlsChannel?,
+    private val getChannel: () -> AaChannelSender?,
 ) {
     private val sessions = java.util.concurrent.ConcurrentHashMap<Int, Int>()
 

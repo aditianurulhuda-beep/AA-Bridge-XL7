@@ -1,0 +1,109 @@
+package dev.caraalink.settings
+
+import android.provider.Settings
+import dev.caraalink.wireless.RememberedCar
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class AppSettingsTest {
+
+    private val app = RuntimeEnvironment.getApplication()
+
+    @Before
+    fun resetPrefs() {
+        prefs(app).edit().clear().apply()
+    }
+
+    @Test
+    fun standbyDefaultsOffAndRoundTrips() {
+        assertFalse(AppSettings.standbyEnabled(app))
+        AppSettings.setStandbyEnabled(app, true)
+        assertTrue(AppSettings.standbyEnabled(app))
+        AppSettings.setStandbyEnabled(app, false)
+        assertFalse(AppSettings.standbyEnabled(app))
+    }
+
+    @Test
+    fun setupFlagsRoundTrip() {
+        assertFalse(AppSettings.setupComplete(app))
+        assertFalse(AppSettings.devModeConfirmed(app))
+        assertFalse(AppSettings.carConnectedOnce(app))
+        AppSettings.setSetupComplete(app, true)
+        AppSettings.setDevModeConfirmed(app, true)
+        AppSettings.setCarConnectedOnce(app)
+        assertTrue(AppSettings.setupComplete(app))
+        assertTrue(AppSettings.devModeConfirmed(app))
+        assertTrue(AppSettings.carConnectedOnce(app))
+    }
+
+    @Test
+    fun carDisplayNameDefaultsToXl7AndRoundTrips() {
+        assertEquals("Suzuki XL7", AppSettings.carDisplayName(app))
+        AppSettings.setCarDisplayName(app, "My Car")
+        assertEquals("My Car", AppSettings.carDisplayName(app))
+    }
+
+    @Test
+    fun wirelessCarRoundTripsAndClears() {
+        assertNull(AppSettings.wirelessCar(app))
+        AppSettings.setWirelessCar(app, RememberedCar("Suzuki XL7", "02:00:00:00:00:01"))
+        val car = AppSettings.wirelessCar(app)
+        assertEquals("Suzuki XL7", car?.name)
+        assertEquals("02:00:00:00:00:01", car?.address)
+        AppSettings.setWirelessCar(app, null)
+        assertNull(AppSettings.wirelessCar(app))
+    }
+
+    @Test
+    fun linkAndConnectionModesRoundTrip() {
+        assertEquals("hotspot", AppSettings.linkMode(app))
+        assertEquals("auto", AppSettings.connectionModeOverride(app))
+        AppSettings.setLinkMode(app, "wifi")
+        AppSettings.setConnectionModeOverride(app, "wireless")
+        assertEquals("wifi", AppSettings.linkMode(app))
+        assertEquals("wireless", AppSettings.connectionModeOverride(app))
+    }
+
+    @Test
+    fun migratedVideoSettingsPersist() {
+        AppSettings.setFrameRate(app, 30)
+        AppSettings.setVideoBitrateKbps(app, 4_000_000)
+        AppSettings.setManualVideoDpi(app, 213)
+        AppSettings.setVideoDpiAuto(app, false)
+        assertEquals(30, AppSettings.frameRate(app))
+        assertEquals(4_000_000, AppSettings.videoBitrateKbps(app))
+        assertEquals(213, AppSettings.manualVideoDpi(app))
+        assertFalse(AppSettings.videoDpiAuto(app))
+        assertEquals(213, AppSettings.videoDpi(app, 1280, 720))
+
+        AppSettings.setResolutionMode(app, "custom")
+        AppSettings.setCustomResolution(app, 1920, 1080)
+        assertEquals("CUSTOM", AppSettings.resolutionMode(app).name)
+        assertEquals(1920 to 1080, AppSettings.customResolution(app))
+    }
+
+    @Test
+    fun wifiSettingsFallBackToFullScreenWhenPanelIsMissing() {
+        AppSettings.openWifiSettings(app)
+        val started = Shadows.shadowOf(app).nextStartedActivity
+        assertEquals(Settings.ACTION_WIFI_SETTINGS, started.action)
+    }
+
+    @Test
+    fun hotspotSettingsFallBackToInternetPanelWhenTetherScreenIsMissing() {
+        AppSettings.openHotspotSettings(app)
+        val started = Shadows.shadowOf(app).nextStartedActivity
+        assertEquals(Settings.Panel.ACTION_INTERNET_CONNECTIVITY, started.action)
+    }
+}

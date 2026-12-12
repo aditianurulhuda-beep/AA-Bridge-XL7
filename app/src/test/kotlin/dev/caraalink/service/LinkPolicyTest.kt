@@ -48,6 +48,11 @@ class LinkPolicyTest {
     }
 
     @Test
+    fun wirelessSearchWindowIsNinetySeconds() {
+        assertEquals(90_000L, UsbLinkForegroundService.SEARCH_TIMEOUT_MS)
+    }
+
+    @Test
     fun failedAttemptAlwaysGivesUpOnXl7() {
         // No reconnect window: the XL7 closes its mirror ports after a drop,
         // so retrying would only produce a false "connected" state.
