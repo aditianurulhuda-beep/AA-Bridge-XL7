@@ -1,19 +1,12 @@
 package dev.caraalink.ui
 
-import android.Manifest
-import android.app.NotificationManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import dev.aditixl7.BuildConfig
 import dev.caraalink.MainActivity
-import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.settings.AppSettings
-import dev.caraalink.settings.PreferenceKeys
-import dev.caraalink.settings.edit
-import dev.caraalink.settings.prefs
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -21,7 +14,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
@@ -39,22 +31,10 @@ import org.robolectric.annotation.Config
 class OnboardingNavigationTest {
 
     private val app = RuntimeEnvironment.getApplication()
-    private val env = FakeLinkEnvironment()
+    private val env = FakeLinkEnvironment(running = false)
 
     init {
-        // No network in a flow test; the changelog dialog must not cover the UI.
-        prefs(app).edit { putBoolean(PreferenceKeys.UPDATE_AUTO_CHECK, false) }
-        AppSettings.setChangelogLastSeenVersion(app, BuildConfig.VERSION_NAME)
-        shadowOf(app).grantPermissions(
-            Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.ACCESS_COARSE_LOCATION,
-            Manifest.permission.RECORD_AUDIO,
-            Manifest.permission.POST_NOTIFICATIONS,
-            Manifest.permission.BLUETOOTH_CONNECT,
-        )
-        // permissionsGranted() also requires notifications to be enabled.
-        shadowOf(app.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(true)
-        LinkEnvironmentTestOverride.current = env
+        FlowTestSeed.apply(app, env, setupComplete = false, carConnectedOnce = false)
     }
 
     @get:Rule
@@ -95,14 +75,6 @@ class OnboardingNavigationTest {
         // Back from Help opened via Settings returns to Settings, not Home.
         rule.onNodeWithTag(UiTags.BACK).performClick()
         rule.onNodeWithTag(UiTags.SETTINGS_SCREEN).assertIsDisplayed()
-    }
-
-    private class FakeLinkEnvironment(
-        var running: Boolean = false,
-    ) : LinkEnvironment {
-        override suspend fun serverRunning(): Boolean = running
-        override fun snapshot(): ConnectionSnapshot = ConnectionSnapshot()
-        override fun observeConnection(listener: (ConnectionSnapshot) -> Unit): () -> Unit = {}
     }
 
     private companion object {

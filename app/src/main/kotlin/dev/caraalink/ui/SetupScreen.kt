@@ -115,7 +115,7 @@ private fun progress(context: Context, serverRunning: Boolean) = SetupProgress(
 @Composable
 fun SetupScreen(onDone: () -> Unit, activity: android.app.Activity) {
     val context = LocalContext.current
-    val env = LocalLinkEnvironment.current
+    val env = linkEnvironment()
     var step by remember { mutableIntStateOf(progress(context, serverRunning = false).currentStep()) }
     var requested by rememberSaveable { mutableStateOf(false) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle

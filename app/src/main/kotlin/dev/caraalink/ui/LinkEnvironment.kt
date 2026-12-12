@@ -1,6 +1,6 @@
 package dev.caraalink.ui
 
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.Composable
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.ConnectionStateHolder
@@ -44,6 +44,11 @@ object LinkEnvironmentTestOverride {
     var current: LinkEnvironment? = null
 }
 
-val LocalLinkEnvironment = staticCompositionLocalOf<LinkEnvironment> {
+/**
+ * The environment for this composition. A plain function rather than a
+ * CompositionLocal: a static local caches its default for the whole JVM, which
+ * would pin the first test's fake into every later flow test.
+ */
+@Composable
+fun linkEnvironment(): LinkEnvironment =
     LinkEnvironmentTestOverride.current ?: RealLinkEnvironment
-}
