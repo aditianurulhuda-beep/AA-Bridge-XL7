@@ -29,6 +29,7 @@ import dev.caraalink.ui.HelpScreen
 import dev.caraalink.ui.HomeScreen
 import dev.caraalink.ui.LaunchSourceHolder
 import dev.caraalink.ui.SettingsScreen
+import dev.caraalink.ui.AutoCloseOnConnect
 import dev.caraalink.ui.SetupScreen
 import dev.caraalink.ui.theme.AaBridgeTheme
 
@@ -98,6 +99,7 @@ class MainActivity : AppCompatActivity() {
                 // preference; the activity context is already localized, so no
                 // Compose-level context swap is needed here.
                 AaBridgeTheme {
+                    AutoCloseOnConnect(this@MainActivity)
                     var screen by rememberSaveable { mutableStateOf(firstScreen) }
                     var fromSettings by rememberSaveable { mutableStateOf(false) }
                     var showWhatsNew by rememberSaveable { mutableStateOf(false) }
