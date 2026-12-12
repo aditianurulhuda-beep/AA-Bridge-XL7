@@ -318,7 +318,11 @@ object AppSettings {
         return bm?.adapter?.isEnabled == true
     }
 
-    /** Opens system Bluetooth settings. */
+    /**
+     * Opens system Bluetooth settings. There is no public Settings Panel for
+     * Bluetooth, so this is the full settings activity; the caller relies on
+     * resuming afterwards to continue any setup flow.
+     */
     fun openBluetoothSettings(context: Context) {
         val intent = Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -326,10 +330,20 @@ object AppSettings {
         context.startActivity(intent)
     }
 
-    /** Opens system Wi-Fi settings. */
+    /**
+     * Opens the Wi-Fi panel (an overlay the user dismisses back into this
+     * app) when the device exposes it, else the full Wi-Fi settings screen.
+     */
     fun openWifiSettings(context: Context) {
-        val intent = Intent(android.provider.Settings.ACTION_WIFI_SETTINGS).apply {
+        val panel = Intent(Settings.Panel.ACTION_WIFI).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val intent = if (panel.resolveActivity(context.packageManager) != null) {
+            panel
+        } else {
+            Intent(android.provider.Settings.ACTION_WIFI_SETTINGS).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
         }
         context.startActivity(intent)
     }
