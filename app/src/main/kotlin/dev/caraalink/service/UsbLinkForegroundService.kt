@@ -8,6 +8,8 @@ import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import dev.caraalink.link.CarSession
@@ -83,6 +85,10 @@ class UsbLinkForegroundService : Service() {
     private var wirelessReconnectAttempts = 0
     private var wirelessReconnectRunnable: Runnable? = null
     private var stopping = false
+    // Background standby (QS toggle): stay alive watching for the network
+    // that last carried a successful connection, then start one LAN search.
+    private var standbyMode = false
+    private val standbyWatcher by lazy { StandbyWatcher(this, handler) { beginLan() } }
 
     private val wirelessLog by lazy { DiagnosticLogger(this, "wireless") }
     private val phoneLog by lazy { DiagnosticLogger(this, "phone") }
@@ -196,6 +202,11 @@ class UsbLinkForegroundService : Service() {
                 beginWireless(target)
             }
             ACTION_START_LAN -> beginLan()
+            ACTION_STANDBY_ON -> enableStandby()
+            ACTION_STANDBY_OFF -> {
+                disableStandby()
+                stopSelfCleanly()
+            }
             ACTION_STOP -> {
                 Log.i(TAG, "onStartCommand: ACTION_STOP")
                 stopping = true
@@ -809,7 +820,32 @@ class UsbLinkForegroundService : Service() {
         }
     }
 
+    private fun enableStandby() {
+        standbyMode = true
+        AppSettings.setStandbyEnabled(this, true)
+        startForegroundWithMic(wireless = true)
+        registerStandbyCallback()
+        maybeTriggerStandbyConnect()
+    }
+
+    private fun disableStandby() {
+        standbyMode = false
+        AppSettings.setStandbyEnabled(this, false)
+        unregisterStandbyCallback()
+    }
+
+    private fun registerStandbyCallback() = standbyWatcher.register()
+
+    private fun unregisterStandbyCallback() = standbyWatcher.unregister()
+
+    private fun maybeTriggerStandbyConnect() {
+        if (standbyMode) standbyWatcher.maybeTrigger()
+    }
+
     private fun cleanUp() {
+        unregisterStandbyCallback()
+        standbyMode = false
+        AppSettings.setStandbyEnabled(this, false)
         transportReconnectRunnable?.let { handler.removeCallbacks(it) }
         transportReconnectRunnable = null
         closeWireless(disconnect = true)
@@ -876,6 +912,7 @@ class UsbLinkForegroundService : Service() {
         // Drivers see this on every drive, so plain words; the raw error stays in the logs.
         val carName = wirelessTarget?.name ?: snapshot.carName ?: ""
         val statusText = when {
+            standbyMode && snapshot.link == CarLink.NONE -> getString(R.string.fgs_standby)
             snapshot.link == CarLink.WIRELESS && snapshot.wireless == WirelessPhase.RECONNECTING ->
                 getString(R.string.fgs_reconnecting_wireless, carName)
             snapshot.link == CarLink.WIRELESS && snapshot.phase == ConnectionPhase.STREAMING ->
@@ -957,7 +994,67 @@ class UsbLinkForegroundService : Service() {
 
         const val ACTION_START_WIRELESS = "dev.caraalink.service.action.START_WIRELESS"
         const val ACTION_START_LAN = "dev.caraalink.service.action.START_LAN"
+        const val ACTION_STANDBY_ON = "dev.caraalink.service.action.STANDBY_ON"
+        const val ACTION_STANDBY_OFF = "dev.caraalink.service.action.STANDBY_OFF"
+        private const val STANDBY_COOLDOWN_MS = 30_000L
         const val EXTRA_CAR_ADDRESS = "car_address"
         const val EXTRA_CAR_NAME = "car_name"
+    }
+}
+
+/**
+ * Watches for the Wi-Fi network returning while standby is on, and starts
+ * one LAN search ([onTrigger]) when the prerequisites line up. Kept out of
+ * the service class so the standby logic stays in one small place.
+ */
+private class StandbyWatcher(
+    private val context: Context,
+    private val handler: Handler,
+    private val onTrigger: () -> Unit,
+) {
+    private var callback: ConnectivityManager.NetworkCallback? = null
+    private var lastAttemptMs = 0L
+
+    fun register() {
+        if (callback != null) return
+        val cm = context.getSystemService(ConnectivityManager::class.java) ?: return
+        val networkCallback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: android.net.Network) {
+                handler.post { maybeTrigger() }
+            }
+        }
+        callback = networkCallback
+        val request = android.net.NetworkRequest.Builder()
+            .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+            .build()
+        runCatching { cm.registerNetworkCallback(request, networkCallback) }
+    }
+
+    fun unregister() {
+        val networkCallback = callback ?: return
+        callback = null
+        runCatching {
+            context.getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(networkCallback)
+        }
+    }
+
+    fun maybeTrigger() {
+        val snap = ConnectionStateHolder.snapshot
+        val now = System.currentTimeMillis()
+        val eligible = snap.link == CarLink.NONE &&
+            snap.wireless == WirelessPhase.IDLE &&
+            now - lastAttemptMs >= STANDBY_COOLDOWN_MS &&
+            dev.caraalink.aa.AndroidAutoServer.isRunning() &&
+            AppSettings.isBluetoothEnabled(context) &&
+            dev.caraalink.wireless.LanNetworkModeDetector.detect(context) !=
+                dev.caraalink.wireless.LanNetworkMode.NONE
+        if (eligible) {
+            lastAttemptMs = now
+            onTrigger()
+        }
+    }
+
+    private companion object {
+        const val STANDBY_COOLDOWN_MS = 30_000L
     }
 }

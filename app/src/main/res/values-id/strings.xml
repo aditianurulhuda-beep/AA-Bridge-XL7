@@ -126,6 +126,9 @@
     <string name="fgs_connected">Terhubung ke mobil Anda</string>
     <string name="fgs_problem">Masalah koneksi, mencoba lagi…</string>
     <string name="fgs_connect">Hubungkan</string>
+    <string name="fgs_standby">Memantau mobil Anda…</string>
+    <string name="notif_standby_resume_title">Siaga aktif</string>
+    <string name="notif_standby_resume_text">Ketuk untuk melanjutkan pemantauan mobil Anda.</string>
     <string name="fgs_stop">Berhenti</string>
     <string name="fgs_connected_wireless">Terhubung nirkabel ke %1$s</string>
     <string name="fgs_reconnecting_wireless">Menghubungkan ulang ke %1$s…</string>

@@ -480,6 +480,7 @@
     <ID>MagicNumber:UpdateChecker.kt$UpdateChecker$299</ID>
     <ID>MagicNumber:UpdateChecker.kt$UpdateChecker$404</ID>
     <ID>MagicNumber:UpdateChecker.kt$UpdateChecker$5000</ID>
+    <ID>LargeClass:UsbLinkForegroundService.kt$UsbLinkForegroundService : Service</ID>
     <ID>MagicNumber:UsbLinkForegroundService.kt$UsbLinkForegroundService$100</ID>
     <ID>MagicNumber:UsbLinkForegroundService.kt$UsbLinkForegroundService.&lt;no name provided&gt;$30_000L</ID>
     <ID>MagicNumber:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$1024</ID>

@@ -135,6 +135,9 @@
     <string name="fgs_connected">Connected to your car</string>
     <string name="fgs_problem">Connection problem, trying again…</string>
     <string name="fgs_connect">Connect</string>
+    <string name="fgs_standby">Watching for your car…</string>
+    <string name="notif_standby_resume_title">Standby is on</string>
+    <string name="notif_standby_resume_text">Tap to resume watching for your car.</string>
     <string name="fgs_stop">Stop</string>
     <string name="fgs_connected_wireless">Connected wirelessly to %1$s</string>
     <string name="fgs_reconnecting_wireless">Reconnecting to %1$s…</string>

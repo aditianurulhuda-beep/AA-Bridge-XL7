@@ -45,6 +45,12 @@ object AppSettings {
     fun setAutoStartOnHeadUnit(context: Context, value: Boolean) =
         prefs(context).edit { putBoolean(PreferenceKeys.AUTO_START_ON_HEAD_UNIT, value) }
 
+    fun standbyEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(PreferenceKeys.STANDBY_ENABLED, false)
+
+    fun setStandbyEnabled(context: Context, value: Boolean) =
+        prefs(context).edit { putBoolean(PreferenceKeys.STANDBY_ENABLED, value) }
+
     fun lastConnectedGateway(context: Context): String =
         prefs(context).getString(PreferenceKeys.LAST_CONNECTED_GATEWAY, "") ?: ""
     fun setLastConnectedGateway(context: Context, gw: String) =

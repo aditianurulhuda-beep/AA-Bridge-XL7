@@ -18,6 +18,7 @@ object PreferenceKeys {
     const val WIRELESS_CAR_NAME = "wireless_car_name"
     const val WIRELESS_LAN_MODE = "wireless_lan_mode"
     const val AUTO_START_ON_HEAD_UNIT = "auto_start_on_head_unit"
+    const val STANDBY_ENABLED = "standby_enabled"
     const val CAR_DISPLAY_NAME = "car_display_name"
     const val LAST_CONNECTED_GATEWAY = "last_connected_gateway"
 
