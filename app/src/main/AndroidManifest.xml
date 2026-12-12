@@ -92,6 +92,17 @@
             android:exported="false"
             android:foregroundServiceType="connectedDevice|microphone|location" />
 
+        <service
+            android:name="dev.caraalink.QsLinkTileService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.ACTIVE_TILE"
+                android:resource="@xml/qs_link_tile" />
+        </service>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
