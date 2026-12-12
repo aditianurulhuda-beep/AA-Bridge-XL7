@@ -99,7 +99,7 @@ private fun formatElapsed(sec: Long): String =
 @Composable
 fun rememberServerRunning(): Boolean {
     var running by remember { mutableStateOf(false) }
-    val env = LocalLinkEnvironment.current
+    val env = linkEnvironment()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle, env) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -119,7 +119,7 @@ fun rememberServerRunning(): Boolean {
 
 @Composable
 private fun rememberConnection(): ConnectionSnapshot {
-    val env = LocalLinkEnvironment.current
+    val env = linkEnvironment()
     var snapshot by remember(env) { mutableStateOf(env.snapshot()) }
     DisposableEffect(env) {
         val main = Handler(Looper.getMainLooper())
@@ -555,37 +555,44 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
 @Composable
 private fun StateRing(state: HomeState, ready: Boolean, onTap: (HomeState) -> Unit) {
     val car = painterResource(R.drawable.ic_start_stop)
+    val ring = Modifier.testTag(UiTags.HOME_RING)
     when (state) {
         HomeState.READY -> StatusRing(
             RingMode.IDLE, car,
             stringResource(if (ready) R.string.ring_ready else R.string.ring_ready_setup),
+            modifier = ring,
             onClick = { onTap(state) },
         )
         HomeState.SEARCHING -> StatusRing(
             RingMode.SEARCHING, car,
             stringResource(R.string.ring_searching),
+            modifier = ring,
             onClick = { onTap(state) },
         )
         HomeState.CONNECTING -> StatusRing(
             RingMode.CONNECTING, car,
             stringResource(R.string.ring_connecting),
+            modifier = ring,
             onClick = { onTap(state) },
         )
         HomeState.CONNECTED -> StatusRing(
             RingMode.FULL, car,
             stringResource(R.string.ring_connected),
+            modifier = ring,
             onClick = { onTap(state) },
         )
         HomeState.NOT_FOUND -> StatusRing(
             RingMode.ALERT,
             rememberVectorPainter(Icons.Rounded.Refresh),
             stringResource(R.string.ring_not_found),
+            modifier = ring,
             onClick = { onTap(state) },
         )
         HomeState.WIFI_OFF -> StatusRing(
             RingMode.ALERT,
             rememberVectorPainter(Icons.Rounded.Warning),
             stringResource(R.string.ring_wifi_off),
+            modifier = ring,
         )
     }
 }
@@ -655,6 +662,7 @@ private fun RingTitleBlock(
     Spacer(Modifier.height(if (portrait) 22.dp else 8.dp))
     Text(
         title,
+        modifier = Modifier.testTag(UiTags.HOME_TITLE),
         style = if (portrait) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
         color = Dash.Text,
         textAlign = TextAlign.Center,
