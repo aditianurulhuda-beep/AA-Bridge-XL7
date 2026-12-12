@@ -27,6 +27,7 @@ import dev.caraalink.ui.AboutScreen
 import dev.caraalink.ui.ChangelogScreen
 import dev.caraalink.ui.HelpScreen
 import dev.caraalink.ui.HomeScreen
+import dev.caraalink.ui.LaunchSourceHolder
 import dev.caraalink.ui.SettingsScreen
 import dev.caraalink.ui.SetupScreen
 import dev.caraalink.ui.theme.AaBridgeTheme
@@ -83,6 +84,7 @@ class MainActivity : AppCompatActivity() {
         if (!skipUpdateCheckOnRecreate) {
             dev.caraalink.update.UpdateChecker.checkIfDue(this)
         }
+        LaunchSourceHolder.capture(intent)
         maybeAutoStartOnAttach(intent, recreated = savedInstanceState != null)
         maybeStartAaTls(intent)
         carLaunchPending = launchedByCar(intent)
@@ -332,6 +334,7 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         Log.i(TAG, "onNewIntent: action=${intent.action}")
+        LaunchSourceHolder.capture(intent)
         carLaunchPending = launchedByCar(intent)
         maybeAutoStartOnAttach(intent)
         maybeStartAaTls(intent)
