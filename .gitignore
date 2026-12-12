@@ -5,6 +5,7 @@ build/
 # Local configuration (gitignored per AGENTS.md)
 local.properties
 keystore.properties
+.envrc
 
 # Release signing keystore (gitignored per AGENTS.md)
 *.jks
