@@ -79,6 +79,8 @@
     <string name="setup_dev_guide_2">Tap the three dots at top right.</string>
     <string name="setup_dev_guide_3">Tap “Start head unit server”.</string>
     <string name="setup_dev_done">I did this</string>
+    <string name="setup_server_dev_active">Developer mode is on</string>
+    <string name="setup_server_waiting">Now start the head unit server in Android Auto — tap the three dots at top right, then “Start head unit server”. We\'ll continue automatically once it is running.</string>
     <string name="setup_car_title">Connect to your car</string>
     <string name="setup_car_body">Plug in, then choose AA-Bridge XL7 and Always. Or connect without a cable.</string>
     <string name="setup_skip">Skip setup</string>

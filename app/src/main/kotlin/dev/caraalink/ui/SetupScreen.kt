@@ -88,6 +88,24 @@ fun permissionsGranted(context: Context): Boolean {
             context.granted(Manifest.permission.BLUETOOTH_CONNECT))
 }
 
+/** User-facing number of the car card, after the two server steps merged into card 2. */
+private const val CAR_CARD_NUMBER = 3
+
+private fun permStepState(step: Int) =
+    if (step > STEP_PERMISSIONS) StepDisplay.Done else StepDisplay.Active
+
+private fun serverStepState(step: Int) = when {
+    step <= STEP_PERMISSIONS -> StepDisplay.Locked
+    step <= STEP_SERVER -> StepDisplay.Active
+    else -> StepDisplay.Done
+}
+
+private fun carStepState(step: Int) = when {
+    step <= STEP_SERVER -> StepDisplay.Locked
+    step == STEP_CAR_CONNECTED -> StepDisplay.Active
+    else -> StepDisplay.Done
+}
+
 private fun progress(context: Context, serverRunning: Boolean) = SetupProgress(
     permissionsGranted = permissionsGranted(context),
     devModeConfirmed = AppSettings.devModeConfirmed(context),
@@ -132,7 +150,12 @@ fun SetupScreen(onDone: () -> Unit, activity: android.app.Activity) {
                 )
                 Spacer(Modifier.height(20.dp))
 
-                StepCard(1, step, R.string.setup_perm_title, R.string.setup_perm_body) {
+                StepCard(
+                    1,
+                    state = permStepState(step),
+                    R.string.setup_perm_title,
+                    R.string.setup_perm_body,
+                ) {
                     GlowButton(stringResource(R.string.setup_perm_button), {
                         android.util.Log.d("SetupScreen", "perm button tap: requested=$requested, activity=$activity")
                         if (requested) {
@@ -157,24 +180,23 @@ fun SetupScreen(onDone: () -> Unit, activity: android.app.Activity) {
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     )
                 }
-                StepCard(2, step, R.string.setup_dev_title, R.string.setup_dev_body) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            DevGuideRow(Icons.Rounded.Settings, stringResource(R.string.setup_dev_guide_1))
-                            DevGuideRow(Icons.Rounded.MoreVert, stringResource(R.string.setup_dev_guide_2))
-                            DevGuideRow(Icons.Rounded.Done, stringResource(R.string.setup_dev_guide_3))
-                        }
-                        GlowButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
-                        TextButton(onClick = {
-                            AppSettings.setDevModeConfirmed(context, true)
-                            step = 3
-                        }) { Text(stringResource(R.string.setup_dev_done)) }
-                    }
+                StepCard(
+                    2,
+                    state = serverStepState(step),
+                    R.string.setup_dev_title,
+                    if (step == STEP_SERVER) R.string.setup_server_waiting else R.string.setup_dev_body,
+                ) {
+                    ServerStepContent(step = step, onOpenAa = { AndroidAutoServer.openSettings(context) }, onDevDone = {
+                        AppSettings.setDevModeConfirmed(context, true)
+                        step = STEP_SERVER
+                    })
                 }
-                StepCard(4, step, R.string.setup_car_title, R.string.setup_car_body) {
+                StepCard(
+                    CAR_CARD_NUMBER,
+                    state = carStepState(step),
+                    R.string.setup_car_title,
+                    R.string.setup_car_body,
+                ) {
                     TextButton(onClick = { startLan(context) }) { Text(stringResource(R.string.home_connect_wireless)) }
                 }
                 // Debug builds expose log export during setup; release hides it in About.
@@ -196,12 +218,56 @@ fun SetupScreen(onDone: () -> Unit, activity: android.app.Activity) {
     }
 }
 
-/** One checklist row: ticked when [number] < [current], highlighted with its action when it is [current]. */
+/**
+ * The server card body: while [step] is 2 the user enables developer mode
+ * (tap Version 10 times, then confirms); at step 3 that is done and only
+ * starting the head unit server remains, which is detected automatically.
+ */
 @Composable
-private fun StepCard(number: Int, current: Int, title: Int, body: Int, action: (@Composable () -> Unit)?) {
+private fun ServerStepContent(step: Int, onOpenAa: () -> Unit, onDevDone: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        if (step == STEP_DEVELOPER_MODE) {
+            Column(
+                Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                DevGuideRow(Icons.Rounded.Settings, stringResource(R.string.setup_dev_guide_1))
+                DevGuideRow(Icons.Rounded.MoreVert, stringResource(R.string.setup_dev_guide_2))
+                DevGuideRow(Icons.Rounded.Done, stringResource(R.string.setup_dev_guide_3))
+            }
+            GlowButton(stringResource(R.string.open_aa), onOpenAa)
+            TextButton(onClick = onDevDone) { Text(stringResource(R.string.setup_dev_done)) }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Rounded.Check, contentDescription = null, tint = Dash.Teal, modifier = Modifier.size(20.dp))
+                Text(
+                    stringResource(R.string.setup_server_dev_active),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Dash.Muted,
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            MenuHint(stringResource(R.string.menu_start_server))
+            Spacer(Modifier.height(12.dp))
+            GlowButton(stringResource(R.string.open_aa), onOpenAa)
+        }
+    }
+}
+
+private enum class StepDisplay { Done, Active, Locked }
+
+/** One checklist row: ticked when [state] is Done, highlighted with its action when Active. */
+@Composable
+private fun StepCard(
+    number: Int,
+    state: StepDisplay,
+    title: Int,
+    body: Int,
+    action: (@Composable () -> Unit)?,
+) {
     val colors = MaterialTheme.colorScheme
-    val done = number < current
-    val active = number == current
+    val done = state == StepDisplay.Done
+    val active = state == StepDisplay.Active
     Card(
         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
         colors = CardDefaults.cardColors(

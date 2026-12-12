@@ -49,11 +49,11 @@ data class SetupProgress(
     val carConnectedOnce: Boolean,
 )
 
-private const val STEP_PERMISSIONS = 1
-private const val STEP_DEVELOPER_MODE = 2
-private const val STEP_SERVER = 3
-private const val STEP_CAR_CONNECTED = 4
-private const val STEP_DONE = 5
+internal const val STEP_PERMISSIONS = 1
+internal const val STEP_DEVELOPER_MODE = 2
+internal const val STEP_SERVER = 3
+internal const val STEP_CAR_CONNECTED = 4
+internal const val STEP_DONE = 5
 
 /** First unfinished step, 1..4, or 5 when all are done. A running server proves developer mode is on. */
 fun SetupProgress.currentStep(): Int = when {
