@@ -21,7 +21,7 @@ object ChangelogRepository {
 
     fun current(context: Context): ReleaseNote? = forVersion(context, BuildConfig.VERSION_NAME)
 
-    private fun parse(raw: String): List<ReleaseNote> {
+    internal fun parse(raw: String): List<ReleaseNote> {
         val arr = JSONArray(raw)
         val out = mutableListOf<ReleaseNote>()
         for (i in 0 until arr.length()) {

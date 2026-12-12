@@ -115,7 +115,7 @@ object UpdateChecker {
     }
 
     /** First `.apk` asset's direct download URL, or null if the release has none attached. */
-    private fun apkAssetUrl(release: JSONObject): String? {
+    internal fun apkAssetUrl(release: JSONObject): String? {
         val assets = release.optJSONArray("assets") ?: return null
         return (0 until assets.length()).firstNotNullOfOrNull { i ->
             assets.getJSONObject(i)

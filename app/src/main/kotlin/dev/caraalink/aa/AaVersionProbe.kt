@@ -44,6 +44,12 @@ class AaVersionProbe(
         @Volatile
         var active: AaVersionProbe? = null
             private set
+
+        /** VERSION_RESPONSE body: uint16 BE message id, then major, then minor. */
+        internal fun versionFrom(payload: ByteArray): Pair<Int, Int> {
+            if (payload.size < 6) return -1 to -1
+            return AaFraming.u16(payload, 2) to AaFraming.u16(payload, 4)
+        }
     }
 
     private val logger = DiagnosticLogger(context, "aa-version")
@@ -155,9 +161,4 @@ class AaVersionProbe(
         if (f.payload.isNotEmpty()) logger.logBytes("RX", f.payload, minOf(f.payload.size, 512))
     }
 
-    /** VERSION_RESPONSE body: uint16 BE message id, then major, then minor. */
-    private fun versionFrom(payload: ByteArray): Pair<Int, Int> {
-        if (payload.size < 6) return -1 to -1
-        return AaFraming.u16(payload, 2) to AaFraming.u16(payload, 4)
-    }
 }
