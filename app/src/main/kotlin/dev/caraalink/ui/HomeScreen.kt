@@ -843,6 +843,7 @@ private fun ModeAndTiles(
                 iconRes = R.drawable.ic_aa_server,
                 on = if (ui.connectivity.mock) true else ui.connectivity.server,
                 onClick = { AndroidAutoServer.openSettings(context) },
+                warning = if (ui.connectivity.mock) false else !ui.connectivity.server,
             )
         }
     }
