@@ -923,7 +923,7 @@ class UsbLinkForegroundService : Service() {
          */
         private val QD_RECONNECT_DELAYS_MS = longArrayOf(6_000, 6_000, 10_000, 30_000, 60_000)
         private const val OPEN_TO_RECONNECT_ID = 4
-        private const val SEARCH_TIMEOUT_MS = 30_000L
+        private const val SEARCH_TIMEOUT_MS = 90_000L
         private const val CONNECT_TIMEOUT_MS = 30_000L
         private const val HELLO_WAIT_MS = 3_000L
 

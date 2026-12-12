@@ -614,6 +614,15 @@ private fun RingTitleBlock(
             textAlign = TextAlign.Center,
         )
     }
+    if (state == HomeState.SEARCHING || state == HomeState.CONNECTING) {
+        Spacer(Modifier.height(12.dp))
+        Text(
+            stringResource(R.string.home_search_car_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = Dash.Muted,
+            textAlign = TextAlign.Center,
+        )
+    }
     if (hotspotHint && !AppSettings.isLanReady(context)) {
         Spacer(Modifier.height(12.dp))
         Text(

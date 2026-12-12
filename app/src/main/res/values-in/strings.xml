@@ -20,6 +20,7 @@
     <string name="home_ready_title">Siap berkendara</string>
     <string name="home_ready_body">Ketuk ring untuk hubungkan nirkabel.</string>
     <string name="home_connect_wireless">Hubungkan tanpa kabel</string>
+    <string name="home_search_car_hint">Buka halaman phone-link di mobil sekarang; koneksi selesai secepat head unit menjawab.</string>
     <string name="home_searching_body">Mencari mobil Anda… Biarkan layar mobil menyala.</string>
     <string name="home_connecting_body">Android Auto akan muncul di layar mobil Anda.</string>
     <string name="home_not_found_title">Tidak dapat menemukan mobil Anda</string>
