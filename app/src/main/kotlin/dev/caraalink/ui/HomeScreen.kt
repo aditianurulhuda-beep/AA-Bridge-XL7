@@ -10,6 +10,7 @@ import android.widget.Toast
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,9 +24,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Share
@@ -53,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
@@ -93,6 +94,16 @@ private const val SEARCH_TICK_MS = 1_000L
 private const val SEARCH_STAGE_EARLY_END_SEC = 15L
 private const val SEARCH_STAGE_MID_END_SEC = 45L
 private const val SECONDS_PER_MINUTE = 60L
+
+// Small dashboard buttons: same bezel/disc language as the main status ring
+// (DashParts), scaled down; the label sits under the circle like a telltale.
+private val TILE_DIAMETER = 56.dp
+private val TILE_BORDER_WIDTH = 1.5.dp
+private val TILE_ICON_SIZE = 22.dp
+private val TILE_DOT_SIZE = 12.dp
+private val TILE_DOT_PADDING = 8.dp
+private val TILE_LABEL_GAP = 4.dp
+private const val TILE_BORDER_ALPHA = 0.7f
 
 internal fun formatElapsed(sec: Long): String =
     "%d:%02d".format(java.util.Locale.ROOT, sec / SECONDS_PER_MINUTE, sec % SECONDS_PER_MINUTE)
@@ -750,35 +761,26 @@ private data class ConnectivityState(
     val mock: Boolean,
 )
 
-/** The passive LAN-mode status box: icon plus detected mode and its description. */
+/**
+ * Detected LAN mode as plain information, not a button: no surface, border or
+ * click handling. A card would read as pressable next to the real tiles below,
+ * so this is intentionally just an icon + text line.
+ */
 @Composable
 private fun ModeStatusBox(mode: LanNetworkMode) {
-    Box(
-        Modifier
-            .wrapContentWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(Dash.Tile)
-            .border(
-                1.5.dp,
-                if (mode == LanNetworkMode.NONE) Dash.Muted.copy(alpha = 0.7f) else Dash.Teal.copy(alpha = 0.7f),
-                RoundedCornerShape(12.dp),
-            )
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+        modifier = Modifier.fillMaxWidth().testTag(UiTags.HOME_MODE_STATUS),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Icon(
-                painterResource(if (mode == LanNetworkMode.HOTSPOT) R.drawable.ic_hotspot else R.drawable.ic_wifi),
-                contentDescription = null,
-                tint = if (mode == LanNetworkMode.NONE) Dash.Muted else Dash.Success,
-                modifier = Modifier.size(28.dp),
-            )
-            Spacer(Modifier.width(12.dp))
-            ModeStatusLabels(mode)
-        }
+        Icon(
+            painterResource(if (mode == LanNetworkMode.HOTSPOT) R.drawable.ic_hotspot else R.drawable.ic_wifi),
+            contentDescription = null,
+            tint = if (mode == LanNetworkMode.NONE) Dash.Muted else Dash.Success,
+            modifier = Modifier.size(22.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        ModeStatusLabels(mode)
     }
 }
 
@@ -837,13 +839,14 @@ private fun ModeAndTiles(
             )
         }
     } else {
-        ConnectivityTile(
-            label = stringResource(R.string.home_aa_server),
-            iconRes = R.drawable.ic_aa_server,
-            on = if (ui.connectivity.mock) true else ui.connectivity.server,
-            onClick = { AndroidAutoServer.openSettings(context) },
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            ConnectivityTile(
+                label = stringResource(R.string.home_aa_server),
+                iconRes = R.drawable.ic_aa_server,
+                on = if (ui.connectivity.mock) true else ui.connectivity.server,
+                onClick = { AndroidAutoServer.openSettings(context) },
+            )
+        }
     }
 }
 
@@ -884,7 +887,7 @@ private fun HomeActions(
 
 }
 
-/** Always-visible connectivity toggles (hotspot / Bluetooth / Wi-Fi) as a compact 3-column row. */
+/** Always-visible connectivity toggles (AA server / hotspot / Bluetooth / Wi-Fi) as small dashboard buttons. */
 @Composable
 private fun ConnectivityToggles(
     state: ConnectivityState,
@@ -892,43 +895,40 @@ private fun ConnectivityToggles(
     context: Context,
     onDismissTurnOffPrompt: () -> Unit = {},
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ConnectivityTile(
-                label = stringResource(R.string.home_aa_server),
-                iconRes = R.drawable.ic_aa_server,
-                on = if (state.mock) true else state.server,
-                onClick = { AndroidAutoServer.openSettings(context); onDismissTurnOffPrompt() },
-                warning = if (state.mock) false else (!state.server),
-                modifier = Modifier.weight(1f),
-            )
-            ConnectivityTile(
-                label = stringResource(R.string.tile_hotspot),
-                iconRes = R.drawable.ic_hotspot,
-                on = state.hotspot,
-                onClick = { AppSettings.openHotspotSettings(context) },
-                warning = !state.hotspot && mode != LanNetworkMode.WIFI,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ConnectivityTile(
-                label = stringResource(R.string.tile_bluetooth),
-                iconRes = R.drawable.ic_bluetooth,
-                on = state.bluetooth,
-                onClick = { AppSettings.openBluetoothSettings(context) },
-                warning = !state.bluetooth,
-                modifier = Modifier.weight(1f),
-            )
-            ConnectivityTile(
-                label = stringResource(R.string.tile_wifi),
-                iconRes = R.drawable.ic_wifi,
-                on = state.wifi,
-                onClick = { AppSettings.openWifiSettings(context) },
-                warning = !state.wifi && mode != LanNetworkMode.HOTSPOT,
-                modifier = Modifier.weight(1f),
-            )
-        }
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.Top,
+    ) {
+        ConnectivityTile(
+            label = stringResource(R.string.home_aa_server),
+            iconRes = R.drawable.ic_aa_server,
+            on = if (state.mock) true else state.server,
+            onClick = { AndroidAutoServer.openSettings(context); onDismissTurnOffPrompt() },
+            warning = if (state.mock) false else (!state.server),
+            modifier = Modifier.testTag(UiTags.HOME_TILE_AA_SERVER),
+        )
+        ConnectivityTile(
+            label = stringResource(R.string.tile_hotspot),
+            iconRes = R.drawable.ic_hotspot,
+            on = state.hotspot,
+            onClick = { AppSettings.openHotspotSettings(context) },
+            warning = !state.hotspot && mode != LanNetworkMode.WIFI,
+        )
+        ConnectivityTile(
+            label = stringResource(R.string.tile_bluetooth),
+            iconRes = R.drawable.ic_bluetooth,
+            on = state.bluetooth,
+            onClick = { AppSettings.openBluetoothSettings(context) },
+            warning = !state.bluetooth,
+        )
+        ConnectivityTile(
+            label = stringResource(R.string.tile_wifi),
+            iconRes = R.drawable.ic_wifi,
+            on = state.wifi,
+            onClick = { AppSettings.openWifiSettings(context) },
+            warning = !state.wifi && mode != LanNetworkMode.HOTSPOT,
+        )
     }
 }
 
@@ -941,42 +941,53 @@ private fun ConnectivityTile(
     warning: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    val onColor = Dash.Teal
-    val offColor = Color(0xFF9A9388)
+    val color = if (on) Dash.Teal else Color(0xFF9A9388)
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val color = if (on) onColor else offColor
-    val bg = if (on) Dash.Teal.copy(alpha = 0.12f) else Dash.Tile
-    Box(
-        modifier
-            .height(64.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(bg)
-            .border(1.5.dp, color.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
-            .clickable(onClick = {
-                haptic.performHapticFeedback(
-                    androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress,
-                )
-                onClick()
-            }),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(painterResource(iconRes), contentDescription = label, tint = color, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.height(4.dp))
-            Text(
-                label,
-                color = color,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier
+                .size(TILE_DIAMETER)
+                // Circular, echoing the main ring's layered bezel/disc shape
+                // at a smaller scale (palette follows the dashboard theme).
+                .background(Brush.radialGradient(listOf(Dash.TileBorder, Dash.Muted)), CircleShape)
+                .border(TILE_BORDER_WIDTH, color.copy(alpha = TILE_BORDER_ALPHA), CircleShape)
+                .clip(CircleShape)
+                .clickable(onClick = {
+                    haptic.performHapticFeedback(
+                        androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress,
+                    )
+                    onClick()
+                }),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painterResource(iconRes),
+                contentDescription = label,
+                tint = color,
+                modifier = Modifier.size(TILE_ICON_SIZE),
             )
+            TileStatusDot(on, warning)
         }
-        // Status dot
-        val baseColor = if (on) Dash.Success else Color(0xFFEF4444)
-        val dotColor = if (warning) {
-            val infiniteTransition = androidx.compose.animation.core.rememberInfiniteTransition(label = "dot")
-            val t = infiniteTransition.animateFloat(
+        Spacer(Modifier.height(TILE_LABEL_GAP))
+        Text(
+            label,
+            color = color,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            modifier = Modifier.width(TILE_DIAMETER),
+        )
+    }
+}
+
+/** Tiny status dot on the tile bezel; blinks toward black when attention is needed. */
+@Composable
+private fun BoxScope.TileStatusDot(on: Boolean, warning: Boolean) {
+    val baseColor = if (on) Dash.Success else Color(0xFFEF4444)
+    val dotColor = if (warning) {
+        val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "dot")
+            .animateFloat(
                 initialValue = 0f,
                 targetValue = 1f,
                 animationSpec = androidx.compose.animation.core.infiniteRepeatable(
@@ -985,17 +996,16 @@ private fun ConnectivityTile(
                 ),
                 label = "dotT",
             ).value
-            androidx.compose.ui.graphics.lerp(baseColor, Color(0xFF000000), t)
-        } else baseColor
-        Box(
-            Modifier
-                .align(Alignment.TopEnd)
-                .padding(6.dp)
-                .size(12.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(dotColor),
-        )
-    }
+        androidx.compose.ui.graphics.lerp(baseColor, Color(0xFF000000), t)
+    } else baseColor
+    Box(
+        Modifier
+            .align(Alignment.TopEnd)
+            .padding(TILE_DOT_PADDING)
+            .size(TILE_DOT_SIZE)
+            .clip(CircleShape)
+            .background(dotColor),
+    )
 }
 
 /** Zips the logs and opens the share sheet, so a tester far away can send them over any chat app. */

@@ -10,6 +10,8 @@ object UiTags {
     const val HOME_SCREEN = "home_screen"
     const val HOME_RING = "home_ring"
     const val HOME_TITLE = "home_title"
+    const val HOME_MODE_STATUS = "home_mode_status"
+    const val HOME_TILE_AA_SERVER = "home_tile_aa_server"
     const val HOME_SETTINGS = "home_settings"
     const val SETTINGS_SCREEN = "settings_screen"
     const val HELP_SCREEN = "help_screen"
