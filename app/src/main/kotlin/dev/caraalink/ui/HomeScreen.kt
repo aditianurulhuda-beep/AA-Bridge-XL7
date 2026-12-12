@@ -10,7 +10,6 @@ import android.widget.Toast
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -100,11 +99,9 @@ private const val SECONDS_PER_MINUTE = 60L
 private val TILE_DIAMETER = 56.dp
 private val TILE_BORDER_WIDTH = 1.5.dp
 private val TILE_ICON_SIZE = 22.dp
-private val TILE_DOT_SIZE = 12.dp
-private val TILE_DOT_PADDING = 8.dp
 private val TILE_LABEL_GAP = 4.dp
 private const val TILE_BORDER_ALPHA = 0.7f
-private const val TILE_DOT_PULSE_HALF_MS = 600
+private const val ICON_STATUS_PULSE_HALF_MS = 600
 
 internal fun formatElapsed(sec: Long): String =
     "%d:%02d".format(java.util.Locale.ROOT, sec / SECONDS_PER_MINUTE, sec % SECONDS_PER_MINUTE)
@@ -964,10 +961,9 @@ private fun ConnectivityTile(
             Icon(
                 painterResource(iconRes),
                 contentDescription = label,
-                tint = color,
+                tint = connectivityStatusColor(on, warning),
                 modifier = Modifier.size(TILE_ICON_SIZE),
             )
-            TileStatusDot(on, warning)
         }
         Spacer(Modifier.height(TILE_LABEL_GAP))
         Text(
@@ -983,37 +979,30 @@ private fun ConnectivityTile(
 }
 
 /**
- * Small status lamp on the tile bezel, using the same colour language as the
- * main ring: solid green/red when the state is settled, and a slow red/amber
- * pulse while attention is needed (never a fade to black).
+ * Icon tint follows the link state, like the main ring: solid green when on,
+ * solid red when off, and a slow red/amber pulse while attention is needed.
  */
 @Composable
-private fun BoxScope.TileStatusDot(on: Boolean, warning: Boolean) {
+private fun connectivityStatusColor(on: Boolean, warning: Boolean): Color {
     val alertColor = Color(0xFFEF4444)
-    val dotColor = if (warning) {
-        val pulse by androidx.compose.animation.core.rememberInfiniteTransition(label = "dot")
-            .animateFloat(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-                    animation = androidx.compose.animation.core.tween(
-                        TILE_DOT_PULSE_HALF_MS,
-                        easing = androidx.compose.animation.core.FastOutSlowInEasing,
-                    ),
-                    repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+    // Always declare the animation (Compose requires unconditional calls);
+    // only the returned colour depends on the current state.
+    val pulse by androidx.compose.animation.core.rememberInfiniteTransition(label = "icon-status")
+        .animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                animation = androidx.compose.animation.core.tween(
+                    ICON_STATUS_PULSE_HALF_MS,
+                    easing = androidx.compose.animation.core.FastOutSlowInEasing,
                 ),
-                label = "dotPulse",
-            )
+                repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+            ),
+            label = "iconPulse",
+        )
+    return if (warning) {
         androidx.compose.ui.graphics.lerp(alertColor, Dash.Amber, pulse)
     } else if (on) Dash.Success else alertColor
-    Box(
-        Modifier
-            .align(Alignment.TopEnd)
-            .padding(TILE_DOT_PADDING)
-            .size(TILE_DOT_SIZE)
-            .clip(CircleShape)
-            .background(dotColor),
-    )
 }
 
 /** Zips the logs and opens the share sheet, so a tester far away can send them over any chat app. */
