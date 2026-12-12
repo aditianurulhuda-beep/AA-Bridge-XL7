@@ -44,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -81,6 +82,7 @@ import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.theme.Dash
 import dev.caraalink.wireless.LanNetworkMode
 import dev.caraalink.wireless.LanNetworkModeDetector
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -172,10 +174,24 @@ private fun stopLink(context: Context) {
     context.startService(intent)
 }
 
+/** Opens the system settings for one guided-flow step; false when nothing could be opened. */
+private fun openPrereqSettings(step: PrereqStep, context: Context): Boolean = when (step) {
+    PrereqStep.SERVER -> AndroidAutoServer.openSettings(context)
+    PrereqStep.NETWORK -> {
+        AppSettings.openHotspotSettings(context)
+        true
+    }
+    PrereqStep.BLUETOOTH -> {
+        AppSettings.openBluetoothSettings(context)
+        true
+    }
+}
+
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}) {
     val context = LocalContext.current
+    val env = linkEnvironment()
     val serverRunning = rememberServerRunning()
     val connection = rememberConnection()
     val carConnected = connection.phase.isCarConnected()
@@ -184,7 +200,11 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
     // Tracks whether the user is in the prerequisite setup flow started from the ring.
     var flowInProgress by remember { mutableStateOf(false) }
     var showTurnOffServerPrompt by remember { mutableStateOf(false) }
-    var prereqSettingsOpened by remember { mutableStateOf(false) }
+    // The step whose settings the flow last sent the user to; null between steps.
+    var awaitedPrereqStep by remember { mutableStateOf<PrereqStep?>(null) }
+    // Bumped on every ring tap that starts the flow, so its effect re-runs
+    // (and opens the first missing step) even if a previous flow is still set.
+    var prereqFlowAttempt by remember { mutableIntStateOf(0) }
     var detectedMode by remember {
         mutableStateOf(if (mockMode) LanNetworkMode.HOTSPOT else LanNetworkModeDetector.detect(context))
     }
@@ -312,35 +332,57 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
             }
         }
     }
-    LaunchedEffect(lifecycle, flowInProgress) {
+    LaunchedEffect(lifecycle, flowInProgress, prereqFlowAttempt) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             if (!flowInProgress || mockMode) return@repeatOnLifecycle
-            when {
-                !serverRunning -> {
-                    AndroidAutoServer.openSettings(context)
-                    prereqSettingsOpened = true
-                }
-                !modeReady -> {
-                    if (!prereqSettingsOpened) {
-                        // No network detected yet: the phone hotspot is the primary
-                        // drive path; the shared Wi-Fi path is one tile tap away.
-                        AppSettings.openHotspotSettings(context)
-                        prereqSettingsOpened = true
-                    } else if (!AppSettings.isBluetoothEnabled(context)) {
-                        AppSettings.openBluetoothSettings(context)
-                        prereqSettingsOpened = true
+            // Re-check every prereq fresh instead of trusting the polled
+            // `serverRunning`/`modeReady` states: those freeze while a
+            // settings screen is in front, and the 2 s IO poll races this
+            // block on return. Reading the stale `false` here reopened the
+            // AA settings the user had just started the server in and come
+            // back from, so Back could never land on Home. The decision
+            // also ends the flow when the awaited step is still missing,
+            // instead of reopening the same screen on every resume.
+            val freshServerRunning = try {
+                env.serverRunning()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Log.w("HomeScreen", "server check failed", e)
+                false
+            }
+            val freshModeReady = runCatching {
+                LanNetworkModeDetector.detect(context) != LanNetworkMode.NONE
+            }.getOrDefault(false)
+            val freshBluetooth = runCatching {
+                AppSettings.isBluetoothEnabled(context)
+            }.getOrDefault(false)
+            when (val decision = prereqFlowDecision(
+                awaitedStep = awaitedPrereqStep,
+                serverRunning = freshServerRunning,
+                modeReady = freshModeReady,
+                bluetoothEnabled = freshBluetooth,
+            )) {
+                is PrereqFlowDecision.Open -> {
+                    val opened = runCatching { openPrereqSettings(decision.step, context) }
+                        .onFailure { Log.w("HomeScreen", "open prereq settings failed", it) }
+                        .getOrDefault(false)
+                    if (opened) {
+                        awaitedPrereqStep = decision.step
                     } else {
-                        // Hotspot detection is unreliable; proceed and let user retry if needed.
                         flowInProgress = false
-                        prereqSettingsOpened = false
-                        hotspotHint = true
+                        awaitedPrereqStep = null
                     }
                 }
-                !AppSettings.isBluetoothEnabled(context) -> {
-                    AppSettings.openBluetoothSettings(context)
-                    prereqSettingsOpened = true
+                PrereqFlowDecision.Finish, PrereqFlowDecision.Cancel -> {
+                    flowInProgress = false
+                    awaitedPrereqStep = null
                 }
-                else -> { flowInProgress = false; prereqSettingsOpened = false }
+                PrereqFlowDecision.FinishWithHotspotHint -> {
+                    flowInProgress = false
+                    awaitedPrereqStep = null
+                    hotspotHint = true
+                }
             }
         }
     }
@@ -362,16 +404,13 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
         }
     }
 
-    val openNextPrereq: () -> Unit = {
-        when {
-            !serverRunning -> AndroidAutoServer.openSettings(context)
-            !modeReady -> AppSettings.openHotspotSettings(context)
-            !AppSettings.isBluetoothEnabled(context) -> AppSettings.openBluetoothSettings(context)
-            else -> {
-                flowInProgress = false
-                hotspotHint = true
-            }
-        }
+    // Starting the flow only arms it: the RESUMED effect above is the single
+    // place that opens a prereq's settings, so a tap can never open one twice
+    // (tap handler + effect) or leave the flow awaiting a step nobody opened.
+    val startPrereqFlow: () -> Unit = {
+        flowInProgress = true
+        awaitedPrereqStep = null
+        prereqFlowAttempt++
     }
     val onRingTap: (HomeState) -> Unit = { tapped ->
         when (tapped) {
@@ -384,9 +423,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                 ) {
                     startLan(context)
                 } else {
-                    flowInProgress = true
-                    prereqSettingsOpened = false
-                    openNextPrereq()
+                    startPrereqFlow()
                 }
             }
             HomeState.SEARCHING, HomeState.CONNECTING -> {
@@ -412,9 +449,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                 if (mockMode) {
                     mockState = HomeState.READY
                 } else if (!allPrereqsReady) {
-                    flowInProgress = true
-                    prereqSettingsOpened = false
-                    openNextPrereq()
+                    startPrereqFlow()
                 } else if (AppSettings.isLanReady(context)) {
                     retryLan(context)
                 } else {
