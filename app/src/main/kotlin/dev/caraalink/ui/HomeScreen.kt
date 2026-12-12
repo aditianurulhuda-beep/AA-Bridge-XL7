@@ -104,6 +104,7 @@ private val TILE_DOT_SIZE = 12.dp
 private val TILE_DOT_PADDING = 8.dp
 private val TILE_LABEL_GAP = 4.dp
 private const val TILE_BORDER_ALPHA = 0.7f
+private const val TILE_DOT_PULSE_HALF_MS = 600
 
 internal fun formatElapsed(sec: Long): String =
     "%d:%02d".format(java.util.Locale.ROOT, sec / SECONDS_PER_MINUTE, sec % SECONDS_PER_MINUTE)
@@ -981,23 +982,30 @@ private fun ConnectivityTile(
     }
 }
 
-/** Tiny status dot on the tile bezel; blinks toward black when attention is needed. */
+/**
+ * Small status lamp on the tile bezel, using the same colour language as the
+ * main ring: solid green/red when the state is settled, and a slow red/amber
+ * pulse while attention is needed (never a fade to black).
+ */
 @Composable
 private fun BoxScope.TileStatusDot(on: Boolean, warning: Boolean) {
-    val baseColor = if (on) Dash.Success else Color(0xFFEF4444)
+    val alertColor = Color(0xFFEF4444)
     val dotColor = if (warning) {
-        val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "dot")
+        val pulse by androidx.compose.animation.core.rememberInfiniteTransition(label = "dot")
             .animateFloat(
                 initialValue = 0f,
                 targetValue = 1f,
                 animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-                    animation = androidx.compose.animation.core.tween(250),
+                    animation = androidx.compose.animation.core.tween(
+                        TILE_DOT_PULSE_HALF_MS,
+                        easing = androidx.compose.animation.core.FastOutSlowInEasing,
+                    ),
                     repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
                 ),
-                label = "dotT",
-            ).value
-        androidx.compose.ui.graphics.lerp(baseColor, Color(0xFF000000), t)
-    } else baseColor
+                label = "dotPulse",
+            )
+        androidx.compose.ui.graphics.lerp(alertColor, Dash.Amber, pulse)
+    } else if (on) Dash.Success else alertColor
     Box(
         Modifier
             .align(Alignment.TopEnd)
