@@ -65,12 +65,6 @@
                 android:resource="@xml/accessory_filter" />
         </activity>
 
-        <activity
-            android:name="dev.caraalink.settings.SettingsActivity"
-            android:label="@string/settings_advanced"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|fontScale"
-            android:exported="false" />
-
 
         <activity
             android:name="dev.caraalink.diagnostics.ConnectionDiagnosticsActivity"

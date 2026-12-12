@@ -73,7 +73,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import dev.aditixl7.R
-import dev.caraalink.settings.SettingsActivity
+import android.widget.Toast
+import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.text.input.KeyboardType
+import dev.caraalink.diagnostics.DeveloperToolsActivity
+import dev.caraalink.settings.CarProfiles
 import dev.caraalink.update.UpdateChecker
 
 /** Page with a back arrow and a title; Settings, Help and About share it. */
@@ -124,6 +128,7 @@ fun SettingsScreen(
         CarNameRow()
         SectionHeader(stringResource(R.string.settings_section_video))
         CarOrientationRow()
+        VideoAdvancedSection()
         if (BuildConfig.DEBUG) {
             SectionHeader(stringResource(R.string.settings_section_tools))
             MockModeRow()
@@ -139,16 +144,17 @@ fun SettingsScreen(
                 stringResource(R.string.settings_about),
                 onClick = onAbout,
             )
-            SettingsRow(painterResource(R.drawable.ic_tune), stringResource(R.string.settings_advanced)) {
+            SettingsRow(painterResource(R.drawable.ic_tune), stringResource(R.string.pref_developer_tools_title)) {
                 // LocalContext is a language-wrapped ConfigurationContext (not an
                 // Activity), so unwrap to the Activity or startActivity crashes
                 // with "requires FLAG_ACTIVITY_NEW_TASK".
                 val hostActivity = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }
                     .filterIsInstance<android.app.Activity>().firstOrNull()
-                val intent = Intent(context, SettingsActivity::class.java)
+                val intent = Intent(context, DeveloperToolsActivity::class.java)
                 if (hostActivity == null) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 (hostActivity ?: context).startActivity(intent)
             }
+            CarProfilesRow()
         }
         Byline(Modifier.padding(horizontal = 24.dp, vertical = 16.dp))
     }
@@ -434,6 +440,7 @@ private fun CarOrientationRow() {
                             mode = v
                             AppSettings.setCarOrientation(context, v)
                             showDialog = false
+                            notifyVideoChanged(context)
                         }),
                     )
                 }
@@ -606,6 +613,244 @@ private fun UiOrientationOption(
         leadingContent = { RadioDot(selected) },
         modifier = Modifier.clickable(onClick = { onSelect(value) }),
     )
+}
+
+/** Reconnects a running AA session after a video change, like the legacy screen did. */
+private fun notifyVideoChanged(context: android.content.Context) {
+    val reconnect = dev.caraalink.aa.AaReconnectBus.onVideoSettingsChanged
+    if (reconnect != null) {
+        Toast.makeText(context, context.getString(R.string.reconnecting_aa), Toast.LENGTH_SHORT).show()
+        reconnect()
+    }
+}
+
+@Composable
+private fun AdvancedSwitchRow(titleRes: Int, initial: Boolean, onSet: (Boolean) -> Unit) {
+    var on by remember { mutableStateOf(initial) }
+    DashGroup {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = { Text(stringResource(titleRes), style = MaterialTheme.typography.bodyLarge) },
+            trailingContent = {
+                Switch(checked = on, onCheckedChange = { v -> on = v; onSet(v) })
+            },
+        )
+    }
+}
+
+@Composable
+private fun AdvancedNumberRow(titleRes: Int, initial: Int, onSave: (Int) -> Unit) {
+    var text by remember { mutableStateOf(initial.toString()) }
+    val focusManager = LocalFocusManager.current
+    DashGroup {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(titleRes), style = MaterialTheme.typography.bodyLarge)
+            OutlinedTextField(
+                value = text,
+                onValueChange = { v -> text = v },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, keyboardType = KeyboardType.Number),
+                keyboardActions = KeyboardActions(onDone = {
+                    text.toIntOrNull()?.let(onSave)
+                    focusManager.clearFocus()
+                }),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+/** Resolution mode picker (auto/custom), reconnecting on change. */
+@Composable
+private fun ResolutionModeRow() {
+    val context = LocalContext.current
+    var showMode by remember { mutableStateOf(false) }
+    var mode by remember { mutableStateOf(AppSettings.resolutionMode(context).name.lowercase()) }
+    DashGroup {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = { Text(stringResource(R.string.pref_video_resolution_title),
+                style = MaterialTheme.typography.bodyLarge) },
+            supportingContent = { Text(stringResource(R.string.pref_summary_mode, mode),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+            trailingContent = { Text("▼", style = MaterialTheme.typography.bodySmall, color = Dash.Muted) },
+            modifier = Modifier.clickable(onClick = { showMode = !showMode }),
+        )
+        if (showMode) {
+            Column(Modifier.widthIn(240.dp)) {
+                listOf(
+                    "auto" to R.string.pref_resolution_auto,
+                    "custom" to R.string.pref_resolution_custom,
+                ).forEach { (v, labelRes) ->
+                    ListItem(
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        headlineContent = {
+                            Text(stringResource(labelRes), style = MaterialTheme.typography.bodyMedium)
+                        },
+                        leadingContent = { RadioDot(mode == v) },
+                        modifier = Modifier.clickable(onClick = {
+                            mode = v
+                            AppSettings.setResolutionMode(context, v)
+                            showMode = false
+                            notifyVideoChanged(context)
+                        }),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Video/advanced settings migrated from the legacy preference screen. */
+@Composable
+private fun VideoAdvancedSection() {
+    val context = LocalContext.current
+    ResolutionModeRow()
+    val custom = AppSettings.customResolution(context)
+    AdvancedNumberRow(R.string.pref_custom_width_title, custom?.first ?: 0) { w ->
+        AppSettings.setCustomResolution(context, w, custom?.second ?: 0)
+        notifyVideoChanged(context)
+    }
+    AdvancedNumberRow(R.string.pref_custom_height_title, custom?.second ?: 0) { h ->
+        AppSettings.setCustomResolution(context, custom?.first ?: 0, h)
+        notifyVideoChanged(context)
+    }
+    AdvancedNumberRow(R.string.pref_frame_rate_title, AppSettings.frameRate(context)) {
+        AppSettings.setFrameRate(context, it)
+        notifyVideoChanged(context)
+    }
+    AdvancedNumberRow(R.string.pref_bitrate_title, AppSettings.videoBitrateKbps(context)) {
+        AppSettings.setVideoBitrateKbps(context, it)
+        notifyVideoChanged(context)
+    }
+    AdvancedSwitchRow(R.string.pref_dpi_auto_title, AppSettings.videoDpiAuto(context)) {
+        AppSettings.setVideoDpiAuto(context, it)
+        notifyVideoChanged(context)
+    }
+    AdvancedNumberRow(R.string.pref_dpi_manual_title, AppSettings.manualVideoDpi(context)) {
+        AppSettings.setManualVideoDpi(context, it)
+        notifyVideoChanged(context)
+    }
+    AdvancedSwitchRow(R.string.pref_auto_crop_title, AppSettings.aaAutoCrop(context)) {
+        AppSettings.setAaAutoCrop(context, it)
+        notifyVideoChanged(context)
+    }
+    AdvancedSwitchRow(R.string.pref_downscale_title, AppSettings.videoDownscale720p(context)) {
+        AppSettings.setVideoDownscale720p(context, it)
+        notifyVideoChanged(context)
+    }
+    FillModeRow()
+    AdvancedSwitchRow(R.string.pref_update_auto_title, AppSettings.updateAutoCheck(context)) {
+        AppSettings.setUpdateAutoCheck(context, it)
+    }
+    AdvancedSwitchRow(R.string.pref_debug_overlay_title, AppSettings.debugOverlay(context)) {
+        AppSettings.setDebugOverlay(context, it)
+    }
+    AdvancedSwitchRow(R.string.pref_crash_log_title, AppSettings.autoSaveCrashLog(context)) {
+        AppSettings.setAutoSaveCrashLog(context, it)
+    }
+}
+
+@Composable
+private fun FillModeRow() {
+    val context = LocalContext.current
+    var mode by remember {
+        mutableStateOf(AppSettings.aaFillMode(context).name.lowercase())
+    }
+    var show by remember { mutableStateOf(false) }
+    DashGroup {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = { Text(stringResource(R.string.pref_fill_mode_title),
+                style = MaterialTheme.typography.bodyLarge) },
+            supportingContent = { Text(mode, style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant) },
+            trailingContent = { Text("▼", style = MaterialTheme.typography.bodySmall, color = Dash.Muted) },
+            modifier = Modifier.clickable(onClick = { show = !show }),
+        )
+        if (show) {
+            Column(Modifier.widthIn(240.dp)) {
+                listOf(
+                    "fit" to R.string.pref_fill_fit,
+                    "fill" to R.string.pref_fill_fill,
+                ).forEach { (v, labelRes) ->
+                    ListItem(
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        headlineContent = { Text(stringResource(labelRes),
+                            style = MaterialTheme.typography.bodyMedium) },
+                        leadingContent = { RadioDot(mode == v) },
+                        modifier = Modifier.clickable(onClick = {
+                            mode = v
+                            AppSettings.setAaFillMode(context, v)
+                            show = false
+                            notifyVideoChanged(context)
+                        }),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Car profiles: load / delete / save, migrated from the legacy settings screen. */
+@Composable
+private fun CarProfilesRow() {
+    val context = LocalContext.current
+    var show by remember { mutableStateOf(false) }
+    DashGroup {
+        SettingsRow(
+            rememberVectorPainter(Icons.Rounded.Refresh),
+            stringResource(R.string.car_profiles_title),
+        ) { show = true }
+    }
+    if (show) {
+        var profiles by remember { mutableStateOf(CarProfiles.listProfiles(context)) }
+        var newName by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { show = false },
+            title = { Text(stringResource(R.string.car_profiles_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    profiles.forEach { name ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(name, modifier = Modifier.weight(1f))
+                            TextButton(onClick = {
+                                CarProfiles.loadProfile(context, name)
+                                val msg = context.getString(R.string.profile_loaded, name)
+                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                show = false
+                            }) { Text(stringResource(R.string.profile_load)) }
+                            TextButton(onClick = {
+                                CarProfiles.deleteProfile(context, name)
+                                profiles = CarProfiles.listProfiles(context)
+                                val msg = context.getString(R.string.profile_deleted, name)
+                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                            }) { Text(stringResource(R.string.profile_delete)) }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = newName,
+                        onValueChange = { newName = it },
+                        singleLine = true,
+                        placeholder = { Text(stringResource(R.string.profile_name_hint)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (newName.isNotBlank()) {
+                        CarProfiles.saveProfile(context, newName.trim())
+                        profiles = CarProfiles.listProfiles(context)
+                        newName = ""
+                    }
+                }) { Text(stringResource(R.string.action_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { show = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
 }
 
 /** Apply the chosen app orientation immediately (global, no restart). */

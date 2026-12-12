@@ -2,7 +2,7 @@ package dev.caraalink.settings
 
 /**
  * All SharedPreferences keys used by the app, in one place so they can be
- * kept in sync with res/xml/root_preferences.xml.
+ * used across AppSettings and the settings screens.
  *
  * Keys are grouped by concern; the comment above each group describes what it
  * controls. Add new keys here, never inline in AppSettings.

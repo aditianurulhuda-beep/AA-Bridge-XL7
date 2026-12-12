@@ -10,7 +10,7 @@ import android.provider.Settings
 import android.util.Log
 
 /**
- * Typed reads over the preferences declared in res/xml/root_preferences.xml.
+ * Typed reads over the app SharedPreferences (written by the Compose settings screens).
  * Nothing in the capture/protocol pipeline consumes these yet — they're wired
  * up as that code lands (see claude/roadmap.md Phase 2/3). Keys here must
  * stay in sync with root_preferences.xml.
@@ -142,6 +142,49 @@ object AppSettings {
 
     fun autoSaveCrashLog(context: Context): Boolean =
         prefs(context).getBoolean(PreferenceKeys.AUTO_SAVE_CRASH_LOG, true)
+
+    // ---- Setters for the (migrated) advanced/video settings ----
+    fun setResolutionMode(context: Context, value: String) =
+        prefs(context).edit { putString(PreferenceKeys.VIDEO_RESOLUTION_MODE, value) }
+
+    fun setCustomResolution(context: Context, width: Int, height: Int) =
+        prefs(context).edit {
+            putString(PreferenceKeys.VIDEO_RESOLUTION_CUSTOM_WIDTH, width.toString())
+            putString(PreferenceKeys.VIDEO_RESOLUTION_CUSTOM_HEIGHT, height.toString())
+        }
+
+    fun setFrameRate(context: Context, value: Int) =
+        prefs(context).edit { putString(PreferenceKeys.VIDEO_FRAME_RATE, value.toString()) }
+
+    fun setVideoBitrateKbps(context: Context, value: Int) =
+        prefs(context).edit { putString(PreferenceKeys.VIDEO_BITRATE_KBPS, value.toString()) }
+
+    fun setVideoDpiAuto(context: Context, value: Boolean) =
+        prefs(context).edit { putBoolean(PreferenceKeys.VIDEO_DPI_AUTO, value) }
+
+    fun setManualVideoDpi(context: Context, value: Int) =
+        prefs(context).edit { putString(PreferenceKeys.VIDEO_DPI_MANUAL, value.toString()) }
+
+    fun setVerboseLogging(context: Context, value: Boolean) =
+        prefs(context).edit { putBoolean(PreferenceKeys.DEBUG_VERBOSE_LOGGING, value) }
+
+    fun setDebugOverlay(context: Context, value: Boolean) =
+        prefs(context).edit { putBoolean(PreferenceKeys.DEBUG_OVERLAY, value) }
+
+    fun setAutoSaveCrashLog(context: Context, value: Boolean) =
+        prefs(context).edit { putBoolean(PreferenceKeys.AUTO_SAVE_CRASH_LOG, value) }
+
+    fun setAaAutoCrop(context: Context, value: Boolean) =
+        prefs(context).edit { putBoolean(PreferenceKeys.AA_AUTO_CROP, value) }
+
+    fun setVideoDownscale720p(context: Context, value: Boolean) =
+        prefs(context).edit { putBoolean(PreferenceKeys.VIDEO_DOWNSCALE_720P, value) }
+
+    fun setAaFillMode(context: Context, value: String) =
+        prefs(context).edit { putString(PreferenceKeys.AA_FILL_MODE, value) }
+
+    fun setUpdateAutoCheck(context: Context, value: Boolean) =
+        prefs(context).edit { putBoolean(PreferenceKeys.UPDATE_AUTO_CHECK, value) }
 
     /**
      * When on (default), `AaServiceDiscovery.configFromSettings()` computes

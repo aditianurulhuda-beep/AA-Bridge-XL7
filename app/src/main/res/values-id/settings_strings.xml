@@ -13,6 +13,10 @@
     <string name="pref_category_updates">Pembaruan</string>
     <string name="pref_category_debug">Debug</string>
 
+    <string name="pref_resolution_auto">Otomatis</string>
+    <string name="pref_resolution_custom">Kustom</string>
+    <string name="pref_fill_fit">Sesuai</string>
+    <string name="pref_fill_fill">Penuh</string>
     <string name="pref_video_resolution_title">Resolusi</string>
     <string name="pref_video_resolution_summary">Sesuaikan dengan layar yang dilaporkan head unit, atau paksa ukuran</string>
     <string name="pref_custom_width_title">Lebar kustom (px)</string>
