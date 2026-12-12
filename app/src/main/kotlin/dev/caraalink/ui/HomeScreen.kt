@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import android.content.res.Configuration
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
@@ -98,12 +99,13 @@ private fun formatElapsed(sec: Long): String =
 @Composable
 fun rememberServerRunning(): Boolean {
     var running by remember { mutableStateOf(false) }
+    val env = linkEnvironment()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(lifecycle) {
+    LaunchedEffect(lifecycle, env) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
                 try {
-                    running = withContext(Dispatchers.IO) { AndroidAutoServer.isRunning() }
+                    running = env.serverRunning()
                 } catch (e: Throwable) {
                     Log.w("HomeScreen", "server check failed", e)
                     running = false
@@ -117,12 +119,12 @@ fun rememberServerRunning(): Boolean {
 
 @Composable
 private fun rememberConnection(): ConnectionSnapshot {
-    var snapshot by remember { mutableStateOf(ConnectionStateHolder.snapshot) }
-    DisposableEffect(Unit) {
+    val env = linkEnvironment()
+    var snapshot by remember(env) { mutableStateOf(env.snapshot()) }
+    DisposableEffect(env) {
         val main = Handler(Looper.getMainLooper())
-        val listener: (ConnectionSnapshot) -> Unit = { s -> main.post { snapshot = s } }
-        ConnectionStateHolder.addListener(listener)
-        onDispose { ConnectionStateHolder.removeListener(listener) }
+        val dispose = env.observeConnection { s -> main.post { snapshot = s } }
+        onDispose { dispose() }
     }
     return snapshot
 }
@@ -187,12 +189,12 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
     val modeReady = detectedMode != LanNetworkMode.NONE
     val usbMode = connectionMode == "usb"
     val allPrereqsReady = if (usbMode) {
-        AndroidAutoServer.isRunning()
+        serverRunning
     } else {
-        AndroidAutoServer.isRunning() && modeReady && AppSettings.isBluetoothEnabled(context)
+        serverRunning && modeReady && AppSettings.isBluetoothEnabled(context)
     }
     val missingPrereqs = buildList {
-        if (!AndroidAutoServer.isRunning()) add(stringResource(R.string.home_aa_server))
+        if (!serverRunning) add(stringResource(R.string.home_aa_server))
         if (!usbMode) {
             if (!modeReady) {
                 add(stringResource(R.string.home_missing_network))
@@ -307,7 +309,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             if (!flowInProgress || mockMode) return@repeatOnLifecycle
             when {
-                !AndroidAutoServer.isRunning() -> {
+                !serverRunning -> {
                     AndroidAutoServer.openSettings(context)
                     prereqSettingsOpened = true
                 }
@@ -355,7 +357,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
 
     val openNextPrereq: () -> Unit = {
         when {
-            !AndroidAutoServer.isRunning() -> AndroidAutoServer.openSettings(context)
+            !serverRunning -> AndroidAutoServer.openSettings(context)
             !modeReady -> AppSettings.openHotspotSettings(context)
             !AppSettings.isBluetoothEnabled(context) -> AppSettings.openBluetoothSettings(context)
             else -> {
@@ -370,7 +372,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                 if (mockMode) {
                     mockState = HomeState.SEARCHING
                 } else if (
-                    modeReady && AndroidAutoServer.isRunning() &&
+                    modeReady && serverRunning &&
                     AppSettings.isBluetoothEnabled(context)
                 ) {
                     startLan(context)
@@ -446,6 +448,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
     Column(
         Modifier
             .fillMaxSize()
+            .testTag(UiTags.HOME_SCREEN)
             .dashGlow(
                 when {
                     alert -> Dash.GlowAmber
@@ -470,7 +473,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                     ModeAndTiles(
                         ui = ModeTilesUi(
                             connectionMode == "wireless", detectedMode,
-                            ConnectivityState(hotspotEnabled, bluetoothEnabled, wifiEnabled, mockMode),
+                            ConnectivityState(serverRunning, hotspotEnabled, bluetoothEnabled, wifiEnabled, mockMode),
                             showTurnOffServerPrompt,
                         ),
                         onDismissTurnOffPrompt = { showTurnOffServerPrompt = false },
@@ -522,7 +525,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                 ModeAndTiles(
                     ui = ModeTilesUi(
                         connectionMode == "wireless", detectedMode,
-                        ConnectivityState(hotspotEnabled, bluetoothEnabled, wifiEnabled, mockMode),
+                        ConnectivityState(serverRunning, hotspotEnabled, bluetoothEnabled, wifiEnabled, mockMode),
                         showTurnOffServerPrompt,
                     ),
                     onDismissTurnOffPrompt = { showTurnOffServerPrompt = false },
@@ -552,37 +555,44 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
 @Composable
 private fun StateRing(state: HomeState, ready: Boolean, onTap: (HomeState) -> Unit) {
     val car = painterResource(R.drawable.ic_start_stop)
+    val ring = Modifier.testTag(UiTags.HOME_RING)
     when (state) {
         HomeState.READY -> StatusRing(
             RingMode.IDLE, car,
             stringResource(if (ready) R.string.ring_ready else R.string.ring_ready_setup),
+            modifier = ring,
             onClick = { onTap(state) },
         )
         HomeState.SEARCHING -> StatusRing(
             RingMode.SEARCHING, car,
             stringResource(R.string.ring_searching),
+            modifier = ring,
             onClick = { onTap(state) },
         )
         HomeState.CONNECTING -> StatusRing(
             RingMode.CONNECTING, car,
             stringResource(R.string.ring_connecting),
+            modifier = ring,
             onClick = { onTap(state) },
         )
         HomeState.CONNECTED -> StatusRing(
             RingMode.FULL, car,
             stringResource(R.string.ring_connected),
+            modifier = ring,
             onClick = { onTap(state) },
         )
         HomeState.NOT_FOUND -> StatusRing(
             RingMode.ALERT,
             rememberVectorPainter(Icons.Rounded.Refresh),
             stringResource(R.string.ring_not_found),
+            modifier = ring,
             onClick = { onTap(state) },
         )
         HomeState.WIFI_OFF -> StatusRing(
             RingMode.ALERT,
             rememberVectorPainter(Icons.Rounded.Warning),
             stringResource(R.string.ring_wifi_off),
+            modifier = ring,
         )
     }
 }
@@ -652,6 +662,7 @@ private fun RingTitleBlock(
     Spacer(Modifier.height(if (portrait) 22.dp else 8.dp))
     Text(
         title,
+        modifier = Modifier.testTag(UiTags.HOME_TITLE),
         style = if (portrait) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
         color = Dash.Text,
         textAlign = TextAlign.Center,
@@ -694,6 +705,7 @@ private data class ModeTilesUi(
 )
 
 private data class ConnectivityState(
+    val server: Boolean,
     val hotspot: Boolean,
     val bluetooth: Boolean,
     val wifi: Boolean,
@@ -790,7 +802,7 @@ private fun ModeAndTiles(
         ConnectivityTile(
             label = stringResource(R.string.home_aa_server),
             iconRes = R.drawable.ic_aa_server,
-            on = AndroidAutoServer.isRunning(),
+            on = if (ui.connectivity.mock) true else ui.connectivity.server,
             onClick = { AndroidAutoServer.openSettings(context) },
             modifier = Modifier.fillMaxWidth(),
         )
@@ -847,9 +859,9 @@ private fun ConnectivityToggles(
             ConnectivityTile(
                 label = stringResource(R.string.home_aa_server),
                 iconRes = R.drawable.ic_aa_server,
-                on = if (state.mock) true else AndroidAutoServer.isRunning(),
+                on = if (state.mock) true else state.server,
                 onClick = { AndroidAutoServer.openSettings(context); onDismissTurnOffPrompt() },
-                warning = if (state.mock) false else (!AndroidAutoServer.isRunning()),
+                warning = if (state.mock) false else (!state.server),
                 modifier = Modifier.weight(1f),
             )
             ConnectivityTile(

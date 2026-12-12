@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.painter.Painter
@@ -333,7 +334,10 @@ fun DashTopBar(onOpenSettings: () -> Unit) {
             )
             Byline()
         }
-        OutlinedIconButton(onClick = onOpenSettings, modifier = Modifier.padding(8.dp)) {
+        OutlinedIconButton(
+            onClick = onOpenSettings,
+            modifier = Modifier.padding(8.dp).testTag(UiTags.HOME_SETTINGS),
+        ) {
             Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings), tint = Dash.Teal)
         }
     }

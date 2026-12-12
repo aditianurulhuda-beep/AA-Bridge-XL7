@@ -53,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -64,9 +65,7 @@ import dev.aditixl7.BuildConfig
 import dev.aditixl7.R
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.settings.AppSettings
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 
 private val SETUP_PERMISSIONS = buildList {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
@@ -116,15 +115,16 @@ private fun progress(context: Context, serverRunning: Boolean) = SetupProgress(
 @Composable
 fun SetupScreen(onDone: () -> Unit, activity: android.app.Activity) {
     val context = LocalContext.current
+    val env = linkEnvironment()
     var step by remember { mutableIntStateOf(progress(context, serverRunning = false).currentStep()) }
     var requested by rememberSaveable { mutableStateOf(false) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     // Re-check everything while visible: permissions change in system settings, the server in Android Auto.
-    LaunchedEffect(lifecycle) {
+    LaunchedEffect(lifecycle, env) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
-                val running = withContext(Dispatchers.IO) { AndroidAutoServer.isRunning() }
+                val running = env.serverRunning()
                 step = progress(context, running).currentStep()
                 if (step == 5) {
                     AppSettings.setSetupComplete(context, true)
@@ -137,7 +137,11 @@ fun SetupScreen(onDone: () -> Unit, activity: android.app.Activity) {
     }
     // The resume after the dialog re-runs the check above; this only marks that we asked.
 
-    Surface(Modifier.fillMaxSize().dashGlow(Dash.GlowIdle), color = Color.Transparent, contentColor = Dash.Text) {
+    Surface(
+        Modifier.fillMaxSize().testTag(UiTags.SETUP_SCREEN).dashGlow(Dash.GlowIdle),
+        color = Color.Transparent,
+        contentColor = Dash.Text,
+    ) {
         Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())) {
             BrandBar()
             Column(Modifier.padding(horizontal = 24.dp)) {
@@ -236,7 +240,10 @@ private fun ServerStepContent(step: Int, onOpenAa: () -> Unit, onDevDone: () -> 
                 DevGuideRow(Icons.Rounded.Done, stringResource(R.string.setup_dev_guide_3))
             }
             GlowButton(stringResource(R.string.open_aa), onOpenAa)
-            TextButton(onClick = onDevDone) { Text(stringResource(R.string.setup_dev_done)) }
+            TextButton(
+                onClick = onDevDone,
+                modifier = Modifier.testTag(UiTags.SETUP_DEV_DONE),
+            ) { Text(stringResource(R.string.setup_dev_done)) }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Rounded.Check, contentDescription = null, tint = Dash.Teal, modifier = Modifier.size(20.dp))

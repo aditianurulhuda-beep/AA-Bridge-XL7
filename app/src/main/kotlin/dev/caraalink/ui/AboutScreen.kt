@@ -32,7 +32,7 @@ private const val SOURCE_URL = "https://github.com/aditianurulhuda-beep/AA-Bridg
 
 @Composable
 fun AboutScreen(onBack: () -> Unit, onChangelog: () -> Unit = {}) {
-    SubScreen(stringResource(R.string.settings_about), onBack) {
+    SubScreen(stringResource(R.string.settings_about), onBack, tag = UiTags.ABOUT_SCREEN) {
         Column(Modifier.padding(horizontal = 24.dp)) {
             Spacer(Modifier.height(24.dp))
             Box(
