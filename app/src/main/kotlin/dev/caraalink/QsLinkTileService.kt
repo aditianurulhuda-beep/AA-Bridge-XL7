@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.util.Log
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import dev.caraalink.connection.CarLink
@@ -18,6 +19,8 @@ import dev.caraalink.ui.qsTilePrereqsReady
 import dev.caraalink.wireless.LanNetworkMode
 import dev.caraalink.wireless.LanNetworkModeDetector
 import dev.aditixl7.R
+
+private const val TAG = "QsLinkTileService"
 
 /** What a tap on the QS tile should do, decided by [qsTileAction]. */
 internal enum class QsTileAction { STOP_ALL, STANDBY_OFF, STANDBY_ON, OPEN_APP }
@@ -130,6 +133,7 @@ class QsLinkTileService : TileService() {
                 // A refused background service start must not crash the tap;
                 // there is nothing else to fall back to here.
                 runCatching { startService(serviceIntent(UsbLinkForegroundService.ACTION_STOP)) }
+                    .onFailure { Log.e(TAG, "STOP_ALL: startService failed", it) }
             }
             QsTileAction.STANDBY_OFF -> {
                 // Flip the pref synchronously so the immediate re-render
@@ -138,6 +142,7 @@ class QsLinkTileService : TileService() {
                 // (e.g. a reboot left the pref set but no service running).
                 AppSettings.setStandbyEnabled(context, false)
                 runCatching { startService(serviceIntent(UsbLinkForegroundService.ACTION_STANDBY_OFF)) }
+                    .onFailure { Log.e(TAG, "STANDBY_OFF: startService failed", it) }
             }
             QsTileAction.STANDBY_ON -> {
                 ConnectionMetrics.recordConnectTap(context)
@@ -147,6 +152,7 @@ class QsLinkTileService : TileService() {
                 }.onFailure {
                     // Never leave the tile claiming standby with nothing armed.
                     AppSettings.setStandbyEnabled(context, false)
+                    Log.e(TAG, "STANDBY_ON: startForegroundService failed", it)
                 }
             }
             QsTileAction.OPEN_APP -> openApp()
