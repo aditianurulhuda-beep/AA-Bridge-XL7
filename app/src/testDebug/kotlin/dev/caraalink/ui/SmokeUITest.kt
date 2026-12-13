@@ -1,103 +1,83 @@
 package dev.caraalink.ui
 
-import android.app.Activity
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
-import dev.caraalink.ui.theme.AaBridgeTheme
-import org.junit.Rule
+import androidx.compose.ui.test.onNodeWithTag
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
  * Smoke test lapisan B: memuat setiap layar Compose (SETUP, HOME, SETTINGS, HELP, ABOUT,
- * CHANGELOG) di dalam [AaBridgeTheme] dan memastikan tidak ada crash saat komposisi.
+ * CHANGELOG) di dalam [dev.caraalink.ui.theme.AaBridgeTheme] dan memastikan tidak ada crash saat komposisi.
  *
- * Dijalankan di JVM via Robolectric — tidak butuh emulator/perangkat. Terdapat di
- * `app/src/test/` sehingga CI yang sudah ada (`testDebugUnitTest`) otomatis mengambilnya.
+ * Dijalankan di JVM via Robolectric — tidak butuh emulator/perangkat.
  *
  * Catatan penting:
- *  - HomeScreen dan SetupScreen punya `LaunchedEffect` dengan `while(true)` + `delay()`.
+ *  - HomeScreen dan SetupScreen punya polling `while(true)` (lewat `rememberPolling`).
  *    Tes ini TIDAK BOLEH memanggil `advanceTimeBy()` / `advanceUntilIdle()` agar loop virtual-time
  *    tidak berjalan tak terhingga. Cukup `setContent` + assert node yang sudah ada.
- *  - `AndroidAutoServer.isRunning()` membuka ServerSocket di port 5277; `runCatching` menangani
- *    BindException jika port sudah terpakai, jadi tidak crash baik port bebas maupun padat.
+ *  - [ComposeFlowTest] men-seed `FakeLinkEnvironment`, jadi tidak ada probing port 5277
+ *    asli: hasil tes tidak bergantung pada port yang sedang bebas/terpakai.
+ *  - Assertion memakai `UiTags` (bukan string Inggris) supaya locale ID/EN sama-sama lolos.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
-class SmokeUITest {
-
-    @get:Rule
-    val composeRule = createComposeRule()
+class SmokeUITest : ComposeFlowTest() {
 
     @Test
     fun setupScreenRendersWithoutCrashing() {
-        composeRule.setContent {
-            AaBridgeTheme {
-                SetupScreen(
-                    onDone = {},
-                    activity = Robolectric.buildActivity(Activity::class.java).create().get()
-                )
-            }
+        setThemedContent {
+            SetupScreen(onDone = {}, activity = fakeActivity())
         }
-        composeRule.onNodeWithText("Let's set it up").assertExists()
+        composeRule.onNodeWithTag(UiTags.SETUP_SCREEN).assertExists()
     }
 
     @Test
     fun homeScreenRendersWithoutCrashing() {
-        composeRule.setContent {
-            AaBridgeTheme {
-                HomeScreen(onOpenSettings = {})
-            }
+        setThemedContent {
+            HomeScreen(onOpenSettings = {})
         }
-        // "AA Server" selalu hadir di ConnectivityTile, terlepas dari state server.
-        composeRule.onNodeWithText("AA Server").assertExists()
+        composeRule.onNodeWithTag(UiTags.HOME_SCREEN).assertExists()
+        composeRule.onNodeWithTag(UiTags.HOME_RING).assertExists()
+        composeRule.onNodeWithTag(UiTags.HOME_TILE_AA_SERVER).assertExists()
     }
 
     @Test
     fun settingsScreenRendersWithoutCrashing() {
-        composeRule.setContent {
-            AaBridgeTheme {
-                SettingsScreen(
-                    activity = Robolectric.buildActivity(Activity::class.java).create().get(),
-                    onBack = {}, onNavigateDestination = {}, onLanguageChange = {}
-                )
-            }
+        setThemedContent {
+            SettingsScreen(
+                activity = fakeActivity(),
+                onBack = {}, onNavigateDestination = {}, onLanguageChange = {}
+            )
         }
-        // SubScreen uppercases judul: "Settings" -> "SETTINGS"
-        composeRule.onNodeWithText("SETTINGS").assertExists()
+        composeRule.onNodeWithTag(UiTags.SETTINGS_SCREEN).assertExists()
+        composeRule.onNodeWithTag(UiTags.BACK).assertExists()
     }
 
     @Test
     fun helpScreenRendersWithoutCrashing() {
-        composeRule.setContent {
-            AaBridgeTheme {
-                HelpScreen(onBack = {}, onRunSetup = {})
-            }
+        setThemedContent {
+            HelpScreen(onBack = {}, onRunSetup = {})
         }
-        composeRule.onNodeWithText("HELP").assertExists()
+        composeRule.onNodeWithTag(UiTags.HELP_SCREEN).assertExists()
+        composeRule.onNodeWithTag(UiTags.BACK).assertExists()
     }
 
     @Test
     fun aboutScreenRendersWithoutCrashing() {
-        composeRule.setContent {
-            AaBridgeTheme {
-                AboutScreen(onBack = {}, onChangelog = {})
-            }
+        setThemedContent {
+            AboutScreen(onBack = {}, onChangelog = {})
         }
-        composeRule.onNodeWithText("ABOUT").assertExists()
-        composeRule.onNodeWithText("AA XL7").assertExists()
+        composeRule.onNodeWithTag(UiTags.ABOUT_SCREEN).assertExists()
+        composeRule.onNodeWithTag(UiTags.BACK).assertExists()
     }
 
     @Test
     fun changelogScreenRendersWithoutCrashing() {
-        composeRule.setContent {
-            AaBridgeTheme {
-                ChangelogScreen(onBack = {})
-            }
+        setThemedContent {
+            ChangelogScreen(onBack = {})
         }
-        composeRule.onNodeWithText("CHANGELOG").assertExists()
+        composeRule.onNodeWithTag(UiTags.CHANGELOG_SCREEN).assertExists()
+        composeRule.onNodeWithTag(UiTags.BACK).assertExists()
     }
 }

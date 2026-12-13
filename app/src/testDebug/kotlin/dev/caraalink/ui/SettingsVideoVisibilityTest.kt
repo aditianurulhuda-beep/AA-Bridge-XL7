@@ -1,22 +1,17 @@
 package dev.caraalink.ui
 
-import android.app.Activity
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import dev.caraalink.settings.AppSettings
-import dev.caraalink.ui.theme.AaBridgeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -29,19 +24,14 @@ import org.robolectric.annotation.Config
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
-class SettingsVideoVisibilityTest {
-
-    @get:Rule
-    val composeRule = createComposeRule()
+class SettingsVideoVisibilityTest : ComposeFlowTest() {
 
     private fun setContent() {
-        composeRule.setContent {
-            AaBridgeTheme {
-                SettingsScreen(
-                    activity = Robolectric.buildActivity(Activity::class.java).create().get(),
-                    onBack = {}, onNavigateDestination = {}, onLanguageChange = {}
-                )
-            }
+        setThemedContent {
+            SettingsScreen(
+                activity = fakeActivity(),
+                onBack = {}, onNavigateDestination = {}, onLanguageChange = {}
+            )
         }
     }
 

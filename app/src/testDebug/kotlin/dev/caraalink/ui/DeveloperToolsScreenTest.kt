@@ -1,7 +1,5 @@
 package dev.caraalink.ui
 
-import android.app.Activity
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -10,23 +8,17 @@ import dev.caraalink.diagnostics.ConnectionHistory
 import dev.caraalink.diagnostics.ConnectionMetrics
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.diagnostics.TransportKind
-import dev.caraalink.ui.theme.AaBridgeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
-class DeveloperToolsScreenTest {
-
-    @get:Rule
-    val composeRule = createComposeRule()
+class DeveloperToolsScreenTest : ComposeFlowTest() {
 
     private val app = RuntimeEnvironment.getApplication()
 
@@ -42,10 +34,8 @@ class DeveloperToolsScreenTest {
         ConnectionMetrics.recordAttemptStarted(app, TransportKind.HOTSPOT, viaStandby = true)
         ConnectionMetrics.recordStreaming(app)
 
-        composeRule.setContent {
-            AaBridgeTheme {
-                DeveloperToolsScreen(onBack = {})
-            }
+        setThemedContent {
+            DeveloperToolsScreen(onBack = {})
         }
 
         composeRule.onNodeWithTag(UiTags.DEV_TOOLS_SCREEN).assertExists()
@@ -65,10 +55,8 @@ class DeveloperToolsScreenTest {
         val shadowApp = org.robolectric.Shadows.shadowOf(app)
         DiagnosticLogger(app, "app").log("seed line for export")
 
-        composeRule.setContent {
-            AaBridgeTheme {
-                DeveloperToolsScreen(onBack = {})
-            }
+        setThemedContent {
+            DeveloperToolsScreen(onBack = {})
         }
 
         // Export: latest log exists. Under Robolectric the FileProvider root
@@ -108,15 +96,13 @@ class DeveloperToolsScreenTest {
     @Test
     fun settingsDeveloperToolsRowInvokesCallback() {
         val destinations = mutableListOf<SettingsDestination>()
-        composeRule.setContent {
-            AaBridgeTheme {
-                SettingsScreen(
-                    activity = Robolectric.buildActivity(Activity::class.java).create().get(),
-                    onBack = {},
-                    onNavigateDestination = { destinations += it },
-                    onLanguageChange = {},
-                )
-            }
+        setThemedContent {
+            SettingsScreen(
+                activity = fakeActivity(),
+                onBack = {},
+                onNavigateDestination = { destinations += it },
+                onLanguageChange = {},
+            )
         }
 
         composeRule.onNodeWithText("Developer tools").performScrollTo().performClick()

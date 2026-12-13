@@ -5,7 +5,6 @@ import dev.caraalink.usb.UsbAccessoryConnection
 import java.nio.ByteBuffer
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -114,14 +113,26 @@ class QdFramesTest {
                 writeSince = writeSince,
             )
         assertNull(w(60_000, lastRead = 46_000))
-        assertNotNull(w(60_000, lastRead = 45_000))
+        assertEquals(
+            "watchdog: no bytes from the car for 15s",
+            w(60_000, lastRead = 45_000),
+        )
         // A car that never spoke is left to the handshake timeout.
         assertNull(w(60_000, lastRead = 0, spoke = false))
         // A stuck write survives while the car still talks, up to 20 s.
         assertNull(w(60_000, writeSince = 49_000))
-        assertNotNull(w(60_000, writeSince = 49_000, lastRead = 54_000))
-        assertNotNull(w(60_000, writeSince = 39_000))
+        assertEquals(
+            "watchdog: a write has been stuck for 11s",
+            w(60_000, writeSince = 49_000, lastRead = 54_000),
+        )
+        assertEquals(
+            "watchdog: a write has been stuck for 21s",
+            w(60_000, writeSince = 39_000),
+        )
         assertNull(w(11_000, info = false))
-        assertNotNull(w(12_000, info = false))
+        assertEquals(
+            "watchdog: no CAR_INFO after 12s",
+            w(12_000, info = false),
+        )
     }
 }
