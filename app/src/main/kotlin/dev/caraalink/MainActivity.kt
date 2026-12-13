@@ -35,8 +35,40 @@ import dev.caraalink.ui.SettingsScreen
 import dev.caraalink.ui.AutoCloseOnConnect
 import dev.caraalink.ui.SetupScreen
 import dev.caraalink.ui.theme.AaBridgeTheme
+import dev.caraalink.ui.SettingsDestination
+import dev.caraalink.ui.WhatsNewDialog
+import dev.caraalink.ui.isRepeatedAttach
+import dev.caraalink.ui.permissionsGranted
+import dev.caraalink.update.ChangelogRepository
+import dev.caraalink.update.UpdateChecker
+import dev.caraalink.diagnostics.CrashMarker
+import dev.caraalink.connection.ConnectionStateHolder
+import dev.aditixl7.BuildConfig
+import dev.aditixl7.R
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.graphics.Color
+import android.os.SystemClock
+import androidx.activity.SystemBarStyle
 
 enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT, CHANGELOG, DEV_TOOLS }
+
+private val SETTINGS_BACK_SCREENS = setOf(Screen.HELP, Screen.ABOUT, Screen.DEV_TOOLS)
+
+/**
+ * Where Back from [screen] lands and whether the "came from Settings"
+ * flag survives it: the Settings sub-pages return to Settings keeping
+ * the flag; everything else (Changelog included -- it is reached via
+ * About but was never a Settings sub-page in this model) goes Home
+ * and clears it. Pure so navigation can be characterized without an
+ * Activity.
+ */
+internal fun backDestination(fromSettings: Boolean, screen: Screen): Pair<Screen, Boolean> =
+    if (fromSettings && screen in SETTINGS_BACK_SCREENS) {
+        Screen.SETTINGS to true
+    } else {
+        Screen.HOME to false
+    }
 
 /** The phone app: one Compose activity; also where Android sends the car's USB attach. */
 class MainActivity : AppCompatActivity() {
@@ -61,7 +93,7 @@ class MainActivity : AppCompatActivity() {
     private fun captureConnectCommand() {
         if (LaunchSourceHolder.consumeCommand(LaunchSourceHolder.COMMAND_CONNECT)) {
             connectCommandRequested.value = true
-            connectCommandRequestedAtMs.value = android.os.SystemClock.elapsedRealtime()
+            connectCommandRequestedAtMs.value = SystemClock.elapsedRealtime()
         }
     }
 
@@ -70,7 +102,7 @@ class MainActivity : AppCompatActivity() {
     // network on every tap.
     private var skipUpdateCheckOnRecreate = false
 
-    override fun attachBaseContext(newBase: android.content.Context) {
+    override fun attachBaseContext(newBase: Context) {
         // Localize the activity context from the persisted preference before
         // creation (same pattern as SettingsActivity). Applying the locale at
         // attach time loads correctly-configured resources from the start;
@@ -95,16 +127,16 @@ class MainActivity : AppCompatActivity() {
         // Edge-to-edge may not be supported on all OEM skins / API levels -- don't let it crash launch.
         runCatching {
             enableEdgeToEdge(
-                androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-                androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+                SystemBarStyle.dark(Color.TRANSPARENT),
+                SystemBarStyle.dark(Color.TRANSPARENT),
             )
         }.onFailure { Log.w(TAG, "enableEdgeToEdge failed", it) }
         Log.i(TAG, "onCreate: launch intent action=${intent?.action} extras=${intent?.extras}")
-        dev.caraalink.diagnostics.CrashMarker.consumeLastCrash(this)?.let { summary ->
-            Toast.makeText(this, getString(dev.aditixl7.R.string.crash_restart, summary), Toast.LENGTH_LONG).show()
+        CrashMarker.consumeLastCrash(this)?.let { summary ->
+            Toast.makeText(this, getString(R.string.crash_restart, summary), Toast.LENGTH_LONG).show()
         }
         if (!skipUpdateCheckOnRecreate) {
-            dev.caraalink.update.UpdateChecker.checkIfDue(this)
+            UpdateChecker.checkIfDue(this)
         }
         LaunchSourceHolder.capture(intent, isRecreate = savedInstanceState != null)
         captureConnectCommand()
@@ -113,7 +145,7 @@ class MainActivity : AppCompatActivity() {
         maybeStartAaTls(intent)
         val firstScreen = if (
             AppSettings.setupComplete(this) &&
-            dev.caraalink.ui.permissionsGranted(this)
+            permissionsGranted(this)
         ) Screen.HOME else Screen.SETUP
         try {
             setContent {
@@ -124,22 +156,27 @@ class MainActivity : AppCompatActivity() {
                     AutoCloseOnConnect(this@MainActivity)
                     var screen by rememberSaveable { mutableStateOf(firstScreen) }
                     var fromSettings by rememberSaveable { mutableStateOf(false) }
-                    var showWhatsNew by rememberSaveable { mutableStateOf(false) }
                     // Auto-popup changelog once per version, except when launched by car.
-                    val launchedByCarFlag = launchedByCar(intent)
-                    val seenVersion = AppSettings.changelogLastSeenVersion(this@MainActivity)
-                    if (!launchedByCarFlag && seenVersion != dev.aditixl7.BuildConfig.VERSION_NAME) {
-                        val note = dev.caraalink.update.ChangelogRepository.current(this@MainActivity)
-                        if (note != null) showWhatsNew = true
+                    // Read once here instead of during composition (the old
+                    // code wrote showWhatsNew state while composing and
+                    // re-read the changelog asset for the dialog itself).
+                    val whatsNewNote = remember {
+                        val launchedByCarFlag = launchedByCar(intent)
+                        val seenVersion = AppSettings.changelogLastSeenVersion(this@MainActivity)
+                        if (!launchedByCarFlag && seenVersion != BuildConfig.VERSION_NAME) {
+                            ChangelogRepository.current(this@MainActivity)
+                        } else {
+                            null
+                        }
+                    }
+                    var showWhatsNew by rememberSaveable { mutableStateOf(whatsNewNote != null) }
+                    val markChangelogSeen = {
+                        AppSettings.setChangelogLastSeenVersion(this@MainActivity, BuildConfig.VERSION_NAME)
                     }
                     val back = {
-                        screen = when {
-                            fromSettings && (
-                                screen == Screen.HELP || screen == Screen.ABOUT || screen == Screen.DEV_TOOLS
-                                ) -> Screen.SETTINGS
-                            else -> Screen.HOME
-                        }
-                        if (screen == Screen.HOME) fromSettings = false
+                        val (destination, staysFromSettings) = backDestination(fromSettings, screen)
+                        screen = destination
+                        fromSettings = staysFromSettings
                     }
                     BackHandler(enabled = screen != Screen.HOME && screen != Screen.SETUP) { back() }
                     when (screen) {
@@ -157,9 +194,9 @@ class MainActivity : AppCompatActivity() {
                             onNavigateDestination = { destination ->
                                 fromSettings = true
                                 screen = when (destination) {
-                                    dev.caraalink.ui.SettingsDestination.HELP -> Screen.HELP
-                                    dev.caraalink.ui.SettingsDestination.ABOUT -> Screen.ABOUT
-                                    dev.caraalink.ui.SettingsDestination.DEV_TOOLS -> Screen.DEV_TOOLS
+                                    SettingsDestination.HELP -> Screen.HELP
+                                    SettingsDestination.ABOUT -> Screen.ABOUT
+                                    SettingsDestination.DEV_TOOLS -> Screen.DEV_TOOLS
                                 }
                             },
                             onLanguageChange = { lang ->
@@ -182,52 +219,20 @@ class MainActivity : AppCompatActivity() {
                         Screen.CHANGELOG -> ChangelogScreen(onBack = back)
                         Screen.DEV_TOOLS -> DeveloperToolsScreen(onBack = back)
                     }
-                    if (showWhatsNew) {
-                        val note = dev.caraalink.update.ChangelogRepository.current(this@MainActivity)
-                        if (note != null) {
-                            androidx.compose.material3.AlertDialog(
-                                onDismissRequest = { },
-                                title = {
-                                    androidx.compose.material3.Text(
-                                        androidx.compose.ui.res.stringResource(
-                                            dev.aditixl7.R.string.changelog_whats_new_title,
-                                        ),
-                                    )
-                                },
-                                text = { androidx.compose.material3.Text(note.notes) },
-                                confirmButton = {
-                                    androidx.compose.material3.TextButton(onClick = {
-                                        AppSettings.setChangelogLastSeenVersion(
-                                            this@MainActivity,
-                                            dev.aditixl7.BuildConfig.VERSION_NAME,
-                                        )
-                                        showWhatsNew = false
-                                    }) {
-                                        androidx.compose.material3.Text(
-                                            androidx.compose.ui.res.stringResource(
-                                                dev.aditixl7.R.string.changelog_ok,
-                                            ),
-                                        )
-                                    }
-                                },
-                                dismissButton = {
-                                    androidx.compose.material3.TextButton(onClick = {
-                                        fromSettings = true; screen = Screen.CHANGELOG
-                                        AppSettings.setChangelogLastSeenVersion(
-                                            this@MainActivity,
-                                            dev.aditixl7.BuildConfig.VERSION_NAME,
-                                        )
-                                        showWhatsNew = false
-                                    }) {
-                                        androidx.compose.material3.Text(
-                                            androidx.compose.ui.res.stringResource(
-                                                dev.aditixl7.R.string.changelog_view_all,
-                                            ),
-                                        )
-                                    }
-                                },
-                            )
-                        }
+                    if (showWhatsNew && whatsNewNote != null) {
+                        WhatsNewDialog(
+                            notes = whatsNewNote.notes,
+                            onSeen = {
+                                markChangelogSeen()
+                                showWhatsNew = false
+                            },
+                            onViewAll = {
+                                fromSettings = true
+                                screen = Screen.CHANGELOG
+                                markChangelogSeen()
+                                showWhatsNew = false
+                            },
+                        )
                     }
                 }
             }
@@ -253,7 +258,7 @@ class MainActivity : AppCompatActivity() {
     private fun maybeStartAaTls(intent: Intent?) {
         val probe = intent?.getStringExtra("aa_probe")
         if (probe != null) {
-            if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
                 when (probe) {
                     "stop" -> { AaVersionProbe.active?.stop(); AaSessionProbe.active?.stop() }
                     "session" -> if (AaSessionProbe.active == null) {
@@ -270,7 +275,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val op = intent?.getStringExtra("aa_tls") ?: return
-        val debuggable = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        val debuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         if (!debuggable) {
             Log.w(TAG, "aa_tls='$op' ignored: not a debuggable build")
             return
@@ -279,13 +284,13 @@ class MainActivity : AppCompatActivity() {
         if (op == "stop") {
             Log.i(TAG, "aa_tls: stopping receiver")
             AaTlsReceiver.active?.stop()
-            Toast.makeText(this, getString(dev.aditixl7.R.string.aa_tls_stopped), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.aa_tls_stopped), Toast.LENGTH_SHORT).show()
             return
         }
 
         if (AaTlsReceiver.active != null) {
             Log.w(TAG, "aa_tls: receiver already running, ignoring '$op'")
-            Toast.makeText(this, getString(dev.aditixl7.R.string.aa_tls_already_running), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.aa_tls_already_running), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -308,7 +313,7 @@ class MainActivity : AppCompatActivity() {
         AaTlsReceiver(this, config).start()
         Toast.makeText(
             this,
-            getString(dev.aditixl7.R.string.aa_tls_started, mode.name, role.name),
+            getString(R.string.aa_tls_started, mode.name, role.name),
             Toast.LENGTH_SHORT,
         ).show()
     }
@@ -317,9 +322,9 @@ class MainActivity : AppCompatActivity() {
         if (intent?.action != UsbManager.ACTION_USB_ACCESSORY_ATTACHED) return
         val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         if (
-            dev.caraalink.ui.isRepeatedAttach(
+            isRepeatedAttach(
                 recreated || fromRecents,
-                dev.caraalink.connection.ConnectionStateHolder.snapshot,
+                ConnectionStateHolder.snapshot,
             )
         ) return
         @Suppress("DEPRECATION")
