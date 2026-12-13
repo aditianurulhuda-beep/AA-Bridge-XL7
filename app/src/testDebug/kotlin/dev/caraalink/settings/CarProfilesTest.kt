@@ -31,14 +31,14 @@ class CarProfilesTest {
 
     @Test
     fun saveLoadDeleteRoundTrip() {
-        AppSettings.setCarOrientation(app, "landscape")
+        AppSettings.setCarOrientation(app, AppSettings.CarOrientation.LANDSCAPE)
         AppSettings.setFrameRate(app, 30)
         AppSettings.setVideoDpiAuto(app, false)
         CarProfiles.saveProfile(app, "XL7")
         CarProfiles.saveProfile(app, "Avanza")
         assertEquals(listOf("Avanza", "XL7"), CarProfiles.listProfiles(app))
 
-        AppSettings.setCarOrientation(app, "portrait")
+        AppSettings.setCarOrientation(app, AppSettings.CarOrientation.PORTRAIT)
         AppSettings.setFrameRate(app, 24)
         AppSettings.setVideoDpiAuto(app, true)
 

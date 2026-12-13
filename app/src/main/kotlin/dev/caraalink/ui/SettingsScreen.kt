@@ -47,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import dev.aditixl7.BuildConfig
 import dev.caraalink.settings.AppSettings
+import dev.caraalink.settings.activityInfoOrientation
 import dev.caraalink.ui.theme.Dash
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
@@ -342,11 +343,13 @@ fun SettingsRow(
 @Composable
 private fun ConnectionModeRow() {
     val context = LocalContext.current
-    var mode by remember { mutableStateOf(dev.caraalink.settings.AppSettings.connectionModeOverride(context)) }
+    var mode by remember { mutableStateOf(AppSettings.connectionModeOverride(context)) }
     var showDialog by remember { mutableStateOf(false) }
-    val descRes = if (mode == "auto") R.string.settings_connection_mode_auto_desc
-    else if (mode == "usb") R.string.settings_connection_mode_usb_desc
-    else R.string.settings_connection_mode_wireless_desc
+    val descRes = when (mode) {
+        AppSettings.ConnectionMode.AUTO -> R.string.settings_connection_mode_auto_desc
+        AppSettings.ConnectionMode.USB -> R.string.settings_connection_mode_usb_desc
+        AppSettings.ConnectionMode.WIRELESS -> R.string.settings_connection_mode_wireless_desc
+    }
     DashGroup {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -360,9 +363,9 @@ private fun ConnectionModeRow() {
         if (showDialog) {
             Column(Modifier.widthIn(240.dp)) {
                 listOf(
-                    "auto" to R.string.settings_connection_mode_auto,
-                    "usb" to R.string.settings_connection_mode_usb,
-                    "wireless" to R.string.settings_connection_mode_wireless,
+                    AppSettings.ConnectionMode.AUTO to R.string.settings_connection_mode_auto,
+                    AppSettings.ConnectionMode.USB to R.string.settings_connection_mode_usb,
+                    AppSettings.ConnectionMode.WIRELESS to R.string.settings_connection_mode_wireless,
                 ).forEach { (v, labelRes) ->
                     ListItem(
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -371,7 +374,7 @@ private fun ConnectionModeRow() {
                         leadingContent = { RadioDot(mode == v) },
                         modifier = Modifier.clickable(onClick = {
                             mode = v
-                            dev.caraalink.settings.AppSettings.setConnectionModeOverride(context, v)
+                            AppSettings.setConnectionModeOverride(context, v)
                             showDialog = false
                         }),
                     )
@@ -420,17 +423,13 @@ private fun CarNameRow() {
 @Composable
 private fun CarOrientationRow() {
     val context = LocalContext.current
-    var mode by remember { mutableStateOf(
-        when (AppSettings.carOrientation(context)) {
-            AppSettings.CarOrientation.LANDSCAPE -> "landscape"
-            AppSettings.CarOrientation.PORTRAIT -> "portrait"
-            else -> "auto"
-        }
-    ) }
+    var mode by remember { mutableStateOf(AppSettings.carOrientation(context)) }
     var showDialog by remember { mutableStateOf(false) }
-    val descRes = if (mode == "auto") R.string.settings_car_screen_shape_auto_desc
-    else if (mode == "landscape") R.string.settings_car_screen_shape_landscape_desc
-    else R.string.settings_car_screen_shape_portrait_desc
+    val descRes = when (mode) {
+        AppSettings.CarOrientation.AUTO -> R.string.settings_car_screen_shape_auto_desc
+        AppSettings.CarOrientation.LANDSCAPE -> R.string.settings_car_screen_shape_landscape_desc
+        AppSettings.CarOrientation.PORTRAIT -> R.string.settings_car_screen_shape_portrait_desc
+    }
     DashGroup {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -444,9 +443,9 @@ private fun CarOrientationRow() {
         if (showDialog) {
             Column(Modifier.widthIn(240.dp)) {
                 listOf(
-                    "auto" to R.string.settings_car_screen_shape_auto,
-                    "landscape" to R.string.settings_car_screen_shape_landscape,
-                    "portrait" to R.string.settings_car_screen_shape_portrait,
+                    AppSettings.CarOrientation.AUTO to R.string.settings_car_screen_shape_auto,
+                    AppSettings.CarOrientation.LANDSCAPE to R.string.settings_car_screen_shape_landscape,
+                    AppSettings.CarOrientation.PORTRAIT to R.string.settings_car_screen_shape_portrait,
                 ).forEach { (v, labelRes) ->
                     ListItem(
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -465,6 +464,7 @@ private fun CarOrientationRow() {
         }
     }
 }
+
 
 @Composable
 private fun AutoStartRow() {
@@ -570,10 +570,11 @@ private fun UiOrientationRow(activity: android.app.Activity) {
     val context = LocalContext.current
     var value by remember { mutableStateOf(AppSettings.uiOrientation(context)) }
     var showDialog by remember { mutableStateOf(false) }
-    fun label(v: String): Int =
-        if (v == "landscape") R.string.settings_ui_orientation_landscape
-        else if (v == "portrait") R.string.settings_ui_orientation_portrait
-        else R.string.settings_ui_orientation_auto
+    fun label(v: AppSettings.UiOrientation): Int = when (v) {
+        AppSettings.UiOrientation.LANDSCAPE -> R.string.settings_ui_orientation_landscape
+        AppSettings.UiOrientation.PORTRAIT -> R.string.settings_ui_orientation_portrait
+        AppSettings.UiOrientation.AUTO -> R.string.settings_ui_orientation_auto
+    }
     DashGroup {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -588,15 +589,15 @@ private fun UiOrientationRow(activity: android.app.Activity) {
         )
         if (showDialog) {
             Column(Modifier.widthIn(240.dp)) {
-            UiOrientationOption(value = "auto", current = value,
+            UiOrientationOption(value = AppSettings.UiOrientation.AUTO, current = value,
                 labelRes = R.string.settings_ui_orientation_auto) {
                 value = it; AppSettings.setUiOrientation(context, it); showDialog = false
             }
-            UiOrientationOption(value = "landscape", current = value,
+            UiOrientationOption(value = AppSettings.UiOrientation.LANDSCAPE, current = value,
                 labelRes = R.string.settings_ui_orientation_landscape) {
                 value = it; AppSettings.setUiOrientation(context, it); showDialog = false
             }
-            UiOrientationOption(value = "portrait", current = value,
+            UiOrientationOption(value = AppSettings.UiOrientation.PORTRAIT, current = value,
                 labelRes = R.string.settings_ui_orientation_portrait) {
                 value = it; AppSettings.setUiOrientation(context, it); showDialog = false
             }
@@ -616,10 +617,10 @@ private fun UiOrientationRow(activity: android.app.Activity) {
 
 @Composable
 private fun UiOrientationOption(
-    value: String,
-    current: String,
+    value: AppSettings.UiOrientation,
+    current: AppSettings.UiOrientation,
     labelRes: Int,
-    onSelect: (String) -> Unit,
+    onSelect: (AppSettings.UiOrientation) -> Unit,
 ) {
     val selected = value == current
     ListItem(
@@ -631,6 +632,7 @@ private fun UiOrientationOption(
         modifier = Modifier.clickable(onClick = { onSelect(value) }),
     )
 }
+
 
 /** Reconnects a running AA session after a video change, like the legacy screen did. */
 private fun notifyVideoChanged(context: android.content.Context) {
@@ -695,14 +697,14 @@ private fun AdvancedNumberRow(titleRes: Int, initial: Int, onSave: (Int) -> Unit
 
 /** Resolution mode picker (auto/custom), reconnecting on change. */
 @Composable
-private fun ResolutionModeRow(mode: String, onModeChange: (String) -> Unit) {
+private fun ResolutionModeRow(mode: AppSettings.ResolutionMode, onModeChange: (AppSettings.ResolutionMode) -> Unit) {
     var showMode by remember { mutableStateOf(false) }
     DashGroup {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             headlineContent = { Text(stringResource(R.string.pref_video_resolution_title),
                 style = MaterialTheme.typography.bodyLarge) },
-            supportingContent = { Text(stringResource(R.string.pref_summary_mode, mode),
+            supportingContent = { Text(stringResource(R.string.pref_summary_mode, mode.name.lowercase()),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
             trailingContent = { Text("▼", style = MaterialTheme.typography.bodySmall, color = Dash.Muted) },
             modifier = Modifier.clickable(onClick = { showMode = !showMode }),
@@ -710,8 +712,8 @@ private fun ResolutionModeRow(mode: String, onModeChange: (String) -> Unit) {
         if (showMode) {
             Column(Modifier.widthIn(240.dp)) {
                 listOf(
-                    "auto" to R.string.pref_resolution_auto,
-                    "custom" to R.string.pref_resolution_custom,
+                    AppSettings.ResolutionMode.AUTO to R.string.pref_resolution_auto,
+                    AppSettings.ResolutionMode.CUSTOM to R.string.pref_resolution_custom,
                 ).forEach { (v, labelRes) ->
                     ListItem(
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -729,6 +731,7 @@ private fun ResolutionModeRow(mode: String, onModeChange: (String) -> Unit) {
         }
     }
 }
+
 
 /**
  * Inputs shown only in Custom resolution mode: custom width/height plus
@@ -768,7 +771,7 @@ private fun CustomResolutionRows() {
 private fun VideoAdvancedSection() {
     val context = LocalContext.current
     var resolutionMode by remember {
-        mutableStateOf(AppSettings.resolutionMode(context).name.lowercase())
+        mutableStateOf(AppSettings.resolutionMode(context))
     }
     var dpiAuto by remember { mutableStateOf(AppSettings.videoDpiAuto(context)) }
     ResolutionModeRow(mode = resolutionMode, onModeChange = { v ->
@@ -781,7 +784,7 @@ private fun VideoAdvancedSection() {
     // In Auto mode the custom inputs are hidden instead of showing controls
     // that don't belong to the selected mode. Every value stays stored in
     // prefs and reappears unchanged when Custom is selected again.
-    if (resolutionMode == "custom") {
+    if (resolutionMode == AppSettings.ResolutionMode.CUSTOM) {
         CustomResolutionRows()
     }
     DpiAutoRow(checked = dpiAuto, onCheckedChange = { v ->
@@ -819,16 +822,14 @@ private fun VideoAdvancedSection() {
 @Composable
 private fun FillModeRow() {
     val context = LocalContext.current
-    var mode by remember {
-        mutableStateOf(AppSettings.aaFillMode(context).name.lowercase())
-    }
+    var mode by remember { mutableStateOf(AppSettings.aaFillMode(context)) }
     var show by remember { mutableStateOf(false) }
     DashGroup {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             headlineContent = { Text(stringResource(R.string.pref_fill_mode_title),
                 style = MaterialTheme.typography.bodyLarge) },
-            supportingContent = { Text(mode, style = MaterialTheme.typography.bodyMedium,
+            supportingContent = { Text(mode.name.lowercase(), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant) },
             trailingContent = { Text("▼", style = MaterialTheme.typography.bodySmall, color = Dash.Muted) },
             modifier = Modifier.clickable(onClick = { show = !show }),
@@ -836,8 +837,8 @@ private fun FillModeRow() {
         if (show) {
             Column(Modifier.widthIn(240.dp)) {
                 listOf(
-                    "fit" to R.string.pref_fill_fit,
-                    "fill" to R.string.pref_fill_fill,
+                    AppSettings.AaFillMode.FIT to R.string.pref_fill_fit,
+                    AppSettings.AaFillMode.FILL to R.string.pref_fill_fill,
                 ).forEach { (v, labelRes) ->
                     ListItem(
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -856,6 +857,7 @@ private fun FillModeRow() {
         }
     }
 }
+
 
 /** Car profiles: load / delete / save, migrated from the legacy settings screen. */
 @Composable
@@ -919,10 +921,6 @@ private fun CarProfilesRow() {
 }
 
 /** Apply the chosen app orientation immediately (global, no restart). */
-private fun applyUiOrientation(activity: android.app.Activity, value: String) {
-    activity.requestedOrientation = when (value) {
-        "landscape" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-        "portrait" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        else -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-    }
+private fun applyUiOrientation(activity: android.app.Activity, value: AppSettings.UiOrientation) {
+    activity.requestedOrientation = value.activityInfoOrientation()
 }

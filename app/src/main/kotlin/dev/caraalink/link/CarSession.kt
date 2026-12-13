@@ -6,6 +6,7 @@ import android.hardware.usb.UsbAccessory
 import android.util.Log
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.connection.ConnectionPhase
+import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionStateHolder
 
 import dev.caraalink.diagnostics.DiagnosticLogger
@@ -57,7 +58,7 @@ class CarSession(
     private var pendingRequests = 0
     private var waitingForKey = true
     private var sessionStartMs = 0L
-    private var sessionMode = "usb"
+    private var sessionMode = CarLink.CABLE
 
     /**
      * Internal (cable-only) reconnect budget. Deliberately NOT reset in
@@ -76,7 +77,7 @@ class CarSession(
     private var aaSessionInvalidated = false
 
     fun start(): Boolean {
-        sessionMode = "usb"
+        sessionMode = CarLink.CABLE
         sessionStartMs = System.currentTimeMillis()
         val accessory = accessory ?: return false
         val conn = UsbAccessoryConnection.open(context, accessory) ?: run {
@@ -103,7 +104,7 @@ class CarSession(
      * Wi-Fi Direct to the ordinary Wi-Fi interface.
      */
     fun startWireless(allowLan: Boolean = false) {
-        sessionMode = "wireless"
+        sessionMode = CarLink.WIRELESS
         sessionStartMs = System.currentTimeMillis()
         features.start()
         transport = SocketTransport(logger, channels(), ::onTransportClosed, allowLan).also { it.start() }
@@ -127,7 +128,7 @@ class CarSession(
         Log.i(TAG, "transport closed: $reason")
         if (sessionStartMs > 0) {
             val dur = System.currentTimeMillis() - sessionStartMs
-            dev.caraalink.diagnostics.ConnectionHistory.record(context, sessionMode, dur)
+            dev.caraalink.diagnostics.ConnectionHistory.record(context, historyMode(sessionMode), dur)
             sessionStartMs = 0L
         }
         // A car power cycle (engine off then on) drops the TCP link but the phone
@@ -139,7 +140,7 @@ class CarSession(
             aaSessionInvalidated = true
             logger.log("Transport closed by car power cycle -- AA session marked stale for restart")
         }
-        val wireless = sessionMode == "wireless"
+        val wireless = sessionMode == CarLink.WIRELESS
         if (wireless && isLikelyCarPowerCycle && !released) {
             // The service owns wireless reconnect (closeWireless + LAN discovery/hello
             // + timeout) and builds a NEW CarSession for the retry, which would not
@@ -740,6 +741,13 @@ class CarSession(
         private const val MAX_INTERNAL_RECONNECT_ATTEMPTS = 3
         private const val INTERNAL_RECONNECT_BASE_DELAY_MS = 2_000L
 
+        /** Persisted history label for [link]; kept byte-identical ("usb"/"wireless") for existing installs. */
+        internal fun historyMode(link: CarLink): String = when (link) {
+            CarLink.CABLE -> "usb"
+            CarLink.WIRELESS -> "wireless"
+            CarLink.NONE -> "none"
+        }
+
         /** A drop that looks like the car lost power / its TCP link, not a user stop. */
         internal fun isCarPowerCycleDrop(reason: String): Boolean =
             reason.contains("car closed", ignoreCase = true)
@@ -753,12 +761,12 @@ class CarSession(
          * wireless session must end via `onEnded` instead (see onTransportClosed).
          */
         internal fun shouldInternalReconnect(
-            sessionMode: String,
+            sessionMode: CarLink,
             released: Boolean,
             reason: String,
             retryCount: Int,
         ): Boolean =
-            !released && sessionMode != "wireless" &&
+            !released && sessionMode != CarLink.WIRELESS &&
                 !reason.contains("stopped by user", ignoreCase = true) &&
                 retryCount < MAX_INTERNAL_RECONNECT_ATTEMPTS
 

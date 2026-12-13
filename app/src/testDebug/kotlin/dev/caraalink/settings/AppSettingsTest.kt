@@ -86,9 +86,34 @@ class AppSettingsTest {
 
     @Test
     fun connectionModeOverrideRoundTrips() {
-        assertEquals("auto", AppSettings.connectionModeOverride(app))
-        AppSettings.setConnectionModeOverride(app, "wireless")
-        assertEquals("wireless", AppSettings.connectionModeOverride(app))
+        assertEquals(AppSettings.ConnectionMode.AUTO, AppSettings.connectionModeOverride(app))
+        AppSettings.setConnectionModeOverride(app, AppSettings.ConnectionMode.WIRELESS)
+        assertEquals(AppSettings.ConnectionMode.WIRELESS, AppSettings.connectionModeOverride(app))
+        // Stored string stays byte-identical for installed users.
+        assertEquals("wireless", prefs(app).getString(PreferenceKeys.CONNECTION_MODE_OVERRIDE, null))
+        AppSettings.setConnectionModeOverride(app, AppSettings.ConnectionMode.USB)
+        assertEquals("usb", prefs(app).getString(PreferenceKeys.CONNECTION_MODE_OVERRIDE, null))
+    }
+
+    @Test
+    fun typedEnumSettingsKeepStoredStringsByteIdentical() {
+        AppSettings.setCarOrientation(app, AppSettings.CarOrientation.LANDSCAPE)
+        assertEquals("landscape", prefs(app).getString(PreferenceKeys.CAR_ORIENTATION, null))
+        AppSettings.setAaFillMode(app, AppSettings.AaFillMode.FILL)
+        assertEquals("fill", prefs(app).getString(PreferenceKeys.AA_FILL_MODE, null))
+        AppSettings.setUiOrientation(app, AppSettings.UiOrientation.PORTRAIT)
+        assertEquals("portrait", prefs(app).getString(PreferenceKeys.UI_ORIENTATION, null))
+        assertEquals(AppSettings.UiOrientation.PORTRAIT, AppSettings.uiOrientation(app))
+        assertEquals(
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
+            AppSettings.UiOrientation.PORTRAIT.activityInfoOrientation(),
+        )
+        assertEquals(
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,
+            AppSettings.UiOrientation.AUTO.activityInfoOrientation(),
+        )
+        AppSettings.setResolutionMode(app, AppSettings.ResolutionMode.CUSTOM)
+        assertEquals("custom", prefs(app).getString(PreferenceKeys.VIDEO_RESOLUTION_MODE, null))
     }
 
     @Test
@@ -103,7 +128,7 @@ class AppSettingsTest {
         assertFalse(AppSettings.videoDpiAuto(app))
         assertEquals(213, AppSettings.videoDpi(app, 1280, 720))
 
-        AppSettings.setResolutionMode(app, "custom")
+        AppSettings.setResolutionMode(app, AppSettings.ResolutionMode.CUSTOM)
         AppSettings.setCustomResolution(app, 1920, 1080)
         assertEquals("CUSTOM", AppSettings.resolutionMode(app).name)
         assertEquals(1920 to 1080, AppSettings.customResolution(app))

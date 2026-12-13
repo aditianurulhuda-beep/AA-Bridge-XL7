@@ -24,6 +24,7 @@ import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.diagnostics.ConnectionMetrics
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppSettings
+import dev.caraalink.settings.activityInfoOrientation
 import dev.caraalink.ui.AboutScreen
 import dev.caraalink.ui.ChangelogScreen
 import dev.caraalink.ui.DeveloperToolsScreen
@@ -346,11 +347,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyUiOrientationFromPrefs() {
-        requestedOrientation = when (AppSettings.uiOrientation(this)) {
-            "landscape" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-            "portrait" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-            else -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        }
+        requestedOrientation = AppSettings.uiOrientation(this).activityInfoOrientation()
     }
 
     override fun onStart() {

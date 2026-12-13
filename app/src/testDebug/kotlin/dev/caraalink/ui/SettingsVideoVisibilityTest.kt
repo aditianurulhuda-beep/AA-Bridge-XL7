@@ -46,7 +46,7 @@ class SettingsVideoVisibilityTest {
     }
 
     /** Seeds the mode/toggle plus non-default values that must survive hiding. */
-    private fun seed(resolutionMode: String, dpiAuto: Boolean) {
+    private fun seed(resolutionMode: AppSettings.ResolutionMode, dpiAuto: Boolean) {
         val appContext = RuntimeEnvironment.getApplication()
         AppSettings.setResolutionMode(appContext, resolutionMode)
         AppSettings.setVideoDpiAuto(appContext, dpiAuto)
@@ -76,7 +76,7 @@ class SettingsVideoVisibilityTest {
 
     @Test
     fun `auto resolution and auto dpi hide the manual inputs`() {
-        seed(resolutionMode = "auto", dpiAuto = true)
+        seed(resolutionMode = AppSettings.ResolutionMode.AUTO, dpiAuto = true)
         setContent()
 
         composeRule.onNodeWithText("Resolution").assertExists()
@@ -87,7 +87,7 @@ class SettingsVideoVisibilityTest {
 
     @Test
     fun `custom resolution and manual dpi show the manual inputs with stored values`() {
-        seed(resolutionMode = "custom", dpiAuto = false)
+        seed(resolutionMode = AppSettings.ResolutionMode.CUSTOM, dpiAuto = false)
         setContent()
 
         assertCustomInputsShown()
@@ -98,7 +98,7 @@ class SettingsVideoVisibilityTest {
     @Test
     fun `switching mode and dpi toggle persist, preserve values, and work both ways`() {
         val appContext = RuntimeEnvironment.getApplication()
-        seed(resolutionMode = "auto", dpiAuto = true)
+        seed(resolutionMode = AppSettings.ResolutionMode.AUTO, dpiAuto = true)
         setContent()
         assertCustomInputsHidden()
 

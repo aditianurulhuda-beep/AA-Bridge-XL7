@@ -182,6 +182,16 @@ internal val CONNECT_BUSY_PHASES = setOf(
     WirelessPhase.RECONNECTING,
 )
 
+/** The override wins; AUTO follows the live link (cable wins only when actually on cable). */
+internal fun resolveConnectionMode(
+    override: AppSettings.ConnectionMode,
+    link: CarLink,
+): AppSettings.ConnectionMode = when (override) {
+    AppSettings.ConnectionMode.AUTO ->
+        if (link == CarLink.CABLE) AppSettings.ConnectionMode.USB else AppSettings.ConnectionMode.WIRELESS
+    else -> override
+}
+
 fun startLan(context: Context) {
     context.startForegroundService(
         Intent(context, UsbLinkForegroundService::class.java).setAction(UsbLinkForegroundService.ACTION_START_LAN),
@@ -237,13 +247,9 @@ fun HomeScreen(
     var detectedMode by remember {
         mutableStateOf(if (mockMode) LanNetworkMode.HOTSPOT else LanNetworkModeDetector.detect(context))
     }
-    val connectionMode = when (AppSettings.connectionModeOverride(context)) {
-        "usb" -> "usb"
-        "wireless" -> "wireless"
-        else -> if (connection.link == CarLink.CABLE) "usb" else "wireless"
-    }
+    val connectionMode = resolveConnectionMode(AppSettings.connectionModeOverride(context), connection.link)
     val modeReady = detectedMode != LanNetworkMode.NONE
-    val usbMode = connectionMode == "usb"
+    val usbMode = connectionMode == AppSettings.ConnectionMode.USB
     val allPrereqsReady = if (usbMode) {
         serverRunning
     } else {
@@ -584,7 +590,12 @@ fun HomeScreen(
     val hintRes = if (!allReady) {
         workflowHint(
             displayState,
-            HomePrereqs(serverRunning, bluetoothEnabled, connectionMode == "wireless", detectedMode),
+            HomePrereqs(
+                serverRunning,
+                bluetoothEnabled,
+                connectionMode == AppSettings.ConnectionMode.WIRELESS,
+                detectedMode,
+            ),
             connection,
         )
     } else {
@@ -619,7 +630,7 @@ fun HomeScreen(
                 ) {
                     ModeAndTiles(
                         ui = ModeTilesUi(
-                            connectionMode == "wireless", detectedMode,
+                            connectionMode == AppSettings.ConnectionMode.WIRELESS, detectedMode,
                             ConnectivityState(serverRunning, hotspotEnabled, bluetoothEnabled, wifiEnabled, mockMode),
                             showTurnOffServerPrompt,
                         ),
@@ -671,7 +682,7 @@ fun HomeScreen(
             ) {
                 ModeAndTiles(
                     ui = ModeTilesUi(
-                        connectionMode == "wireless", detectedMode,
+                        connectionMode == AppSettings.ConnectionMode.WIRELESS, detectedMode,
                         ConnectivityState(serverRunning, hotspotEnabled, bluetoothEnabled, wifiEnabled, mockMode),
                         showTurnOffServerPrompt,
                     ),

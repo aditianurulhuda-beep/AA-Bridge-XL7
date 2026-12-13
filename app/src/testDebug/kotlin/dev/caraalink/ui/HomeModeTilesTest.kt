@@ -25,7 +25,7 @@ class HomeModeTilesTest {
 
     private fun seed() {
         val app = RuntimeEnvironment.getApplication()
-        AppSettings.setConnectionModeOverride(app, "wireless")
+        AppSettings.setConnectionModeOverride(app, AppSettings.ConnectionMode.WIRELESS)
         AppSettings.setWirelessCar(app, null)
         AppSettings.setChangelogLastSeenVersion(app, dev.aditixl7.BuildConfig.VERSION_NAME)
     }

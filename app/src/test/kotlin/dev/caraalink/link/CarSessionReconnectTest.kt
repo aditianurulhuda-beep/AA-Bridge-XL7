@@ -1,5 +1,6 @@
 package dev.caraalink.link
 
+import dev.caraalink.connection.CarLink
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -14,7 +15,7 @@ class CarSessionReconnectTest {
         // drop must fall through to onEnded at any retry count.
         assertFalse(
             CarSession.shouldInternalReconnect(
-                sessionMode = "wireless",
+                sessionMode = CarLink.WIRELESS,
                 released = false,
                 reason = "read failed on tcp:10922: Connection reset",
                 retryCount = 0,
@@ -22,7 +23,7 @@ class CarSessionReconnectTest {
         )
         assertFalse(
             CarSession.shouldInternalReconnect(
-                sessionMode = "wireless",
+                sessionMode = CarLink.WIRELESS,
                 released = false,
                 reason = "car closed tcp:10922",
                 retryCount = 2,
@@ -33,19 +34,19 @@ class CarSessionReconnectTest {
     @Test
     fun cableReconnectsWithinBudgetOnly() {
         val reason = "read failed: EIO"
-        assertTrue(CarSession.shouldInternalReconnect("usb", released = false, reason, retryCount = 0))
-        assertTrue(CarSession.shouldInternalReconnect("usb", released = false, reason, retryCount = 1))
-        assertTrue(CarSession.shouldInternalReconnect("usb", released = false, reason, retryCount = 2))
-        assertFalse(CarSession.shouldInternalReconnect("usb", released = false, reason, retryCount = 3))
+        assertTrue(CarSession.shouldInternalReconnect(CarLink.CABLE, released = false, reason, retryCount = 0))
+        assertTrue(CarSession.shouldInternalReconnect(CarLink.CABLE, released = false, reason, retryCount = 1))
+        assertTrue(CarSession.shouldInternalReconnect(CarLink.CABLE, released = false, reason, retryCount = 2))
+        assertFalse(CarSession.shouldInternalReconnect(CarLink.CABLE, released = false, reason, retryCount = 3))
     }
 
     @Test
     fun userStopAndReleasedNeverReconnectInternally() {
         assertFalse(
-            CarSession.shouldInternalReconnect("usb", released = false, reason = "stopped by user", retryCount = 0),
+            CarSession.shouldInternalReconnect(CarLink.CABLE, released = false, reason = "stopped by user", retryCount = 0),
         )
         assertFalse(
-            CarSession.shouldInternalReconnect("usb", released = true, reason = "read failed: EIO", retryCount = 0),
+            CarSession.shouldInternalReconnect(CarLink.CABLE, released = true, reason = "read failed: EIO", retryCount = 0),
         )
     }
 
@@ -56,6 +57,12 @@ class CarSessionReconnectTest {
         assertEquals(2_000L, CarSession.internalReconnectDelayMs(retryCount = 1))
         assertEquals(4_000L, CarSession.internalReconnectDelayMs(retryCount = 2))
         assertEquals(8_000L, CarSession.internalReconnectDelayMs(retryCount = 3))
+    }
+
+    @Test
+    fun historyModeKeepsPersistedLabels() {
+        assertEquals("usb", CarSession.historyMode(CarLink.CABLE))
+        assertEquals("wireless", CarSession.historyMode(CarLink.WIRELESS))
     }
 
     @Test

@@ -3,6 +3,7 @@ package dev.caraalink.ui
 import dev.aditixl7.R
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionSnapshot
+import dev.caraalink.settings.AppSettings
 import dev.caraalink.wireless.LanNetworkMode
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -69,6 +70,34 @@ class HomePrereqsTest {
     @Test
     fun noLinkAtAllHintsToConnectTheHeadUnit() {
         assertEquals(R.string.hint_connect_headunit, workflowHint(HomeState.READY, prereqs(), conn(CarLink.NONE)))
+    }
+
+    @Test
+    fun connectionModeOverrideWinsOverLiveLink() {
+        assertEquals(
+            AppSettings.ConnectionMode.USB,
+            resolveConnectionMode(AppSettings.ConnectionMode.USB, CarLink.WIRELESS),
+        )
+        assertEquals(
+            AppSettings.ConnectionMode.WIRELESS,
+            resolveConnectionMode(AppSettings.ConnectionMode.WIRELESS, CarLink.CABLE),
+        )
+    }
+
+    @Test
+    fun connectionModeAutoFollowsLiveLink() {
+        assertEquals(
+            AppSettings.ConnectionMode.USB,
+            resolveConnectionMode(AppSettings.ConnectionMode.AUTO, CarLink.CABLE),
+        )
+        assertEquals(
+            AppSettings.ConnectionMode.WIRELESS,
+            resolveConnectionMode(AppSettings.ConnectionMode.AUTO, CarLink.WIRELESS),
+        )
+        assertEquals(
+            AppSettings.ConnectionMode.WIRELESS,
+            resolveConnectionMode(AppSettings.ConnectionMode.AUTO, CarLink.NONE),
+        )
     }
 
     @Test
