@@ -56,14 +56,18 @@ class AaSessionController(
 
     @Volatile private var autoLaunchedAa = false
 
+    private var pendingRestart: Runnable? = null
+
     /** The driver left Android Auto on purpose; stay on Closed until they tap to reopen. */
     fun closeAa() {
+        cancelPendingRestart()
         main.removeCallbacks(aaWatchdogTick)
         AaSessionProbe.active?.stop()
         display.showStatus(CarScreen.CLOSED)
     }
 
     fun release() {
+        cancelPendingRestart()
         main.removeCallbacks(aaWatchdogTick)
         pollThread?.interrupt()
         pollThread = null
@@ -279,16 +283,22 @@ class AaSessionController(
      * stays up) so the AA service discovery re-runs with the latest settings --
      * used for video settings changes. Signalled through AaReconnectBus.
      */
+    private fun cancelPendingRestart() {
+        pendingRestart?.let { main.removeCallbacks(it) }
+        pendingRestart = null
+    }
+
     private fun restartAaSession(reason: String) {
         logger.log("AA restart requested ($reason) -- reconnecting session")
         // A tick before the reopen would take the stopped session for an exit and stay on Closed.
         main.removeCallbacks(aaWatchdogTick)
         AaSessionProbe.active?.stop()
         // A warm restart needs a moment for gearhead to tear down the old session.
-        main.postDelayed(
-            { if (CarSession.mayAutoOpenAa(isReleased(), display.screen)) openAndroidAuto() },
-            AA_RESTART_DELAY_MS,
-        )
+        val restart = Runnable {
+            if (CarSession.mayAutoOpenAa(isReleased(), display.screen)) openAndroidAuto()
+        }
+        pendingRestart = restart
+        main.postDelayed(restart, AA_RESTART_DELAY_MS)
     }
 
     private fun showAaSurface() {

@@ -84,6 +84,11 @@ class CarSessionReconnectTest {
         assertEquals(TransportEnd.IO_FAILURE, TransportEnd.fromReason("write failed: Broken pipe"))
         assertEquals(TransportEnd.WRITE_FAILURE, TransportEnd.fromReason("write failed: Input/output error"))
         assertEquals(TransportEnd.USER_STOP, TransportEnd.fromReason("stopped by user"))
+        assertEquals(TransportEnd.USER_STOP, TransportEnd.fromReason("session stopped by user"))
+        // IO wording outranks car-closed in a composite (both old predicates fired).
+        assertEquals(TransportEnd.IO_FAILURE, TransportEnd.fromReason("car closed tcp:10922 (read failed)"))
+        // Bare OS message (AdbTransport readLoop): now IO_FAILURE/service-retryable (documented deviation).
+        assertEquals(TransportEnd.IO_FAILURE, TransportEnd.fromReason("Broken pipe"))
         assertEquals(TransportEnd.WATCHDOG, TransportEnd.fromReason("watchdog: no bytes from the car for 20s"))
         assertEquals(TransportEnd.OTHER, TransportEnd.fromReason("Socket closed"))
 

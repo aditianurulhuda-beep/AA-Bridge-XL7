@@ -43,7 +43,7 @@ fun HelpScreen(onBack: () -> Unit, onRunSetup: () -> Unit) {
 private fun HelpCard(question: Int, answer: Int, showMenu: Boolean) {
     Column(
         Modifier.fillMaxWidth().padding(bottom = 12.dp)
-            .dashCard(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            .dashCard(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, border = null),
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(

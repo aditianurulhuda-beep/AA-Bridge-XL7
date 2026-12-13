@@ -101,7 +101,11 @@ android {
         }
     }
 
-// Unique APK name per commit so downloaded debug builds never overwrite each other,
+    // NOTE: migrating this to androidComponents.onVariants is deferred — the pinned
+    // AGP 8.5.2 VariantOutput API has no outputFileName property (verified against
+    // the gradle-api jar), so the byte-identical debug APK name cannot be kept
+    // that way yet. Revisit on the next AGP upgrade.
+    // Unique APK name per commit so downloaded debug builds never overwrite each other,
     // e.g. AA-Bridge-a46ec9eb.apk (matches the name testers send back).
     // Release keeps the generic AGP name (app-release.apk) and is published to GitHub
     // Releases as AA-Bridge-XL7.apk for a stable download URL.

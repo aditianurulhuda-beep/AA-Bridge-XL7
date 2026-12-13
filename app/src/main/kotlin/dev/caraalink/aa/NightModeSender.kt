@@ -17,6 +17,12 @@ class NightModeSender(
     /** True once the phone's night-mode sensor request arrived; nothing is sent before that. */
     var started = false
 
+    /** Clears per-session state; called when a new attempt's channel goes live. */
+    fun reset() {
+        started = false
+        lastSent = null
+    }
+
     private var lastSent: Boolean? = null
 
     fun sendIfChanged() {

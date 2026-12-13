@@ -334,7 +334,7 @@ private fun <T> EnumSettingRow(
                 )
             },
             trailingContent = { Text("▼", style = MaterialTheme.typography.bodySmall, color = Dash.Muted) },
-            modifier = Modifier.clickable(onClick = { show = true }),
+            modifier = Modifier.clickable(onClick = { show = !show }),
         )
         if (show) {
             Column(Modifier.widthIn(240.dp)) {
@@ -728,9 +728,11 @@ private fun AdvancedTogglesSection() {
         ),
         summary = { v -> v.name.lowercase() },
         onSelect = { v ->
-            fillMode = v
-            AppSettings.setAaFillMode(context, v)
-            notifyVideoChanged(context)
+            if (v != fillMode) {
+                fillMode = v
+                AppSettings.setAaFillMode(context, v)
+                notifyVideoChanged(context)
+            }
         },
     )
     AdvancedSwitchRow(R.string.pref_update_auto_title, updateAutoCheck) { v ->

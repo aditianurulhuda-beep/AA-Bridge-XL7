@@ -780,6 +780,7 @@ class AaSessionProbe(
             // send unprompted here -- we listen and decode.
             val channel = AaTlsChannel(engine, input, output, logger)
             activeChannel = channel
+            nightModeSender.reset()
 
             // AUTH_COMPLETE (PLAIN) immediately after the handshake.
             // openauto's AndroidAutoEntity::onHandshake() does exactly this:

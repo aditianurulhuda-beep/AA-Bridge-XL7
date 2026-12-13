@@ -27,6 +27,11 @@ Completion notes / accepted deviations:
 - Detekt baselines regenerated together at each structural move
   (P0 standalone chore commit, then with P1.5/P2.2/P2.3/P2.4/P3),
   following the repo mechanism for signature-bound debt.
+- P2.1: bare OS error strings from AdbTransport's read loop (e.g.
+  "Broken pipe") now classify as `IO_FAILURE` and are service-retryable;
+  the old substring check required read/write-failed wording there.
+  Bounded by existing attempt caps; accepted deviation (also noted in
+  `TransportEnd`'s KDoc), found in review.
 - P2 slices are unit/Robolectric-verified only; AA audio/video,
   USB/LAN transport behaviour still needs on-device validation
   against a real XL7 head unit before merge.

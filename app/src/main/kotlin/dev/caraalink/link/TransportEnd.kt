@@ -10,6 +10,12 @@ package dev.caraalink.link
  * string (a transport read loop surfacing an OS error message); the
  * vocabulary lives here, in one place, and known sites pass their end
  * explicitly instead.
+ *
+ * Accepted deviation: bare OS messages from AdbTransport's read loop
+ * (e.g. "Broken pipe") classify as [IO_FAILURE] here, so they are
+ * service-retryable too; the old service substring check required
+ * read/write-failed wording for those. Bounded by the existing
+ * attempt caps, and recorded in docs/refactor-plan.md.
  */
 enum class TransportEnd {
     /** The user/session owner stopped the transport on purpose. */
@@ -36,15 +42,15 @@ enum class TransportEnd {
 
     companion object {
         fun fromReason(reason: String): TransportEnd = when {
-            reason.equals("stopped by user", ignoreCase = true) -> USER_STOP
+            reason.contains("stopped by user", ignoreCase = true) -> USER_STOP
             reason.startsWith("watchdog", ignoreCase = true) -> WATCHDOG
-            reason.contains("car closed", ignoreCase = true) -> CAR_CLOSED
-            // Broken pipe / reset before write-failed: a "write failed:
-            // Broken pipe" drop also reads as a car power-cycle drop,
-            // exactly as the old substring checks classified it.
+            // IO wording outranks car-closed and write-failed: a composite
+            // "car closed (read failed)" drop fired both old predicates, and
+            // a "write failed: Broken pipe" reads as a power-cycle drop.
             reason.contains("read failed", ignoreCase = true) ||
                 reason.contains("broken pipe", ignoreCase = true) ||
                 reason.contains("connection reset", ignoreCase = true) -> IO_FAILURE
+            reason.contains("car closed", ignoreCase = true) -> CAR_CLOSED
             reason.contains("write failed", ignoreCase = true) -> WRITE_FAILURE
             else -> OTHER
         }

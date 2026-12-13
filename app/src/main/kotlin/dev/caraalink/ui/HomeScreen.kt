@@ -139,11 +139,19 @@ internal fun searchStageRes(elapsedSec: Long): Int = when {
  * Runs [block] now and then every [intervalMs] while the screen is
  * RESUMED (and [active]). Replaces the hand-rolled `while (true) { work;
  * delay }` polling loops on Home/Setup; decisions stay in the caller.
+ * [keys] restart the effect when they change (e.g. the link environment).
+ * Loops that used to run ungated are RESUMED-gated now; they refresh
+ * immediately on resume, which is when their values are visible anyway.
  */
 @Composable
-internal fun rememberPolling(intervalMs: Long, active: Boolean = true, block: suspend () -> Unit) {
+internal fun rememberPolling(
+    intervalMs: Long,
+    active: Boolean = true,
+    vararg keys: Any?,
+    block: suspend () -> Unit,
+) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(intervalMs, active) {
+    LaunchedEffect(intervalMs, active, *keys) {
         if (!active) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
@@ -159,7 +167,7 @@ internal fun rememberPolling(intervalMs: Long, active: Boolean = true, block: su
 fun rememberServerRunning(): Boolean {
     var running by remember { mutableStateOf(false) }
     val env = linkEnvironment()
-    rememberPolling(CarSession.SERVER_POLL_MS) {
+    rememberPolling(CarSession.SERVER_POLL_MS, true, env) {
         try {
             running = env.serverRunning()
         } catch (e: CancellationException) {
@@ -632,8 +640,8 @@ fun HomeScreen(
     // Auto-dismiss inline hint once the link is (re)connected or hotspot turns on.
     // In an effect, not during composition: writing state while composing
     // re-triggers the very composition it clears state for.
-    LaunchedEffect(displayState, hotspotEnabled) {
-        if (displayState == HomeState.CONNECTED || hotspotEnabled) {
+    LaunchedEffect(displayState, hotspotEnabled, hotspotHint) {
+        if (hotspotHint && (displayState == HomeState.CONNECTED || hotspotEnabled)) {
             hotspotHint = false
         }
     }

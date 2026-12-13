@@ -13,7 +13,7 @@ class NightModeSenderTest {
     private fun nightValue(body: ByteArray): Long {
         val batch = AaProtobuf.parse(body)
         val payload = batch.first { it.number == 10 }.bytes!!
-        return AaProtobuf.parse(payload).first { it.number == 1 }.varint!!
+        return AaProtobuf.parse(payload).first { it.number == 1 }.varint
     }
 
     @Test
@@ -53,6 +53,24 @@ class NightModeSenderTest {
         sender.sendIfChanged()
         night = false
         sender.sendIfChanged()
+        assertEquals(2, channel.specific.size)
+    }
+
+    @Test
+    fun resetRearmsForTheNextAttempt() {
+        var night: Boolean? = true
+        val sender = NightModeSender(logger, { channel }) { night }
+        sender.started = true
+        sender.sendIfChanged()
+        assertEquals(1, channel.specific.size)
+
+        // New AA attempt on the same probe instance: state must not leak across sessions.
+        sender.reset()
+        sender.sendIfChanged() // not started on the new attempt yet
+        assertEquals(1, channel.specific.size)
+
+        sender.started = true
+        sender.sendIfChanged() // same value, but a new session: sent again
         assertEquals(2, channel.specific.size)
     }
 
