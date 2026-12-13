@@ -2,6 +2,7 @@ package dev.caraalink
 
 import android.app.Activity
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.service.quicksettings.TileService
@@ -51,16 +52,31 @@ class StandbyTrampolineActivity : Activity() {
     }
 
     private fun startStandbyAndFinish() {
-        val started = runCatching {
-            startForegroundService(
-                Intent(this, UsbLinkForegroundService::class.java)
-                    .setAction(UsbLinkForegroundService.ACTION_STANDBY_ON),
-            )
-        }.onFailure {
-            Log.e(TAG, "startForegroundService(STANDBY_ON) refused even from trampoline", it)
-        }.isSuccess
-        if (!started) openAppFallback()
-        finish()
+        // Stale/duplicate deliveries must not override a newer toggle
+        // decision: if a second tap already turned standby back off while
+        // this launch was queued, the pref reads false and starting now
+        // would re-arm what the user just turned off. A re-delivery to this
+        // instance (onNewIntent after finish()) is likewise a no-op. Tile
+        // taps and this call serialize on the app main thread, so the check
+        // cannot race a tap landing between it and the service start.
+        if (isFinishing || !AppSettings.standbyEnabled(applicationContext)) {
+            finish()
+            return
+        }
+        try {
+            val started = runCatching {
+                startStandbyService(
+                    this,
+                    Intent(this, UsbLinkForegroundService::class.java)
+                        .setAction(UsbLinkForegroundService.ACTION_STANDBY_ON),
+                )
+            }.onFailure {
+                Log.e(TAG, "startForegroundService(STANDBY_ON) refused even from trampoline", it)
+            }.isSuccess
+            if (!started) openAppFallback()
+        } finally {
+            finish()
+        }
     }
 
     private fun openAppFallback() {
@@ -73,8 +89,20 @@ class StandbyTrampolineActivity : Activity() {
                 ComponentName(this, QsLinkTileService::class.java),
             )
         }.onFailure { Log.w(TAG, "tile refresh request failed", it) }
-        Toast.makeText(this, R.string.qs_tile_standby_failed, Toast.LENGTH_LONG).show()
+        runCatching {
+            Toast.makeText(this, R.string.qs_tile_standby_failed, Toast.LENGTH_LONG).show()
+        }.onFailure { Log.w(TAG, "standby-failed toast failed", it) }
         runCatching { startActivity(qsTileOpenAppIntent(this)) }
             .onFailure { Log.e(TAG, "fallback open-app failed", it) }
+    }
+
+    companion object {
+        /**
+         * Indirection over `Context.startForegroundService` so unit tests can
+         * force the refusal Robolectric cannot produce itself. Production
+         * code never reassigns this; tests must restore it afterwards.
+         */
+        internal var startStandbyService: (Context, Intent) -> Unit =
+            { context, intent -> context.startForegroundService(intent) }
     }
 }

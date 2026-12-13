@@ -89,6 +89,10 @@ class QsTileManifestTest {
         // device parser keeps ""); both differ from the default affinity,
         // which is the application package name and would fail this.
         assertTrue(info.taskAffinity.isNullOrEmpty())
+        // singleTop is load-bearing: a re-delivered intent must land in
+        // onNewIntent (where the isFinishing guard dedups it), not stack a
+        // second trampoline instance in its own task.
+        assertEquals(ActivityInfo.LAUNCH_SINGLE_TOP, info.launchMode)
         assertEquals(android.R.style.Theme_Translucent_NoTitleBar, info.themeResource)
     }
 

@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.util.Log
+import android.widget.Toast
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import dev.caraalink.connection.CarLink
@@ -254,8 +255,12 @@ class QsLinkTileService : TileService() {
         }.isSuccess
         if (!launched) {
             // Never leave the tile claiming standby with nothing armed, and
-            // never leave the tap looking dead: fall back to the guided flow.
+            // never leave the tap looking dead: explain, then fall back to
+            // the guided flow (same toast as the trampoline's own fallback).
             AppSettings.setStandbyEnabled(applicationContext, false)
+            runCatching {
+                Toast.makeText(applicationContext, R.string.qs_tile_standby_failed, Toast.LENGTH_LONG).show()
+            }.onFailure { Log.w(TAG, "STANDBY_ON: standby-failed toast failed", it) }
             runCatching { openApp() }
                 .onFailure { Log.e(TAG, "STANDBY_ON: fallback open-app failed", it) }
         }
