@@ -18,7 +18,6 @@
     <ID>CyclomaticComplexMethod:QdTransport.kt$QdReader$fun feed(data: ByteArray, len: Int)</ID>
     <ID>CyclomaticComplexMethod:QdTransport.kt$QdTransport$private fun onBin(b: ByteArray, extra: ByteArray)</ID>
     <ID>CyclomaticComplexMethod:QdTransport.kt$QdTransport$private fun onCommand(msg: JSONObject)</ID>
-    <ID>LargeClass:UsbLinkForegroundService.kt$UsbLinkForegroundService : Service</ID>
     <ID>LongMethod:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun setCodecConfig(csd0: ByteArray)</ID>
     <ID>LongMethod:AaCarPresentation.kt$AaCarPresentation$@SuppressLint("ClickableViewAccessibility") override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:AaSessionProbe.kt$AaSessionProbe$private fun attemptOnce(): Boolean</ID>
@@ -453,7 +452,6 @@
     <ID>MagicNumber:UpdateChecker.kt$UpdateChecker$299</ID>
     <ID>MagicNumber:UpdateChecker.kt$UpdateChecker$404</ID>
     <ID>MagicNumber:UpdateChecker.kt$UpdateChecker$5000</ID>
-    <ID>MagicNumber:UsbLinkForegroundService.kt$UsbLinkForegroundService$100</ID>
     <ID>MagicNumber:UsbLinkForegroundService.kt$UsbLinkForegroundService.&lt;no name provided&gt;$30_000L</ID>
     <ID>MagicNumber:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$1024</ID>
     <ID>MagicNumber:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$16</ID>
@@ -496,7 +494,6 @@
     <ID>ReturnCount:MainActivity.kt$MainActivity$private fun maybeAutoStartOnAttach(intent: Intent?, recreated: Boolean = false)</ID>
     <ID>ReturnCount:MainActivity.kt$MainActivity$private fun maybeStartAaTls(intent: Intent?)</ID>
     <ID>ReturnCount:QdTransport.kt$QdReader$fun feed(data: ByteArray, len: Int)</ID>
-    <ID>ReturnCount:UsbLinkForegroundService.kt$UsbLinkForegroundService.&lt;no name provided&gt;$override fun onGroupLost()</ID>
     <ID>ThrowsCount:AaTlsHandshake.kt$AaTlsHandshake$fun handshake()</ID>
     <ID>TooGenericExceptionCaught:AaAudioPlayer.kt$AaAudioPlayer$e: Exception</ID>
     <ID>TooGenericExceptionCaught:AaSessionProbe.kt$AaSessionProbe$e: Exception</ID>
@@ -525,6 +522,7 @@
     <ID>TooManyFunctions:QdTransport.kt$QdTransport : CarTransport</ID>
     <ID>TooManyFunctions:SettingsScreen.kt$dev.caraalink.ui.SettingsScreen.kt</ID>
     <ID>TooManyFunctions:UpdateChecker.kt$UpdateChecker</ID>
-    <ID>TooManyFunctions:UsbLinkForegroundService.kt$UsbLinkForegroundService : Service</ID>
+    <ID>TooManyFunctions:UsbLinkForegroundService.kt$UsbLinkForegroundService : ServiceHost</ID>
+    <ID>TooManyFunctions:WirelessSessionController.kt$WirelessSessionController</ID>
   </CurrentIssues>
 </SmellBaseline>
