@@ -16,6 +16,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import javax.net.ssl.SSLEngine
 import javax.net.ssl.SSLEngineResult
 import javax.net.ssl.SSLException
+import dev.caraalink.diagnostics.closeQuietly
 
 /**
  * Rungs 1-2 of the Android Auto receiver: plaintext version exchange, then the
@@ -280,7 +281,7 @@ class AaSessionProbe(
                 }
                 draining = false
             }
-            runCatching { socket?.close() }
+            socket?.closeQuietly()
             socket = null
             worker?.interrupt()
             worker = null
@@ -340,7 +341,7 @@ class AaSessionProbe(
             if (running.get()) runCatching { onGaveUp?.invoke() }
         } finally {
             running.set(false)
-            runCatching { socket?.close() }
+            socket?.closeQuietly()
             socket = null
             if (active === this) active = null
         }
@@ -856,7 +857,7 @@ class AaSessionProbe(
             micCapture = null
             audioPlayer?.stop()
             audioPlayer = null
-            runCatching { socket?.close() }
+            socket?.closeQuietly()
             socket = null
         }
     }

@@ -14,12 +14,12 @@ import dev.caraalink.diagnostics.logSwallowedFailure
 import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
-import java.net.NetworkInterface
 import java.net.Socket
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import dev.caraalink.diagnostics.closeQuietly
 
 /**
  * Finds a CarbitLink head unit that is on the SAME Wi-Fi network as the phone
@@ -156,7 +156,7 @@ class LanLink(
         } catch (_: Exception) {
             false
         } finally {
-            runCatching { socket.close() }
+            socket.closeQuietly()
         }
     }
 
@@ -167,13 +167,7 @@ class LanLink(
      */
     @Suppress("DEPRECATION")
     private fun localAddress(): Inet4Address? {
-        val fromWlan = runCatching {
-            NetworkInterface.getNetworkInterfaces().toList()
-                .filter { it.name.startsWith("wlan") || it.name.startsWith("ap") }
-                .flatMap { it.inetAddresses.toList() }
-                .filterIsInstance<Inet4Address>()
-                .firstOrNull { !it.isLoopbackAddress && !it.isLinkLocalAddress }
-        }.getOrNull()
+        val fromWlan = firstUsableIpv4(networkInterfaceSnapshot(), listOf("wlan", "ap"))
         val fromLink = if (fromWlan != null) {
             null
         } else {

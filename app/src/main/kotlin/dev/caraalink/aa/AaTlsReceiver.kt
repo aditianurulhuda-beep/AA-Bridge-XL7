@@ -10,6 +10,7 @@ import java.security.cert.X509Certificate
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.net.ssl.SSLServerSocket
 import javax.net.ssl.SSLSocket
+import dev.caraalink.diagnostics.closeQuietly
 
 /**
  * TLS endpoint that speaks Android Auto's gearhead handshake using the
@@ -120,9 +121,9 @@ class AaTlsReceiver(
         Log.i(TAG, "stop")
         logger.log("=== receiver stopped")
         synchronized(socketLock) {
-            runCatching { tlsSocket?.close() }
-            runCatching { plainSocket?.close() }
-            runCatching { serverSocket?.close() }
+            tlsSocket?.closeQuietly()
+            plainSocket?.closeQuietly()
+            serverSocket?.closeQuietly()
             tlsSocket = null
             plainSocket = null
             serverSocket = null
@@ -200,9 +201,9 @@ class AaTlsReceiver(
             logger.log("handshake/connect failed as ${role.name}: ${describe(e)}")
             Log.w(TAG, "dial role=$role failed", e)
             synchronized(socketLock) {
-                runCatching { tlsSocket?.close() }
-                runCatching { raw?.close() }
-                runCatching { plainSocket?.close() }
+                tlsSocket?.closeQuietly()
+                raw?.closeQuietly()
+                plainSocket?.closeQuietly()
                 tlsSocket = null
                 plainSocket = null
             }
@@ -235,7 +236,7 @@ class AaTlsReceiver(
             Log.e(TAG, "listen failed", e)
         } finally {
             synchronized(socketLock) {
-                runCatching { serverSocket?.close() }
+                serverSocket?.closeQuietly()
                 serverSocket = null
             }
         }
@@ -252,7 +253,7 @@ class AaTlsReceiver(
         } catch (e: Exception) {
             logger.log("accepted-connection handshake failed: ${describe(e)}")
         } finally {
-            runCatching { ssl.close() }
+            ssl.closeQuietly()
         }
     }
 

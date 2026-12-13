@@ -26,10 +26,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedIconButton
@@ -64,6 +71,8 @@ import dev.caraalink.ui.theme.Dash
 import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.CarLink
+import androidx.compose.ui.geometry.Size
+import dev.aditixl7.BuildConfig
 
 enum class RingMode { IDLE, SEARCHING, CONNECTING, FULL, ALERT }
 
@@ -77,7 +86,6 @@ private const val RING_PULSE_HALF_MS = 600
 private const val RING_PRESS_MS = 90
 private const val RING_PRESS_SCALE = 0.96f
 private const val RING_REST_SCALE = 1f
-private val RING_RED = Color(0xFFEF4444)
 private val RING_GRAY = Color(0xFF9CA3AF)
 private val RING_BEZEL_COLOR_1 = Color(0xFF6E6A60)
 private val RING_BEZEL_COLOR_2 = Color(0xFF4A463C)
@@ -109,7 +117,7 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
         label = "pulse",
     )
     // Searching: red <-> gray; connecting: gray <-> green.
-    val searchingColor = lerp(RING_RED, RING_GRAY, pulse)
+    val searchingColor = lerp(Dash.Alert, RING_GRAY, pulse)
     val connectingColor = lerp(RING_GRAY, Dash.Success, pulse)
     // Push-button feel: the whole ring dips briefly while pressed.
     val interaction = remember { MutableInteractionSource() }
@@ -122,8 +130,8 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
     val haptic = LocalHapticFeedback.current
     // Ring (arc) color.
     val arcColor = when (mode) {
-        RingMode.IDLE -> RING_RED
-        RingMode.ALERT -> RING_RED
+        RingMode.IDLE -> Dash.Alert
+        RingMode.ALERT -> Dash.Alert
         RingMode.SEARCHING -> searchingColor
         RingMode.CONNECTING -> connectingColor
         RingMode.FULL -> Dash.Success
@@ -131,10 +139,10 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
     // Label & icon color.
     val labelColor = when (mode) {
         RingMode.IDLE -> Dash.Success
-        RingMode.ALERT -> RING_RED
-        RingMode.SEARCHING -> RING_RED
+        RingMode.ALERT -> Dash.Alert
+        RingMode.SEARCHING -> Dash.Alert
         RingMode.CONNECTING -> Dash.Success
-        RingMode.FULL -> RING_RED
+        RingMode.FULL -> Dash.Alert
     }
     // Solid arc color; shading comes from the layered glow strokes below.
     // Two identical stops keep sweepGradient valid (it needs >= 2 colors).
@@ -178,7 +186,7 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
             val width = RING_STROKE_WIDTH.toPx()
             val inset = RING_INSET.toPx()
             val diameter = size.minDimension - inset * 2
-            val arcSize = androidx.compose.ui.geometry.Size(diameter, diameter)
+            val arcSize = Size(diameter, diameter)
             val topLeft = Offset((size.width - diameter) / 2, inset)
             drawCircle(
                 Brush.radialGradient(listOf(RING_DISC_COLOR_1, RING_DISC_COLOR_2)),
@@ -220,7 +228,7 @@ fun Telltale(icon: Painter, label: String, lamp: Lamp) {
     val color = when (lamp) {
         Lamp.ON -> Dash.Teal
         Lamp.ALERT -> Dash.Amber
-        Lamp.OFF -> Color(0xFF34444A)
+        Lamp.OFF -> Dash.LampOffIcon
     }
     val pulse = if (lamp == Lamp.ON) {
         val t = rememberInfiniteTransition(label = "telltale")
@@ -239,7 +247,7 @@ fun Telltale(icon: Painter, label: String, lamp: Lamp) {
         }
         Text(
             label.uppercase(),
-            color = if (lamp == Lamp.OFF) Color(0xFF56656B) else Dash.Muted,
+            color = if (lamp == Lamp.OFF) Dash.LampOffLabel else Dash.Muted,
             fontSize = 10.sp,
             letterSpacing = 1.sp,
             fontWeight = FontWeight.Bold,
@@ -278,7 +286,7 @@ fun AmberButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     ) {
         Text(
             text,
-            color = Color(0xFF1A0F02),
+            color = Dash.AmberButtonText,
             fontSize = 15.sp,
             fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.Center,
@@ -305,8 +313,8 @@ fun DashLink(text: String, onClick: () -> Unit) {
 fun Byline(modifier: Modifier = Modifier) {
     // The build in every screenshot a user sends.
     Text(
-        "${stringResource(R.string.made_by)} · v${dev.aditixl7.BuildConfig.VERSION_NAME} " +
-            "(${dev.aditixl7.BuildConfig.GIT_SHA})",
+        "${stringResource(R.string.made_by)} · v${BuildConfig.VERSION_NAME} " +
+            "(${BuildConfig.GIT_SHA})",
         modifier, color = Dash.Muted, fontSize = 11.sp,
     )
 }
@@ -320,14 +328,7 @@ fun DashTopBar(onOpenSettings: () -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Column {
-            Text(
-                stringResource(R.string.app_name).uppercase(),
-                color = Dash.Teal,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 1.5.sp,
-            )
-            Byline()
+            Wordmark()
         }
         OutlinedIconButton(
             onClick = onOpenSettings,
@@ -336,4 +337,94 @@ fun DashTopBar(onOpenSettings: () -> Unit) {
             Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings), tint = Dash.Teal)
         }
     }
+}
+
+/** The app-name wordmark with byline, shared by the top bar and [BrandBar]. */
+@Composable
+fun Wordmark() {
+    Text(
+        stringResource(R.string.app_name).uppercase(),
+        color = Dash.Teal,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.ExtraBold,
+        letterSpacing = 1.5.sp,
+    )
+    Byline()
+}
+
+/** Rounded dashboard-card surface shared by [DashGroup] and the setup/help cards. */
+fun Modifier.dashCard(
+    containerColor: Color = Dash.Tile,
+    border: BorderStroke? = BorderStroke(1.dp, Dash.TileBorder),
+): Modifier {
+    val shape = RoundedCornerShape(18.dp)
+    return clip(shape)
+        .background(containerColor)
+        .then(if (border != null) Modifier.border(border, shape) else Modifier)
+}
+
+/** Page with a back arrow and a title; Settings, Help, About and Changelog share it. */
+@Composable
+fun SubScreen(
+    title: String,
+    onBack: () -> Unit,
+    tag: String? = null,
+    showBack: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(Modifier.fillMaxSize().dashGlow(Dash.GlowIdle), color = Color.Transparent, contentColor = Dash.Text) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .systemBarsPadding()
+                .let { if (tag != null) it.testTag(tag) else it },
+        ) {
+            if (showBack) {
+                Row(
+                    Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = onBack, modifier = Modifier.testTag(UiTags.BACK)) {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = null,
+                            tint = Dash.Teal,
+                        )
+                    }
+                    Spacer(Modifier.width(2.dp))
+                    Text(
+                        title.uppercase(),
+                        color = Dash.Teal,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.5.sp,
+                    )
+                }
+            }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), content = content)
+        }
+    }
+}
+
+@Composable
+fun SectionHeader(text: String) {
+    Text(
+        text.uppercase(),
+        color = Dash.Muted,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.ExtraBold,
+        letterSpacing = 1.5.sp,
+        modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 4.dp),
+    )
+}
+
+/** A dashboard tile holding a few rows. */
+@Composable
+fun DashGroup(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .dashCard(),
+        content = content,
+    )
 }

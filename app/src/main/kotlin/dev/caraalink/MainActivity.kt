@@ -104,7 +104,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun attachBaseContext(newBase: Context) {
         // Localize the activity context from the persisted preference before
-        // creation (same pattern as SettingsActivity). Applying the locale at
+        // creation. Applying the locale at
         // attach time loads correctly-configured resources from the start;
         // swapping LocalContext mid-composition left string resources stale
         // on some OEM skins.

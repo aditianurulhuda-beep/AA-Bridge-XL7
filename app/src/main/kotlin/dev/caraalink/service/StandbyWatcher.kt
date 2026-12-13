@@ -13,6 +13,11 @@ import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionStateHolder
 import dev.caraalink.connection.WirelessPhase
 import dev.caraalink.settings.AppSettings
+import android.net.Network
+import android.net.NetworkRequest
+import dev.caraalink.wireless.LanNetworkModeDetector
+import dev.caraalink.wireless.LanNetworkMode
+import dev.caraalink.aa.AndroidAutoServer
 
 /** What a standby evaluation decided. */
 internal enum class StandbyDecision { TRIGGER, WAIT, SERVER_DEAD }
@@ -102,12 +107,12 @@ internal class StandbyWatcher(
         if (callback != null) return
         val cm = context.getSystemService(ConnectivityManager::class.java) ?: return
         val networkCallback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: android.net.Network) {
+            override fun onAvailable(network: Network) {
                 handler.post { maybeTrigger() }
             }
         }
         callback = networkCallback
-        val request = android.net.NetworkRequest.Builder()
+        val request = NetworkRequest.Builder()
             .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
             .build()
         runCatching { cm.registerNetworkCallback(request, networkCallback) }
@@ -145,9 +150,9 @@ internal class StandbyWatcher(
         if (callback == null || !AppSettings.standbyEnabled(context)) return
         val snap = ConnectionStateHolder.snapshot
         val now = System.currentTimeMillis()
-        val mode = dev.caraalink.wireless.LanNetworkModeDetector.detect(context)
+        val mode = LanNetworkModeDetector.detect(context)
         val currentSignature =
-            dev.caraalink.wireless.LanNetworkModeDetector.signature(context)
+            LanNetworkModeDetector.signature(context)
         val lastSignature = AppSettings.lastSuccessNetworkSignature(context)
         val gatewayMatches = lastSignature.isEmpty() || currentSignature == lastSignature
         // Attempt budget for the most recent network signature: failures
@@ -167,9 +172,9 @@ internal class StandbyWatcher(
                 linkNone = snap.link == CarLink.NONE,
                 wirelessIdle = snap.wireless == WirelessPhase.IDLE,
                 cooldownElapsed = now - AppSettings.standbyLastAttemptMs(context) >= STANDBY_COOLDOWN_MS,
-                serverRunning = dev.caraalink.aa.AndroidAutoServer.isRunning(),
+                serverRunning = AndroidAutoServer.isRunning(),
                 bluetoothEnabled = AppSettings.isBluetoothEnabled(context),
-                lanReady = mode != dev.caraalink.wireless.LanNetworkMode.NONE,
+                lanReady = mode != LanNetworkMode.NONE,
                 gatewayMatches = gatewayMatches,
                 withinAttemptBudget = withinAttemptBudget,
             ),

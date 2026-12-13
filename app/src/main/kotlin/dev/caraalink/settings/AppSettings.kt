@@ -13,12 +13,9 @@ import android.util.Log
 
 /**
  * Typed reads over the app SharedPreferences (written by the Compose settings screens).
- * Nothing in the capture/protocol pipeline consumes these yet — they're wired
- * up as that code lands (see claude/roadmap.md Phase 2/3). Keys here must
- * stay in sync with root_preferences.xml.
  *
- * All key strings live in [PreferenceKeys] so they're declared once and can be
- * kept in sync with the XML. All video/DPI literals live in [VideoConstants].
+ * All key strings live in [PreferenceKeys] so they're declared once.
+ * All video/DPI literals live in [VideoConstants].
  * Writes use the `edit { }` helper from [PreferenceExtensions] instead of
  * repeating `prefs(context).edit().putXxx(...).apply()`.
  */

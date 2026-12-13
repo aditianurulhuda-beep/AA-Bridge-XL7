@@ -24,6 +24,7 @@ import dev.caraalink.wireless.RememberedCar
 import dev.caraalink.wireless.WirelessLink
 import dev.caraalink.wireless.findCar
 import java.net.InetAddress
+import android.os.SystemClock
 
 /**
  * Owns the wireless (Wi-Fi Direct + LAN/hotspot) session lifecycle:
@@ -249,10 +250,10 @@ internal class WirelessSessionController(
                     val answered = CarHello.send(host, local, pkg, port) { e ->
                         wirelessLog.log("hello to $host:$port failed: ${e.message}")
                     }
-                    val until = android.os.SystemClock.elapsedRealtime() + HELLO_WAIT_MS
+                    val until = SystemClock.elapsedRealtime() + HELLO_WAIT_MS
                     while (
                         SocketTransport.accepted == before &&
-                        android.os.SystemClock.elapsedRealtime() < until
+                        SystemClock.elapsedRealtime() < until
                     ) Thread.sleep(HELLO_POLL_MS)
                     if (SocketTransport.accepted > before) {
                         wirelessLog.log("hello answered: $label on $port (reply=$answered)")

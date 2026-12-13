@@ -55,6 +55,9 @@ import java.net.InetAddress
 import dev.caraalink.diagnostics.UsbSnifferDiagnostic
 import dev.caraalink.ui.LaunchSourceHolder
 import dev.caraalink.ui.isCarConnected
+import android.Manifest
+import android.content.pm.PackageManager
+import dev.caraalink.aa.AaSessionProbe
 
 /**
  * Keeps the USB link alive while the app is backgrounded (screen off is
@@ -476,8 +479,8 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
             standbyMode,
             wirelessController.targetName,
         )
-        val micGranted = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
-            android.content.pm.PackageManager.PERMISSION_GRANTED
+        val micGranted = checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
         // Wi-Fi Direct scans count as location access up to Android 12, so a reconnect mid-drive needs this type.
         val location = if (wireless && needsLocationForWifiDirect() && hasFineLocation()) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
@@ -506,8 +509,8 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
     private fun needsLocationForWifiDirect() = Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2
 
     private fun hasFineLocation() =
-        checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) ==
-            android.content.pm.PackageManager.PERMISSION_GRANTED
+        checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
 
     // --- wireless lifecycle lives in WirelessSessionController (this service is its Host) ---
 
@@ -595,7 +598,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         session?.stop()
         session = null
         // Wireless sessions leave Android Auto running for a handover; the service ending is the last owner.
-        dev.caraalink.aa.AaSessionProbe.active?.stop()
+        AaSessionProbe.active?.stop()
         // Searching phases end with the service; NOT_FOUND, FAILED and WIFI_OFF stay for Home.
         ConnectionStateHolder.update {
             val active = it.wireless == WirelessPhase.SEARCHING ||

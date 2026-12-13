@@ -15,7 +15,12 @@ object Dash {
     val Success = Color(0xFF22C55E)
     val Text = Color(0xFF2B2B2B)
     val Muted = Color(0xFF6B6558)
-    val GlowTeal = Color(0xFFEDE3CC)
+    val Alert = Color(0xFFEF4444)
+    val TileOff = Color(0xFF9A9388)
+    val LampOffIcon = Color(0xFF34444A)
+    val LampOffLabel = Color(0xFF56656B)
+    val AmberButtonText = Color(0xFF1A0F02)
+    val GlowTeal = Tile
     val GlowAmber = Color(0xFFF5E6D0)
     val GlowIdle = Color(0xFFF0E8D5)
 }

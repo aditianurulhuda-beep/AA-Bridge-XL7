@@ -80,50 +80,19 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.ui.text.input.KeyboardType
 import dev.caraalink.settings.CarProfiles
 import dev.caraalink.update.UpdateChecker
+import android.app.Activity
+import android.content.Context
+import dev.caraalink.aa.AaReconnectBus
 
-/** Page with a back arrow and a title; Settings, Help and About share it. */
-@Composable
-fun SubScreen(
-    title: String,
-    onBack: () -> Unit,
-    tag: String? = null,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Surface(Modifier.fillMaxSize().dashGlow(Dash.GlowIdle), color = Color.Transparent, contentColor = Dash.Text) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .systemBarsPadding()
-                .let { if (tag != null) it.testTag(tag) else it },
-        ) {
-            Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.testTag(UiTags.BACK)) {
-                    Icon(
-                        Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = null,
-                        tint = Dash.Teal,
-                    )
-                }
-                Spacer(Modifier.width(2.dp))
-                Text(
-                    title.uppercase(),
-                    color = Dash.Teal,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.5.sp,
-                )
-            }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), content = content)
-        }
-    }
-}
+
+
 
 /** Sub-pages Settings can navigate to; the host activity owns the back stack. */
 enum class SettingsDestination { HELP, ABOUT, DEV_TOOLS }
 
 @Composable
 fun SettingsScreen(
-    activity: android.app.Activity,
+    activity: Activity,
     onBack: () -> Unit,
     onNavigateDestination: (SettingsDestination) -> Unit,
     onLanguageChange: (String) -> Unit,
@@ -292,31 +261,8 @@ private fun WirelessCarRow() {
     }
 }
 
-@Composable
-fun SectionHeader(text: String) {
-    Text(
-        text.uppercase(),
-        color = Dash.Muted,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.ExtraBold,
-        letterSpacing = 1.5.sp,
-        modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 4.dp),
-    )
-}
 
-/** A dashboard tile holding a few rows. */
-@Composable
-fun DashGroup(content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
-    Column(
-        Modifier.fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
-            .clip(shape)
-            .background(Dash.Tile)
-            .border(1.dp, Dash.TileBorder, shape),
-        content = content,
-    )
-}
+
 
 @Composable
 fun SettingsRow(
@@ -574,7 +520,7 @@ private fun RadioDot(selected: Boolean) {
 
 
 @Composable
-private fun UiOrientationRow(activity: android.app.Activity) {
+private fun UiOrientationRow(activity: Activity) {
     val context = LocalContext.current
     var value by rememberPrefState { AppSettings.uiOrientation(context) }
     // Applied on select -- which also closes the dropdown, the moment the
@@ -607,8 +553,8 @@ private fun UiOrientationRow(activity: android.app.Activity) {
 
 
 /** Reconnects a running AA session after a video change, like the legacy screen did. */
-private fun notifyVideoChanged(context: android.content.Context) {
-    val reconnect = dev.caraalink.aa.AaReconnectBus.onVideoSettingsChanged
+private fun notifyVideoChanged(context: Context) {
+    val reconnect = AaReconnectBus.onVideoSettingsChanged
     if (reconnect != null) {
         Toast.makeText(context, context.getString(R.string.reconnecting_aa), Toast.LENGTH_SHORT).show()
         reconnect()
@@ -865,6 +811,6 @@ private fun CarProfilesRow(onProfileLoaded: () -> Unit) {
 }
 
 /** Apply the chosen app orientation immediately (global, no restart). */
-private fun applyUiOrientation(activity: android.app.Activity, value: AppSettings.UiOrientation) {
+private fun applyUiOrientation(activity: Activity, value: AppSettings.UiOrientation) {
     activity.requestedOrientation = value.activityInfoOrientation()
 }

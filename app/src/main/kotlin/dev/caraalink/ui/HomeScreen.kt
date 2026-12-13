@@ -91,6 +91,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import dev.caraalink.diagnostics.logSwallowedFailure
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.net.wifi.WifiManager
+import android.os.SystemClock
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import android.net.Network
 
 private const val SEARCH_TICK_MS = 1_000L
 private const val CONNECTIVITY_POLL_MS = 5_000L
@@ -112,9 +130,9 @@ internal fun formatElapsed(sec: Long): String =
 
 /** Staged instruction shown while searching/connecting, by elapsed seconds. */
 internal fun searchStageRes(elapsedSec: Long): Int = when {
-    elapsedSec < SEARCH_STAGE_EARLY_END_SEC -> dev.aditixl7.R.string.home_search_car_hint
-    elapsedSec < SEARCH_STAGE_MID_END_SEC -> dev.aditixl7.R.string.home_search_stage_mid
-    else -> dev.aditixl7.R.string.home_search_stage_late
+    elapsedSec < SEARCH_STAGE_EARLY_END_SEC -> R.string.home_search_car_hint
+    elapsedSec < SEARCH_STAGE_MID_END_SEC -> R.string.home_search_stage_mid
+    else -> R.string.home_search_stage_late
 }
 
 /**
@@ -212,15 +230,15 @@ private fun rememberAutoStartOnNetwork(enabled: Boolean, ready: Boolean, display
         if (!enabled || !ready || displayState != HomeState.READY) {
             onDispose { }
         } else {
-            val cm = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE)
-                as android.net.ConnectivityManager
-            val callback = object : android.net.ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(network: android.net.Network) {
+            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE)
+                as ConnectivityManager
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
                     // Only auto-start when the head unit is on the same network as last time
                     // (hotspot or the same Wi-Fi router), to avoid triggering on unrelated Wi-Fi.
                     val lastGw = AppSettings.lastConnectedGateway(context)
-                    val wm = context.getSystemService(android.content.Context.WIFI_SERVICE)
-                        as? android.net.wifi.WifiManager
+                    val wm = context.getSystemService(Context.WIFI_SERVICE)
+                        as? WifiManager
                     val currentGw = wm?.dhcpInfo?.gateway?.let { WifiGateway.format(it) }.orEmpty()
                     if (lastGw.isNotEmpty() && currentGw.isNotEmpty() && lastGw != currentGw) return
                     val now = System.currentTimeMillis()
@@ -229,8 +247,8 @@ private fun rememberAutoStartOnNetwork(enabled: Boolean, ready: Boolean, display
                     onStart()
                 }
             }
-            val req = android.net.NetworkRequest.Builder()
-                .addTransportType(android.net.NetworkCapabilities.TRANSPORT_WIFI)
+            val req = NetworkRequest.Builder()
+                .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
                 .build()
             cm.registerNetworkCallback(req, callback)
             onDispose { cm.unregisterNetworkCallback(callback) }
@@ -247,9 +265,9 @@ private fun rememberAutoStartOnHotspotTurnedOn(enabled: Boolean, displayState: H
         if (!enabled || displayState != HomeState.READY) {
             onDispose { }
         } else {
-            val receiver = object : android.content.BroadcastReceiver() {
-                override fun onReceive(ctx: android.content.Context, intent: android.content.Intent) {
-                    val state = intent.getIntExtra(android.net.wifi.WifiManager.EXTRA_WIFI_STATE, -1)
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(ctx: Context, intent: Intent) {
+                    val state = intent.getIntExtra(WifiManager.EXTRA_WIFI_STATE, -1)
                     if (state == 13) { // WIFI_AP_STATE_ENABLED
                         scope.launch {
                             kotlinx.coroutines.delay(5000)
@@ -260,7 +278,7 @@ private fun rememberAutoStartOnHotspotTurnedOn(enabled: Boolean, displayState: H
                     }
                 }
             }
-            val filter = android.content.IntentFilter("android.net.wifi.WIFI_AP_STATE_CHANGED")
+            val filter = IntentFilter("android.net.wifi.WIFI_AP_STATE_CHANGED")
             context.registerReceiver(receiver, filter)
             onDispose { runCatching { context.unregisterReceiver(receiver) } }
         }
@@ -337,10 +355,10 @@ private class PrereqFlowState {
         }
         val freshModeReady = runCatching {
             LanNetworkModeDetector.detect(context) != LanNetworkMode.NONE
-        }.getOrDefault(false)
+        }.logSwallowedFailure(context, "home").getOrDefault(false)
         val freshBluetooth = runCatching {
             AppSettings.isBluetoothEnabled(context)
-        }.getOrDefault(false)
+        }.logSwallowedFailure(context, "home").getOrDefault(false)
         return FreshPrereqs(freshServerRunning, freshModeReady, freshBluetooth)
     }
 
@@ -353,7 +371,7 @@ private class PrereqFlowState {
         when (decision) {
             is PrereqFlowDecision.Open -> {
                 val opened = runCatching { openPrereqSettings(decision.step, context) }
-                    .onFailure { Log.w("HomeScreen", "open prereq settings failed", it) }
+                    .logSwallowedFailure(context, "home")
                     .getOrDefault(false)
                 if (opened) {
                     awaitedStep = decision.step
@@ -463,14 +481,7 @@ private fun HomeControls(
 @Composable
 fun BrandBar(modifier: Modifier = Modifier) {
     Column(modifier.padding(horizontal = 24.dp, vertical = 18.dp)) {
-        Text(
-            stringResource(R.string.app_name).uppercase(),
-            color = Dash.Teal,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 1.5.sp,
-        )
-        Byline()
+        Wordmark()
     }
 }
 
@@ -528,7 +539,7 @@ private fun openPrereqSettings(step: PrereqStep, context: Context): Boolean = wh
     }
 }
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onOpenSettings: () -> Unit,
@@ -543,7 +554,7 @@ fun HomeScreen(
     val connection = rememberConnection()
     val carConnected = connection.phase.isCarConnected()
     val state = homeState(serverRunning, carConnected, connection.wireless)
-    val mockMode = dev.caraalink.settings.AppSettings.mockMode(context)
+    val mockMode = AppSettings.mockMode(context)
     var showTurnOffServerPrompt by remember { mutableStateOf(false) }
     val connectivity = rememberConnectivityState(mockMode)
     val detectedMode = connectivity.detectedMode
@@ -629,8 +640,8 @@ fun HomeScreen(
     // Remember the network gateway on successful connection, for auto-start gating.
     LaunchedEffect(displayState) {
         if (displayState == HomeState.CONNECTED) {
-            val wm = context.getSystemService(android.content.Context.WIFI_SERVICE)
-                as? android.net.wifi.WifiManager
+            val wm = context.getSystemService(Context.WIFI_SERVICE)
+                as? WifiManager
             val g = wm?.dhcpInfo?.gateway ?: 0
             if (g != 0) {
                 AppSettings.setLastConnectedGateway(context, WifiGateway.format(g))
@@ -712,7 +723,7 @@ fun HomeScreen(
         val ageMs = if (connectRequestedAtMs == 0L) {
             0L
         } else {
-            android.os.SystemClock.elapsedRealtime() - connectRequestedAtMs
+            SystemClock.elapsedRealtime() - connectRequestedAtMs
         }
         // Judge actionability from the live snapshot, not the polled
         // displayState captured when this effect launched (it lags the
@@ -1190,7 +1201,7 @@ private fun ConnectivityTile(
     modifier: Modifier = Modifier,
 ) {
     val color = if (on) Dash.Teal else Color(0xFF9A9388)
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val haptic = LocalHapticFeedback.current
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier
@@ -1202,7 +1213,7 @@ private fun ConnectivityTile(
                 .clip(CircleShape)
                 .clickable(onClick = {
                     haptic.performHapticFeedback(
-                        androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress,
+                        HapticFeedbackType.LongPress,
                     )
                     onClick()
                 }),
@@ -1237,21 +1248,21 @@ private fun connectivityStatusColor(on: Boolean, warning: Boolean): Color {
     val alertColor = Color(0xFFEF4444)
     // Always declare the animation (Compose requires unconditional calls);
     // only the returned colour depends on the current state.
-    val pulse by androidx.compose.animation.core.rememberInfiniteTransition(label = "icon-status")
+    val pulse by rememberInfiniteTransition(label = "icon-status")
         .animateFloat(
             initialValue = 0f,
             targetValue = 1f,
-            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-                animation = androidx.compose.animation.core.tween(
+            animationSpec = infiniteRepeatable(
+                animation = tween(
                     ICON_STATUS_PULSE_HALF_MS,
-                    easing = androidx.compose.animation.core.FastOutSlowInEasing,
+                    easing = FastOutSlowInEasing,
                 ),
-                repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+                repeatMode = RepeatMode.Reverse,
             ),
             label = "iconPulse",
         )
     return if (warning) {
-        androidx.compose.ui.graphics.lerp(alertColor, Dash.Amber, pulse)
+        lerp(alertColor, Dash.Amber, pulse)
     } else if (on) Dash.Success else alertColor
 }
 

@@ -15,6 +15,12 @@ import dev.caraalink.video.CarDisplay
 import dev.caraalink.video.CarScreen
 import dev.caraalink.video.CarVideoEncoder
 import org.json.JSONObject
+import android.os.Handler
+import android.os.Looper
+import dev.caraalink.diagnostics.ConnectionHistory
+import dev.caraalink.aa.AaSessionProbe
+import dev.caraalink.aa.AaReconnectBus
+import dev.caraalink.settings.AppSettings
 
 /**
  * One connection to the head unit: ADB transport, PXC control, mirror
@@ -29,7 +35,7 @@ class CarSession(
 ) : MirrorHost {
 
     private val logger = DiagnosticLogger(context, "car-session")
-    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private val main = Handler(Looper.getMainLooper())
     private var transport: CarTransport? = null
     private var config: CaptureConfig? = null
     private var lastBitRate: Int = -1
@@ -141,7 +147,7 @@ class CarSession(
         Log.i(TAG, "transport closed: $reason")
         if (sessionStartMs > 0) {
             val dur = System.currentTimeMillis() - sessionStartMs
-            dev.caraalink.diagnostics.ConnectionHistory.record(context, historyMode(sessionMode), dur)
+            ConnectionHistory.record(context, historyMode(sessionMode), dur)
             sessionStartMs = 0L
         }
         // A car power cycle (engine off then on) drops the TCP link but the phone
@@ -204,7 +210,7 @@ class CarSession(
      */
     private fun invalidateAaSessionForHeadUnitRestart() {
         logger.log("Invalidating stale AA session due to head unit restart")
-        dev.caraalink.aa.AaSessionProbe.active?.stop()
+        AaSessionProbe.active?.stop()
         // Reset the flag so openAndroidAuto() is allowed to run again on the
         // next CONFIG_CAPTURE / transport open, and the watchdog backoff so
         // the new session isn't immediately killed.
@@ -219,9 +225,9 @@ class CarSession(
         released = true
         aaController.release()
         AndroidAutoServer.cancelNeedsTap(context)
-        dev.caraalink.aa.AaReconnectBus.onVideoSettingsChanged = null
+        AaReconnectBus.onVideoSettingsChanged = null
         // Closing an Android Auto connection mid-handshake wedges its server ("Already connected" later).
-        if (!keepAndroidAuto) dev.caraalink.aa.AaSessionProbe.active?.stop()
+        if (!keepAndroidAuto) AaSessionProbe.active?.stop()
         main.post { features.stop() }
         encoder?.release()
         encoder = null
@@ -277,7 +283,7 @@ class CarSession(
         val bitRate = if (config.bitRate > 0) {
             config.bitRate
         } else {
-            dev.caraalink.settings.AppSettings.videoBitrateKbps(context) * 1000
+            AppSettings.videoBitrateKbps(context) * 1000
         }
         // The dongle re-sends this CONFIG_CAPTURE control message on its own
         // periodically -- not just on an actual resolution/orientation change
