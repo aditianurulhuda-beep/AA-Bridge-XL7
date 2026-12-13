@@ -13,6 +13,7 @@ class StandbyDecisionTest {
         bluetoothEnabled: Boolean = true,
         lanReady: Boolean = true,
         gatewayMatches: Boolean = true,
+        withinAttemptBudget: Boolean = true,
     ): StandbyDecision = standbyDecision(
         StandbyInputs(
             linkNone = linkNone,
@@ -22,6 +23,7 @@ class StandbyDecisionTest {
             bluetoothEnabled = bluetoothEnabled,
             lanReady = lanReady,
             gatewayMatches = gatewayMatches,
+            withinAttemptBudget = withinAttemptBudget,
         ),
     )
 
@@ -47,6 +49,11 @@ class StandbyDecisionTest {
         assertEquals(StandbyDecision.WAIT, decide(cooldownElapsed = false))
         assertEquals(StandbyDecision.WAIT, decide(bluetoothEnabled = false))
         assertEquals(StandbyDecision.WAIT, decide(gatewayMatches = false))
+    }
+
+    @Test
+    fun exhaustedAttemptBudgetWaits() {
+        assertEquals(StandbyDecision.WAIT, decide(withinAttemptBudget = false))
     }
 
     @Test

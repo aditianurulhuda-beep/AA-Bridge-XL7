@@ -50,6 +50,13 @@ class PendingIntentIdentityTest {
     }
 
     @Test
+    fun stopIntentHasOwnIdentityAndAction() {
+        val shadow = Shadows.shadowOf(UsbLinkForegroundService.stopServicePendingIntent(app))
+        assertEquals(UsbLinkForegroundService.ACTION_STOP, shadow.savedIntent.action)
+        assertEquals(UsbLinkForegroundService.REQUEST_STOP, shadow.requestCode)
+    }
+
+    @Test
     fun bootReminderIntentHasOwnIdentity() {
         val shadow = Shadows.shadowOf(standbyResumePendingIntent(app))
         assertEquals(ACTION_STANDBY_RESUME, shadow.savedIntent.action)

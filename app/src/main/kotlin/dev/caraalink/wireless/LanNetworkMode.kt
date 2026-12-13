@@ -73,7 +73,7 @@ object LanNetworkModeDetector {
     }
 
     internal fun validGateway(ip: String?): String? =
-        ip?.takeIf { it.isNotBlank() && it != UNSPECIFIED_IPV4 }
+        ip?.trim()?.takeIf { it.isNotBlank() && it != UNSPECIFIED_IPV4 }
 
     private fun gatewayIntToIpv4(gateway: Int): String =
         "${gateway and IPV4_BYTE_MASK}." +

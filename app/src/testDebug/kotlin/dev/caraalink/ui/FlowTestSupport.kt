@@ -49,6 +49,7 @@ internal object FlowTestSeed {
 internal class FakeLinkEnvironment(
     var running: Boolean = true,
     initialSnapshot: ConnectionSnapshot = ConnectionSnapshot(),
+    private val serverGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null,
 ) : LinkEnvironment {
     private var current: ConnectionSnapshot = initialSnapshot
     private val listeners = mutableListOf<(ConnectionSnapshot) -> Unit>()
@@ -58,7 +59,10 @@ internal class FakeLinkEnvironment(
         listeners.toList().forEach { it(next) }
     }
 
-    override suspend fun serverRunning(): Boolean = running
+    override suspend fun serverRunning(): Boolean {
+        serverGate?.await()
+        return running
+    }
     override fun snapshot(): ConnectionSnapshot = current
 
     override fun observeConnection(listener: (ConnectionSnapshot) -> Unit): () -> Unit {

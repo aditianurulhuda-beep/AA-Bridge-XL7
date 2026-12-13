@@ -92,10 +92,14 @@ class QsLinkTileService : TileService() {
                 startService(serviceIntent(UsbLinkForegroundService.ACTION_STOP))
             }
             QsTileAction.STANDBY_OFF -> {
+                // Flip the pref synchronously so the immediate re-render
+                // below does not read the stale value before the service runs.
+                AppSettings.setStandbyEnabled(context, false)
                 startService(serviceIntent(UsbLinkForegroundService.ACTION_STANDBY_OFF))
             }
             QsTileAction.STANDBY_ON -> {
                 ConnectionMetrics.recordConnectTap(context)
+                AppSettings.setStandbyEnabled(context, true)
                 startForegroundService(serviceIntent(UsbLinkForegroundService.ACTION_STANDBY_ON))
             }
             QsTileAction.OPEN_APP -> openApp()
@@ -139,13 +143,13 @@ class QsLinkTileService : TileService() {
         val visual = qsTileVisual(snapshot.phase, snapshot.link, standby)
         val running = visual == QsTileVisual.SEARCHING || visual == QsTileVisual.CONNECTED
         tile.state = if (qsTileIsActive(running, standby)) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        tile.subtitle = getString(
-            qsTileSubtitleRes(
-                visual,
-                snapshot.link,
-                LanNetworkModeDetector.detect(applicationContext),
-            ),
-        )
+        // Detector only matters for the connected-via-LAN subtitle.
+        val lanMode = if (visual == QsTileVisual.CONNECTED && snapshot.link == CarLink.WIRELESS) {
+            LanNetworkModeDetector.detect(applicationContext)
+        } else {
+            LanNetworkMode.NONE
+        }
+        tile.subtitle = getString(qsTileSubtitleRes(visual, snapshot.link, lanMode))
         tile.updateTile()
     }
 }

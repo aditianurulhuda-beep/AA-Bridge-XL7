@@ -77,6 +77,12 @@ class DeveloperToolsScreenTest {
         // crash and later actions must still work.
         composeRule.onNodeWithText("Export latest log").performClick()
         composeRule.waitForIdle()
+        // Drain whatever the export produced (chooser on device, nothing
+        // under Robolectric's FileProvider roots) so later assertions see
+        // only their own intents.
+        while (shadowApp.nextStartedActivity != null) {
+            // drain
+        }
 
         // Car Preview opens the preview activity in a new task.
         composeRule.onNodeWithText("Car Preview").performScrollTo().performClick()

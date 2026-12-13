@@ -15,8 +15,8 @@ enum class TransportKind { USB, HOTSPOT, WIFI }
  *   last success) until STREAMING; a QS-tile/standby success counts the tile
  *   tap that armed it, a notification deep-link counts zero in-app taps.
  * - **Time to STREAMING** per transport, from attempt start to streaming.
- * - **First-attempt success rate** per transport — a retry (tier-2 scan,
- *   scheduled reconnect) clears the first-attempt flag for that run.
+ * - **First-attempt success rate** per transport — an internal retry
+ *   (tier-2 scan, pre-stream session restart) clears the flag for that run.
  * - **Standby successes** — connections a QS-standby trigger started and
  *   that streamed without any further tap.
  *
@@ -71,8 +71,20 @@ object ConnectionMetrics {
     @Synchronized
     fun recordAppOpened(context: Context) {
         val p = prefs(context)
-        if (p.getBoolean(KEY_PENDING_ACTIVE, false)) return
-        p.edit().putInt(KEY_PENDING_TAPS, 0).apply()
+        if (!p.getBoolean(KEY_PENDING_ACTIVE, false)) {
+            p.edit().putInt(KEY_PENDING_TAPS, 0).apply()
+            return
+        }
+        // An attempt still pending after a process kill has no live journey
+        // attached; once it is older than any real attempt can run, clear
+        // it (and its taps) instead of preserving them forever.
+        val startedMs = p.getLong(KEY_PENDING_START_MS, 0L)
+        if (SystemClock.elapsedRealtime() - startedMs > STALE_ATTEMPT_MS) {
+            p.edit()
+                .putBoolean(KEY_PENDING_ACTIVE, false)
+                .putInt(KEY_PENDING_TAPS, 0)
+                .apply()
+        }
     }
 
     /** One user tap that starts (or retries) a connection. */
@@ -186,4 +198,7 @@ object ConnectionMetrics {
 
     private const val PERCENT = 100
     private const val NO_PENDING_ATTEMPT_MS = -1L
+
+    /** Longer than any real attempt (90 s search + connect/hello) can run. */
+    private const val STALE_ATTEMPT_MS = 5 * 60_000L
 }

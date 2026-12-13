@@ -67,6 +67,20 @@ object AppSettings {
     fun setStandbyLastServerDeadNotifMs(context: Context, value: Long) =
         prefs(context).edit { putLong(PreferenceKeys.STANDBY_LAST_SERVER_DEAD_NOTIF_MS, value) }
 
+    /** Consecutive standby-triggered attempts that did not stream, for [standbyFailureSignature]. */
+    fun standbyFailures(context: Context): Int =
+        prefs(context).getInt(PreferenceKeys.STANDBY_FAILURES, 0)
+
+    fun setStandbyFailures(context: Context, value: Int) =
+        prefs(context).edit { putInt(PreferenceKeys.STANDBY_FAILURES, value) }
+
+    /** Network signature the standby failure count belongs to; a different network resets the budget. */
+    fun standbyFailureSignature(context: Context): String =
+        prefs(context).getString(PreferenceKeys.STANDBY_FAILURE_SIGNATURE, null).orEmpty()
+
+    fun setStandbyFailureSignature(context: Context, value: String) =
+        prefs(context).edit { putString(PreferenceKeys.STANDBY_FAILURE_SIGNATURE, value) }
+
     /** Signature (mode + gateway/subnet) of the network that last carried a successful LAN connection. */
     fun lastSuccessNetworkSignature(context: Context): String =
         prefs(context).getString(PreferenceKeys.LAST_SUCCESS_NETWORK_SIGNATURE, null).orEmpty()

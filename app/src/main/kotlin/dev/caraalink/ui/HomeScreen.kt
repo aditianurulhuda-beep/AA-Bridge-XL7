@@ -175,6 +175,13 @@ internal const val CONNECT_COMMAND_TTL_MS = 120_000L
 internal fun shouldHonorConnectCommand(ageMs: Long, ttlMs: Long = CONNECT_COMMAND_TTL_MS): Boolean =
     ageMs in 0..ttlMs
 
+/** Wireless phases during which a deep-link CONNECT must be dropped, not queued. */
+internal val CONNECT_BUSY_PHASES = setOf(
+    WirelessPhase.SEARCHING,
+    WirelessPhase.CONNECTING,
+    WirelessPhase.RECONNECTING,
+)
+
 fun startLan(context: Context) {
     context.startForegroundService(
         Intent(context, UsbLinkForegroundService::class.java).setAction(UsbLinkForegroundService.ACTION_START_LAN),
@@ -516,7 +523,7 @@ fun HomeScreen(
     // Deep-link CONNECT (QS tile fallback / retry notification): validate
     // prerequisites fresh, connect at once when ready, otherwise arm the
     // guided flow to connect when it finishes. Never starts blindly.
-    LaunchedEffect(connectRequested) {
+    LaunchedEffect(connectRequested, connectRequestedAtMs) {
         if (!connectRequested) return@LaunchedEffect
         // Consume only after validation, synchronously at the end: flipping
         // the effect key mid-suspension would cancel this coroutine before
@@ -540,13 +547,14 @@ fun HomeScreen(
         } else {
             android.os.SystemClock.elapsedRealtime() - connectRequestedAtMs
         }
-        // Judge actionability from the live snapshot + fresh server state,
-        // not the polled displayState captured when this effect launched
-        // (it lags the server poll and can still say READY mid-search).
+        // Judge actionability from the live snapshot, not the polled
+        // displayState captured when this effect launched (it lags the
+        // server poll and can still say READY mid-search), and not via
+        // homeState() (its server-first precedence would call a streaming
+        // link READY when the fresh probe momentarily misses).
         val live = env.snapshot()
-        val liveState = homeState(freshServer, live.phase.isCarConnected(), live.wireless)
-            .let { if (it == HomeState.WIFI_OFF) HomeState.READY else it }
-        val actionable = liveState == HomeState.READY || liveState == HomeState.NOT_FOUND
+        val actionable = !live.phase.isCarConnected() &&
+            live.wireless !in CONNECT_BUSY_PHASES
         if (shouldHonorConnectCommand(ageMs) && actionable) {
             val freshReady = freshServer &&
                 LanNetworkModeDetector.detect(context) != LanNetworkMode.NONE &&

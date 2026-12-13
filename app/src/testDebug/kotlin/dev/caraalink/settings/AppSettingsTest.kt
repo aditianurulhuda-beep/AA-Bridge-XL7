@@ -45,6 +45,12 @@ class AppSettingsTest {
         assertEquals(123_456L, AppSettings.standbyLastAttemptMs(app))
         assertEquals(789L, AppSettings.standbyLastServerDeadNotifMs(app))
         assertEquals("HOTSPOT|192.168.43.1", AppSettings.lastSuccessNetworkSignature(app))
+        assertEquals(0, AppSettings.standbyFailures(app))
+        assertEquals("", AppSettings.standbyFailureSignature(app))
+        AppSettings.setStandbyFailures(app, 2)
+        AppSettings.setStandbyFailureSignature(app, "WIFI|192.168.1.1")
+        assertEquals(2, AppSettings.standbyFailures(app))
+        assertEquals("WIFI|192.168.1.1", AppSettings.standbyFailureSignature(app))
     }
 
     @Test

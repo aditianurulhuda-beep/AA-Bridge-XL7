@@ -109,6 +109,19 @@ class ConnectionMetricsTest {
     }
 
     @Test
+    fun stalePendingAttemptIsClearedOnNextAppOpen() {
+        ConnectionMetrics.recordConnectTap(app)
+        ConnectionMetrics.recordAttemptStarted(app, TransportKind.WIFI, viaStandby = false)
+        // Process died mid-attempt; next launch long after must not preserve it.
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(6))
+        ConnectionMetrics.recordAppOpened(app)
+
+        assertEquals(-1L, ConnectionMetrics.recordStreaming(app))
+        assertEquals(1, ConnectionMetrics.summary(app, TransportKind.WIFI).attempts)
+        assertEquals(0, ConnectionMetrics.summary(app, TransportKind.WIFI).successes)
+    }
+
+    @Test
     fun retryKeepsTheOriginalAttemptClock() {
         ConnectionMetrics.recordAttemptStarted(app, TransportKind.WIFI, viaStandby = false)
         ShadowSystemClock.advanceBy(Duration.ofSeconds(5))
