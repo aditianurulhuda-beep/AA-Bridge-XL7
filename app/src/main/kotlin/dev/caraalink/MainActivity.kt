@@ -53,9 +53,13 @@ class MainActivity : AppCompatActivity() {
      */
     private val connectCommandRequested = mutableStateOf(false)
 
+    /** When the pending connect command arrived (elapsed realtime), for Home's TTL check. */
+    private var connectCommandRequestedAtMs = 0L
+
     private fun captureConnectCommand() {
         if (LaunchSourceHolder.consumeCommand(LaunchSourceHolder.COMMAND_CONNECT)) {
             connectCommandRequested.value = true
+            connectCommandRequestedAtMs = android.os.SystemClock.elapsedRealtime()
         }
     }
 
@@ -100,7 +104,7 @@ class MainActivity : AppCompatActivity() {
         if (!skipUpdateCheckOnRecreate) {
             dev.caraalink.update.UpdateChecker.checkIfDue(this)
         }
-        LaunchSourceHolder.capture(intent)
+        LaunchSourceHolder.capture(intent, isRecreate = savedInstanceState != null)
         captureConnectCommand()
         ConnectionMetrics.recordAppOpened(this)
         maybeAutoStartOnAttach(intent, recreated = savedInstanceState != null)
@@ -143,6 +147,7 @@ class MainActivity : AppCompatActivity() {
                             onOpenSettings = { screen = Screen.SETTINGS },
                             onPermissionsRevoked = { screen = Screen.SETUP },
                             connectRequested = connectCommandRequested.value,
+                            connectRequestedAtMs = connectCommandRequestedAtMs,
                             onConnectConsumed = { connectCommandRequested.value = false },
                         )
                         Screen.SETTINGS -> SettingsScreen(

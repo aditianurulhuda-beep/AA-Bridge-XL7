@@ -41,12 +41,13 @@ object LaunchSourceHolder {
     var pendingCommand: String? = null
         internal set
 
-    fun capture(intent: Intent?) {
+    fun capture(intent: Intent?, isRecreate: Boolean = false) {
         val fromHistory = intent?.flags?.and(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
         current = resolve(intent?.action, fromHistory, intent?.getStringExtra(EXTRA_SOURCE))
-        // A relaunch from Recents replays the original intent; its command was
-        // already handled (or deliberately abandoned), so never replay it.
-        pendingCommand = if (fromHistory) null else intent?.getStringExtra(EXTRA_COMMAND)
+        // A relaunch from Recents (or an activity recreate, e.g. the language
+        // switch) replays the original intent; its command was already
+        // handled (or deliberately abandoned), so never replay it.
+        pendingCommand = if (fromHistory || isRecreate) null else intent?.getStringExtra(EXTRA_COMMAND)
     }
 
     /** Returns true exactly once when the pending command is [expected], clearing it either way. */

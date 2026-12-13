@@ -168,6 +168,13 @@ fun BrandBar(modifier: Modifier = Modifier) {
  * hotspot, MiFi). The car's IP changes per network, so it is discovered each
  * time instead of remembered.
  */
+/** How long a deep-link CONNECT stays actionable after it arrives. */
+internal const val CONNECT_COMMAND_TTL_MS = 120_000L
+
+/** True when a deep-link command aged [ageMs] is still fresh enough to honor. */
+internal fun shouldHonorConnectCommand(ageMs: Long, ttlMs: Long = CONNECT_COMMAND_TTL_MS): Boolean =
+    ageMs in 0..ttlMs
+
 fun startLan(context: Context) {
     context.startForegroundService(
         Intent(context, UsbLinkForegroundService::class.java).setAction(UsbLinkForegroundService.ACTION_START_LAN),
@@ -203,6 +210,7 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onPermissionsRevoked: () -> Unit = {},
     connectRequested: Boolean = false,
+    connectRequestedAtMs: Long = 0L,
     onConnectConsumed: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -345,7 +353,8 @@ fun HomeScreen(
     var hotspotHint by remember { mutableStateOf(false) }
 
     // Auto-continue prerequisite setup when returning from system settings.
-    // Only active while flowInProgress is true; never auto-starts the connection.
+    // Only active while flowInProgress is true; auto-starts only a pending
+    // deep-link connect (connectAfterPrereqs) once every prereq holds.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -394,6 +403,7 @@ fun HomeScreen(
                     } else {
                         flowInProgress = false
                         awaitedPrereqStep = null
+                        connectAfterPrereqs = false
                     }
                 }
                 PrereqFlowDecision.Finish -> {
@@ -401,7 +411,14 @@ fun HomeScreen(
                     awaitedPrereqStep = null
                     if (connectAfterPrereqs) {
                         connectAfterPrereqs = false
-                        startLan(context)
+                        // Re-read the live snapshot: a search auto-started
+                        // meanwhile must not be torn down by a second start.
+                        val live = ConnectionStateHolder.snapshot
+                        val busy = live.wireless == WirelessPhase.SEARCHING ||
+                            live.wireless == WirelessPhase.CONNECTING ||
+                            live.wireless == WirelessPhase.RECONNECTING ||
+                            live.phase.isCarConnected()
+                        if (!busy) startLan(context)
                     }
                 }
                 PrereqFlowDecision.Cancel -> {
@@ -439,7 +456,10 @@ fun HomeScreen(
     // Starting the flow only arms it: the RESUMED effect above is the single
     // place that opens a prereq's settings, so a tap can never open one twice
     // (tap handler + effect) or leave the flow awaiting a step nobody opened.
-    val startPrereqFlow: () -> Unit = {
+    val startPrereqFlow: (recordTap: Boolean) -> Unit = { recordTap ->
+        // Ring taps count toward tap-to-connected; deep-link arrivals do not
+        // (their tap happened outside the app, by definition of the metric).
+        if (recordTap) ConnectionMetrics.recordConnectTap(context)
         flowInProgress = true
         awaitedPrereqStep = null
         prereqFlowAttempt++
@@ -456,7 +476,7 @@ fun HomeScreen(
                     ConnectionMetrics.recordConnectTap(context)
                     startLan(context)
                 } else {
-                    startPrereqFlow()
+                    startPrereqFlow(true)
                 }
             }
             HomeState.SEARCHING, HomeState.CONNECTING -> {
@@ -482,7 +502,7 @@ fun HomeScreen(
                 if (mockMode) {
                     mockState = HomeState.READY
                 } else if (!allPrereqsReady) {
-                    startPrereqFlow()
+                    startPrereqFlow(true)
                 } else if (AppSettings.isLanReady(context)) {
                     ConnectionMetrics.recordConnectTap(context)
                     retryLan(context)
@@ -497,9 +517,14 @@ fun HomeScreen(
     // prerequisites fresh, connect at once when ready, otherwise arm the
     // guided flow to connect when it finishes. Never starts blindly.
     LaunchedEffect(connectRequested) {
-        if (!connectRequested || mockMode) return@LaunchedEffect
-        onConnectConsumed()
-        if (displayState != HomeState.READY && displayState != HomeState.NOT_FOUND) {
+        if (!connectRequested) return@LaunchedEffect
+        // Consume only after validation, synchronously at the end: flipping
+        // the effect key mid-suspension would cancel this coroutine before
+        // the (already consumed) command could act. The block after the
+        // server check contains no suspension point, so it cannot be
+        // cancelled halfway.
+        if (mockMode) {
+            onConnectConsumed()
             return@LaunchedEffect
         }
         val freshServer = try {
@@ -510,15 +535,30 @@ fun HomeScreen(
             Log.w("HomeScreen", "connect deep-link server check failed", e)
             false
         }
-        val freshReady = freshServer &&
-            LanNetworkModeDetector.detect(context) != LanNetworkMode.NONE &&
-            runCatching { AppSettings.isBluetoothEnabled(context) }.getOrDefault(false)
-        if (freshReady) {
-            startLan(context)
+        val ageMs = if (connectRequestedAtMs == 0L) {
+            0L
         } else {
-            connectAfterPrereqs = true
-            startPrereqFlow()
+            android.os.SystemClock.elapsedRealtime() - connectRequestedAtMs
         }
+        // Judge actionability from the live snapshot + fresh server state,
+        // not the polled displayState captured when this effect launched
+        // (it lags the server poll and can still say READY mid-search).
+        val live = env.snapshot()
+        val liveState = homeState(freshServer, live.phase.isCarConnected(), live.wireless)
+            .let { if (it == HomeState.WIFI_OFF) HomeState.READY else it }
+        val actionable = liveState == HomeState.READY || liveState == HomeState.NOT_FOUND
+        if (shouldHonorConnectCommand(ageMs) && actionable) {
+            val freshReady = freshServer &&
+                LanNetworkModeDetector.detect(context) != LanNetworkMode.NONE &&
+                runCatching { AppSettings.isBluetoothEnabled(context) }.getOrDefault(false)
+            if (freshReady) {
+                startLan(context)
+            } else {
+                connectAfterPrereqs = true
+                startPrereqFlow(false)
+            }
+        }
+        onConnectConsumed()
     }
     val homeTitle = when (displayState) {
         HomeState.READY -> stringResource(R.string.home_ready_title)

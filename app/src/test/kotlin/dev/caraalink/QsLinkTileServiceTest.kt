@@ -1,7 +1,9 @@
 package dev.caraalink
 
+import dev.aditixl7.R
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionPhase
+import dev.caraalink.wireless.LanNetworkMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -74,6 +76,38 @@ class QsLinkTileServiceTest {
         assertEquals(
             QsTileVisual.INACTIVE,
             qsTileVisual(ConnectionPhase.STREAMING, CarLink.NONE, standbyEnabled = false),
+        )
+        assertEquals(
+            QsTileVisual.INACTIVE,
+            qsTileVisual(ConnectionPhase.ERROR, CarLink.WIRELESS, standbyEnabled = true),
+        )
+    }
+
+    @Test
+    fun tileSubtitleNamesTheTransportWhenConnected() {
+        assertEquals(
+            R.string.qs_tile_connected_usb,
+            qsTileSubtitleRes(QsTileVisual.CONNECTED, CarLink.CABLE, LanNetworkMode.NONE),
+        )
+        assertEquals(
+            R.string.qs_tile_connected_hotspot,
+            qsTileSubtitleRes(QsTileVisual.CONNECTED, CarLink.WIRELESS, LanNetworkMode.HOTSPOT),
+        )
+        assertEquals(
+            R.string.qs_tile_connected_wifi,
+            qsTileSubtitleRes(QsTileVisual.CONNECTED, CarLink.WIRELESS, LanNetworkMode.WIFI),
+        )
+        assertEquals(
+            R.string.qs_tile_searching,
+            qsTileSubtitleRes(QsTileVisual.SEARCHING, CarLink.WIRELESS, LanNetworkMode.WIFI),
+        )
+        assertEquals(
+            R.string.qs_tile_standby,
+            qsTileSubtitleRes(QsTileVisual.STANDBY, CarLink.NONE, LanNetworkMode.NONE),
+        )
+        assertEquals(
+            R.string.qs_tile_inactive,
+            qsTileSubtitleRes(QsTileVisual.INACTIVE, CarLink.NONE, LanNetworkMode.NONE),
         )
     }
 

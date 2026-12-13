@@ -39,6 +39,15 @@ class LanNetworkModeTest {
     }
 
     @Test
+    fun validGatewayRejectsBlankAndUnspecified() {
+        assertEquals("192.168.1.1", LanNetworkModeDetector.validGateway("192.168.1.1"))
+        assertEquals(null, LanNetworkModeDetector.validGateway(null))
+        assertEquals(null, LanNetworkModeDetector.validGateway(""))
+        assertEquals(null, LanNetworkModeDetector.validGateway("  "))
+        assertEquals(null, LanNetworkModeDetector.validGateway("0.0.0.0"))
+    }
+
+    @Test
     fun signatureWithoutGatewayIsStillModeScoped() {
         assertEquals("NONE|", LanNetworkModeDetector.resolveSignature(LanNetworkMode.NONE, null))
         assertEquals("WIFI|", LanNetworkModeDetector.resolveSignature(LanNetworkMode.WIFI, null))

@@ -7,6 +7,8 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Refresh
@@ -81,12 +83,16 @@ private fun DevToolsLogsGroup(context: Context) {
                 Toast.makeText(context, R.string.dev_tools_no_logs, Toast.LENGTH_LONG).show()
             } else {
                 Log.i(TAG_DEV_TOOLS, "exportLatestLog: sharing ${file.name} (${file.length()} bytes)")
-                context.startActivity(
-                    Intent.createChooser(
-                        logger.shareFileIntent(file),
-                        context.getString(R.string.dev_tools_share_logs),
-                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
+                runCatching {
+                    context.startActivity(
+                        Intent.createChooser(
+                            logger.shareFileIntent(file),
+                            context.getString(R.string.dev_tools_share_logs),
+                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }.onFailure {
+                    Toast.makeText(context, it.toString(), Toast.LENGTH_LONG).show()
+                }
             }
         }
         SettingsRow(
@@ -172,7 +178,7 @@ private fun ConnectionHistoryDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dev_tools_connection_history)) },
         text = {
-            Column {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 if (entries.isEmpty()) {
                     Text(stringResource(R.string.dev_tools_history_empty))
                 } else {

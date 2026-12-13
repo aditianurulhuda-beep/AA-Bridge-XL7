@@ -8,6 +8,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -91,5 +93,32 @@ class ConnectionMetricsTest {
         ConnectionMetrics.recordStreaming(app)
 
         assertEquals(0.0, ConnectionMetrics.summary(app, TransportKind.WIFI).avgTapsToConnected, 0.0)
+    }
+
+    @Test
+    fun appOpenedDuringAttemptPreservesItsTaps() {
+        ConnectionMetrics.recordConnectTap(app)
+        ConnectionMetrics.recordAttemptStarted(app, TransportKind.HOTSPOT, viaStandby = true)
+        // Opening the app mid-search (e.g. to watch it) must not erase the
+        // QS tap that started this journey.
+        ConnectionMetrics.recordAppOpened(app)
+
+        ConnectionMetrics.recordStreaming(app)
+
+        assertEquals(1.0, ConnectionMetrics.summary(app, TransportKind.HOTSPOT).avgTapsToConnected, 0.0)
+    }
+
+    @Test
+    fun retryKeepsTheOriginalAttemptClock() {
+        ConnectionMetrics.recordAttemptStarted(app, TransportKind.WIFI, viaStandby = false)
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(5))
+        ConnectionMetrics.recordRetryAttempt(app)
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(3))
+
+        val durationMs = ConnectionMetrics.recordStreaming(app)
+
+        // Whole journey (8 s), not just the post-retry segment (3 s).
+        assertEquals(8_000L, durationMs)
+        assertEquals(8_000L, ConnectionMetrics.summary(app, TransportKind.WIFI).avgTimeToStreamingMs)
     }
 }

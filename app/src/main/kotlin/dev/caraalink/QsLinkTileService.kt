@@ -46,10 +46,27 @@ internal fun qsTileVisual(
     link: CarLink,
     standbyEnabled: Boolean,
 ): QsTileVisual = when {
+    phase == ConnectionPhase.ERROR -> QsTileVisual.INACTIVE
     phase == ConnectionPhase.STREAMING && link != CarLink.NONE -> QsTileVisual.CONNECTED
     link != CarLink.NONE -> QsTileVisual.SEARCHING
     standbyEnabled -> QsTileVisual.STANDBY
     else -> QsTileVisual.INACTIVE
+}
+
+/** Subtitle string for a tile [visual] state, by link transport. Pure for testing. */
+internal fun qsTileSubtitleRes(
+    visual: QsTileVisual,
+    link: CarLink,
+    lanMode: LanNetworkMode,
+): Int = when (visual) {
+    QsTileVisual.INACTIVE -> R.string.qs_tile_inactive
+    QsTileVisual.STANDBY -> R.string.qs_tile_standby
+    QsTileVisual.SEARCHING -> R.string.qs_tile_searching
+    QsTileVisual.CONNECTED -> when {
+        link == CarLink.CABLE -> R.string.qs_tile_connected_usb
+        lanMode == LanNetworkMode.HOTSPOT -> R.string.qs_tile_connected_hotspot
+        else -> R.string.qs_tile_connected_wifi
+    }
 }
 
 /**
@@ -83,6 +100,8 @@ class QsLinkTileService : TileService() {
             }
             QsTileAction.OPEN_APP -> openApp()
         }
+        // The panel may stay open after the tap; re-render from fresh state.
+        updateTileState()
     }
 
     override fun onStartListening() {
@@ -92,11 +111,15 @@ class QsLinkTileService : TileService() {
     private fun serviceIntent(action: String) =
         Intent(this, UsbLinkForegroundService::class.java).setAction(action)
 
+    /**
+     * Server + Bluetooth gate the tile; the LAN itself is deliberately not
+     * required here — arming standby before the hotspot is on is the point:
+     * the watcher fires when the network later matches.
+     */
     private fun prereqsReady(): Boolean {
         val context = applicationContext
         return dev.caraalink.aa.AndroidAutoServer.isRunning() &&
-            AppSettings.isBluetoothEnabled(context) &&
-            LanNetworkModeDetector.detect(context) != LanNetworkMode.NONE
+            AppSettings.isBluetoothEnabled(context)
     }
 
     private fun openApp() {
@@ -116,17 +139,13 @@ class QsLinkTileService : TileService() {
         val visual = qsTileVisual(snapshot.phase, snapshot.link, standby)
         val running = visual == QsTileVisual.SEARCHING || visual == QsTileVisual.CONNECTED
         tile.state = if (qsTileIsActive(running, standby)) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        tile.subtitle = when (visual) {
-            QsTileVisual.INACTIVE -> getString(R.string.qs_tile_inactive)
-            QsTileVisual.STANDBY -> getString(R.string.qs_tile_standby)
-            QsTileVisual.SEARCHING -> getString(R.string.qs_tile_searching)
-            QsTileVisual.CONNECTED -> when {
-                snapshot.link == CarLink.CABLE -> getString(R.string.qs_tile_connected_usb)
-                LanNetworkModeDetector.detect(applicationContext) == LanNetworkMode.HOTSPOT ->
-                    getString(R.string.qs_tile_connected_hotspot)
-                else -> getString(R.string.qs_tile_connected_wifi)
-            }
-        }
+        tile.subtitle = getString(
+            qsTileSubtitleRes(
+                visual,
+                snapshot.link,
+                LanNetworkModeDetector.detect(applicationContext),
+            ),
+        )
         tile.updateTile()
     }
 }

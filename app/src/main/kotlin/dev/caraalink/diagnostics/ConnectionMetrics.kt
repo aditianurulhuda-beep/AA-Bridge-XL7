@@ -20,9 +20,10 @@ enum class TransportKind { USB, HOTSPOT, WIFI }
  * - **Standby successes** — connections a QS-standby trigger started and
  *   that streamed without any further tap.
  *
- * All entry points are synchronized; the pending-attempt state lives in the
- * same preferences file so a process death mid-attempt cannot resurrect a
- * stale "first attempt" for the next run.
+ * All entry points are synchronized; pending-attempt state lives in the
+ * same preferences file, and every fresh attempt overwrites it, so a stale
+ * attempt left by a killed process can never be credited to a later run.
+ * Auto-reconnects after a success are not new attempts and are not counted.
  */
 object ConnectionMetrics {
 
@@ -62,10 +63,16 @@ object ConnectionMetrics {
     private fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** The app was (re)opened: tap counting for the next connection starts here. */
+    /**
+     * The app was (re)opened: tap counting for the next connection starts
+     * here — unless an attempt is already pending (e.g. a QS standby search
+     * under way), whose taps belong to that in-flight journey.
+     */
     @Synchronized
     fun recordAppOpened(context: Context) {
-        prefs(context).edit().putInt(KEY_PENDING_TAPS, 0).apply()
+        val p = prefs(context)
+        if (p.getBoolean(KEY_PENDING_ACTIVE, false)) return
+        p.edit().putInt(KEY_PENDING_TAPS, 0).apply()
     }
 
     /** One user tap that starts (or retries) a connection. */
@@ -91,18 +98,17 @@ object ConnectionMetrics {
     }
 
     /**
-     * The same run retries internally (tier-2 scan, reconnect backoff): the
-     * clock restarts and the run no longer counts as a first attempt, but
-     * taps and the standby origin carry over.
+     * The same run retries internally (tier-2 scan, pre-stream session
+     * restart): the run no longer counts as a first attempt, but the clock
+     * keeps running from the original attempt start — time-to-STREAMING is
+     * the whole journey, not the last retry segment. Taps and the standby
+     * origin carry over.
      */
     @Synchronized
     fun recordRetryAttempt(context: Context) {
         val p = prefs(context)
         if (!p.getBoolean(KEY_PENDING_ACTIVE, false)) return
-        p.edit()
-            .putBoolean(KEY_PENDING_FIRST, false)
-            .putLong(KEY_PENDING_START_MS, SystemClock.elapsedRealtime())
-            .apply()
+        p.edit().putBoolean(KEY_PENDING_FIRST, false).apply()
     }
 
     /**

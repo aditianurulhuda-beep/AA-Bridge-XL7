@@ -50,6 +50,13 @@ class StandbyDecisionTest {
     }
 
     @Test
+    fun deadServerReminderIsGatedOnGatewayAndBluetooth() {
+        assertEquals(StandbyDecision.WAIT, decide(serverRunning = false, gatewayMatches = false))
+        assertEquals(StandbyDecision.WAIT, decide(serverRunning = false, bluetoothEnabled = false))
+        assertEquals(StandbyDecision.WAIT, decide(serverRunning = false, lanReady = false))
+    }
+
+    @Test
     fun deadServerIsReportedEvenDuringCooldown() {
         // The reminder is throttled by its own persisted timestamp, so the
         // connect cooldown must not swallow it.

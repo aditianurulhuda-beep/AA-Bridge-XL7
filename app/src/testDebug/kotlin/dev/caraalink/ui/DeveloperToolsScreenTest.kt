@@ -6,7 +6,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import dev.caraalink.diagnostics.ConnectionHistory
 import dev.caraalink.diagnostics.ConnectionMetrics
+import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.diagnostics.TransportKind
 import dev.caraalink.ui.theme.AaBridgeTheme
 import org.junit.Assert.assertEquals
@@ -32,6 +34,7 @@ class DeveloperToolsScreenTest {
     fun resetMetrics() {
         app.getSharedPreferences("connection_metrics", android.content.Context.MODE_PRIVATE)
             .edit().clear().apply()
+        ConnectionHistory.clear(app)
     }
 
     @Test
@@ -55,6 +58,45 @@ class DeveloperToolsScreenTest {
             .performScrollTo()
             .assertExists()
         composeRule.onNodeWithText("Standby auto-connects: 1").performScrollTo().assertExists()
+    }
+
+    @Test
+    fun actionsStartTheirActivitiesAndHistoryDialogOpens() {
+        val shadowApp = org.robolectric.Shadows.shadowOf(app)
+        DiagnosticLogger(app, "app").log("seed line for export")
+
+        composeRule.setContent {
+            AaBridgeTheme {
+                DeveloperToolsScreen(onBack = {})
+            }
+        }
+
+        // Export: latest log exists. Under Robolectric the FileProvider root
+        // for external-files does not resolve, so the chooser may be
+        // replaced by the failure toast — either way the click must not
+        // crash and later actions must still work.
+        composeRule.onNodeWithText("Export latest log").performClick()
+        composeRule.waitForIdle()
+
+        // Car Preview opens the preview activity in a new task.
+        composeRule.onNodeWithText("Car Preview").performScrollTo().performClick()
+        assertEquals(
+            "dev.caraalink.aa.AaPreviewActivity",
+            shadowApp.nextStartedActivity?.component?.className,
+        )
+
+        // Connection diagnostics opens its activity.
+        composeRule.onNodeWithText("Connection diagnostics").performScrollTo().performClick()
+        assertEquals(
+            "dev.caraalink.diagnostics.ConnectionDiagnosticsActivity",
+            shadowApp.nextStartedActivity?.component?.className,
+        )
+
+        // History dialog shows the empty state and dismisses.
+        composeRule.onNodeWithText("Connection history").performScrollTo().performClick()
+        composeRule.onNodeWithText("No history yet.").assertExists()
+        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.onNodeWithText("No history yet.").assertDoesNotExist()
     }
 
     @Test
