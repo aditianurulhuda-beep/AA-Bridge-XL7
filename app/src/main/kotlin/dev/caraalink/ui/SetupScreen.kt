@@ -186,6 +186,8 @@ fun SetupScreen(onDone: () -> Unit, activity: Activity) {
                     R.string.setup_car_title,
                     R.string.setup_car_body,
                 ) {
+                    // Intentionally real, outside the mock seam: mock is a Home post-setup aid;
+                    // Setup completion needs the real carConnectedOnce.
                     TextButton(onClick = { startLan(context) }) { Text(stringResource(R.string.home_connect_wireless)) }
                 }
                 // Debug builds expose log export during setup; release hides it in About.

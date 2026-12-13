@@ -368,7 +368,11 @@ object AppSettings {
     fun isLanReady(context: Context): Boolean =
         LanNetworkModeDetector.detect(context) != LanNetworkMode.NONE
 
-    /** Debug-only mock mode: simulate connection without a head unit. */
+    /**
+     * Debug-only mock mode: simulate the head-unit link so Home's connect
+     * flow can be exercised without a real head unit. Only the link itself
+     * is faked; prerequisites, tiles, hints and gating stay real.
+     */
     fun mockMode(context: Context): Boolean =
         BuildConfig.DEBUG && prefs(context).getBoolean(PreferenceKeys.MOCK_MODE, false)
 

@@ -40,6 +40,47 @@ class AppStateTest {
     }
 
     @Test
+    fun mockSessionReplacesOnlyTheLinkState() {
+        // No mock session: the real state is shown unchanged, including the
+        // WIFI_OFF -> READY allowance and NOT_FOUND (nothing is faked away).
+        assertEquals(HomeState.READY, displayHomeState(HomeState.READY, mockSession = null))
+        assertEquals(HomeState.CONNECTED, displayHomeState(HomeState.CONNECTED, mockSession = null))
+        assertEquals(HomeState.SEARCHING, displayHomeState(HomeState.SEARCHING, mockSession = null))
+        assertEquals(HomeState.CONNECTING, displayHomeState(HomeState.CONNECTING, mockSession = null))
+        assertEquals(HomeState.NOT_FOUND, displayHomeState(HomeState.NOT_FOUND, mockSession = null))
+        assertEquals(HomeState.READY, displayHomeState(HomeState.WIFI_OFF, mockSession = null))
+
+        // Active mock session: only the simulated link state takes over.
+        assertEquals(HomeState.SEARCHING, displayHomeState(HomeState.READY, mockSession = HomeState.SEARCHING))
+        assertEquals(HomeState.CONNECTING, displayHomeState(HomeState.READY, mockSession = HomeState.CONNECTING))
+        assertEquals(HomeState.CONNECTED, displayHomeState(HomeState.READY, mockSession = HomeState.CONNECTED))
+        assertEquals(HomeState.CONNECTED, displayHomeState(HomeState.NOT_FOUND, mockSession = HomeState.CONNECTED))
+    }
+
+    @Test
+    fun mockProgressionAdvancesOnlySearchingAndConnecting() {
+        assertEquals(HomeState.CONNECTING, nextMockSessionState(HomeState.SEARCHING))
+        assertEquals(HomeState.CONNECTED, nextMockSessionState(HomeState.CONNECTING))
+        assertEquals(null, nextMockSessionState(HomeState.READY))
+        assertEquals(null, nextMockSessionState(HomeState.CONNECTED))
+        assertEquals(null, nextMockSessionState(HomeState.NOT_FOUND))
+        assertEquals(null, nextMockSessionState(HomeState.WIFI_OFF))
+        assertEquals(null, nextMockSessionState(null))
+    }
+
+    @Test
+    fun mockSessionEndsOnlyOnServerFallingEdge() {
+        assertFalse(serverStoppedDuringSession(wasRunning = true, isRunning = true))
+        assertTrue(serverStoppedDuringSession(wasRunning = true, isRunning = false))
+        assertFalse(serverStoppedDuringSession(wasRunning = false, isRunning = true))
+        // Stale false before any true observation must not end a fresh session.
+        assertFalse(serverStoppedDuringSession(wasRunning = false, isRunning = false))
+        // Null = poll not landed yet: never ends a session, seen-running or not.
+        assertFalse(serverStoppedDuringSession(wasRunning = true, isRunning = null))
+        assertFalse(serverStoppedDuringSession(wasRunning = false, isRunning = null))
+    }
+
+    @Test
     fun onlyARepeatedPlugInEventLeavesTheRunningCableSessionAlone() {
         val cable = ConnectionSnapshot(link = CarLink.CABLE)
         assertTrue(isRepeatedAttach(redelivered = true, cable))

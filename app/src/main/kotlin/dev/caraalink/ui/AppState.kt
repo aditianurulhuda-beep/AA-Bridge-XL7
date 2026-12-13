@@ -1,5 +1,8 @@
 package dev.caraalink.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.WirelessPhase
@@ -30,6 +33,47 @@ fun homeState(
     wireless == WirelessPhase.NOT_FOUND || wireless == WirelessPhase.FAILED -> HomeState.NOT_FOUND
     wireless == WirelessPhase.WIFI_OFF -> HomeState.WIFI_OFF
     else -> HomeState.READY
+}
+
+/**
+ * The state Home shows. Only an active mock session ([mockSession]) replaces
+ * the simulated head-unit link state; with none, the real [state] is shown
+ * unchanged, including the WIFI_OFF -> READY allowance (LAN also works over
+ * a phone hotspot, so WIFI_OFF must not hide the connect button). Mock mode
+ * must never fake anything else: prerequisites, tiles and hints keep
+ * reasoning about the real values.
+ */
+internal fun displayHomeState(state: HomeState, mockSession: HomeState?): HomeState =
+    mockSession ?: if (state == HomeState.WIFI_OFF) HomeState.READY else state
+
+/** Next mock step after its delay: SEARCHING -> CONNECTING -> CONNECTED, else null (no advance). */
+internal fun nextMockSessionState(current: HomeState?): HomeState? = when (current) {
+    HomeState.SEARCHING -> HomeState.CONNECTING
+    HomeState.CONNECTING -> HomeState.CONNECTED
+    else -> null
+}
+
+/**
+ * True only on a falling edge: the server was seen running, now it is known
+ * not to be. A null [isRunning] means the poll has not landed yet, so it
+ * never ends a session.
+ */
+internal fun serverStoppedDuringSession(wasRunning: Boolean, isRunning: Boolean?): Boolean =
+    wasRunning && isRunning == false
+
+/**
+ * Process-wide mock session, like the real link persisting in its service:
+ * it survives navigating away from Home and back. Timers only run while
+ * Home is composed; returning restarts the current step's delay.
+ */
+internal object MockLinkSessionHolder {
+    var state: HomeState? by mutableStateOf(null)
+
+    /**
+     * Whether the server poll was observed true during the current session;
+     * hoisted so it survives Home disposal like [state].
+     */
+    var sawServerRunning: Boolean = false
 }
 
 /** The car the last search was for, so Try again doesn't silently switch to the remembered one. */
