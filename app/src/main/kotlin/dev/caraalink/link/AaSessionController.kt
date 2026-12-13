@@ -294,6 +294,7 @@ class AaSessionController(
         main.removeCallbacks(aaWatchdogTick)
         AaSessionProbe.active?.stop()
         // A warm restart needs a moment for gearhead to tear down the old session.
+        cancelPendingRestart()
         val restart = Runnable {
             if (CarSession.mayAutoOpenAa(isReleased(), display.screen)) openAndroidAuto()
         }

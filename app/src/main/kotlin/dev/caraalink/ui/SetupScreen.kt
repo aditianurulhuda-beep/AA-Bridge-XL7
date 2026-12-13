@@ -114,7 +114,7 @@ fun SetupScreen(onDone: () -> Unit, activity: Activity) {
 
     // Re-check everything while visible: permissions change in system settings, the server in Android Auto.
     var setupDone by remember { mutableStateOf(false) }
-    rememberPolling(SETUP_POLL_MS) {
+    rememberPolling(SETUP_POLL_MS, true, env) {
         if (!setupDone) {
             val running = env.serverRunning()
             step = progress(context, running).currentStep()
