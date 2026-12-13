@@ -16,6 +16,10 @@ fun gitSha(short: Int = 10): String = runCatching {
     providers.exec { commandLine("git", "rev-parse", "--short=$short", "HEAD") }.standardOutput.asText.get().trim()
 }.getOrDefault("unknown")
 
+/** Computed once per build invocation instead of once per variant/output. */
+val buildGitSha = gitSha()
+val apkGitSha = gitSha(8)
+
 detekt {
     buildUponDefaultConfig = true
     allRules = false
@@ -42,7 +46,7 @@ android {
         targetSdk = 34
         versionCode = 31
         versionName = "1.5.0"
-        buildConfigField("String", "GIT_SHA", "\"${gitSha()}\"")
+        buildConfigField("String", "GIT_SHA", "\"$buildGitSha\"")
     }
 
     buildFeatures {
@@ -106,7 +110,7 @@ android {
         outputs.configureEach {
             val output = this as? com.android.build.gradle.internal.api.ApkVariantOutputImpl
             if (isDebug) {
-                output?.outputFileName = "AA-Bridge-${gitSha(8)}.apk"
+                output?.outputFileName = "AA-Bridge-$apkGitSha.apk"
             }
         }
     }

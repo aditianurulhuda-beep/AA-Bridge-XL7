@@ -106,10 +106,6 @@ object AppSettings {
         putString(PreferenceKeys.WIRELESS_CAR_ADDRESS, car?.address)
     }
 
-    /** LAN mode is chosen explicitly via the LAN button. Auto-connect on app open
-     * stays with Wi-Fi Direct's remembered car to avoid session churn while the
-     * driver is still setting up a hotspot. */
-    fun lanMode(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.WIRELESS_LAN_MODE, false)
     fun resolutionMode(context: Context): ResolutionMode =
         when (prefs(context).getString(PreferenceKeys.VIDEO_RESOLUTION_MODE, "auto")) {
             "custom" -> ResolutionMode.CUSTOM
@@ -314,17 +310,10 @@ object AppSettings {
         prefs(context).edit { putString(PreferenceKeys.CHANGELOG_LAST_SEEN_VERSION, value) }
     /** Persisted connection mode override: "auto", "usb", or "wireless". */
     fun connectionModeOverride(context: Context): String =
-        prefs(context).getString("connection_mode_override", "auto") ?: "auto"
+        prefs(context).getString(PreferenceKeys.CONNECTION_MODE_OVERRIDE, "auto") ?: "auto"
 
     fun setConnectionModeOverride(context: Context, mode: String) =
-        prefs(context).edit().putString("connection_mode_override", mode).apply()
-
-    /** Persisted LAN mode: "hotspot" or "wifi". */
-    fun linkMode(context: Context): String =
-        prefs(context).getString("lan_mode", "hotspot") ?: "hotspot"
-
-    fun setLinkMode(context: Context, mode: String) =
-        prefs(context).edit().putString("lan_mode", mode).apply()
+        prefs(context).edit { putString(PreferenceKeys.CONNECTION_MODE_OVERRIDE, mode) }
 
     /** True when Wi-Fi is turned on (regardless of whether connected to a network). */
     fun isWifiEnabled(context: Context): Boolean {
@@ -347,7 +336,7 @@ object AppSettings {
         BuildConfig.DEBUG && prefs(context).getBoolean(PreferenceKeys.MOCK_MODE, false)
 
     fun setMockMode(context: Context, on: Boolean) =
-        prefs(context).edit().putBoolean(PreferenceKeys.MOCK_MODE, on).apply()
+        prefs(context).edit { putBoolean(PreferenceKeys.MOCK_MODE, on) }
 
     /** True when Bluetooth is turned on. */
     fun isBluetoothEnabled(context: Context): Boolean {

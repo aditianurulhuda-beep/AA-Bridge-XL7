@@ -43,9 +43,6 @@ class MainActivity : AppCompatActivity() {
         private const val TAG = "MainActivity"
     }
 
-    // Set where the intent arrives (onCreate/onNewIntent), read in onResume: onStart runs before onNewIntent.
-    private var carLaunchPending = false
-
     /**
      * A `COMMAND_CONNECT` deep-link (QS tile fallback, retry notification)
      * arrived and awaits Home's prerequisite validation. Compose state so
@@ -113,7 +110,6 @@ class MainActivity : AppCompatActivity() {
         ConnectionMetrics.recordAppOpened(this)
         maybeAutoStartOnAttach(intent, recreated = savedInstanceState != null)
         maybeStartAaTls(intent)
-        carLaunchPending = launchedByCar(intent)
         val firstScreen = if (
             AppSettings.setupComplete(this) &&
             dev.caraalink.ui.permissionsGranted(this)
@@ -339,7 +335,6 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         applyUiOrientationFromPrefs()
-        carLaunchPending = false
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -376,7 +371,6 @@ class MainActivity : AppCompatActivity() {
         LaunchSourceHolder.capture(intent)
         captureConnectCommand()
         ConnectionMetrics.recordAppOpened(this)
-        carLaunchPending = launchedByCar(intent)
         maybeAutoStartOnAttach(intent)
         maybeStartAaTls(intent)
     }

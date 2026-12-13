@@ -398,7 +398,7 @@ class UsbLinkForegroundService : Service() {
         ConnectionMetrics.recordAttemptEnded(this)
         // Abnormal destroys skip cleanUp(): never leak the standby watcher,
         // its receivers, or its recheck loop past the service's life.
-        unregisterStandbyCallback()
+        standbyWatcher.unregister()
         closeWireless(disconnect = true)
         session?.stop()
         session = null
@@ -684,7 +684,7 @@ class UsbLinkForegroundService : Service() {
             armWirelessTimeout(CONNECT_TIMEOUT_MS) { onAttemptFailed() }
             return
         }
-        endWireless(phaseAfterFailedAttempt())
+        endWireless(WirelessPhase.FAILED)
     }
 
     private fun onWirelessStreaming() {
@@ -967,8 +967,8 @@ class UsbLinkForegroundService : Service() {
         // ACTION_STOP exit which never passes through disableStandby().
         AppSettings.setStandbyFailures(this, 0)
         startForegroundWithMic(wireless = true)
-        registerStandbyCallback()
-        maybeTriggerStandbyConnect()
+        standbyWatcher.register()
+        if (standbyMode) standbyWatcher.maybeTrigger()
         // No snapshot change may follow (trigger waits), so sync the tile explicitly.
         lastTileVisualKey = null
         requestQsTileSync(ConnectionStateHolder.snapshot)
@@ -980,21 +980,13 @@ class UsbLinkForegroundService : Service() {
         // Explicitly leaving standby resets the per-network attempt budget:
         // re-arming is a fresh user decision.
         AppSettings.setStandbyFailures(this, 0)
-        unregisterStandbyCallback()
+        standbyWatcher.unregister()
         lastTileVisualKey = null
         requestQsTileSync(ConnectionStateHolder.snapshot)
     }
 
-    private fun registerStandbyCallback() = standbyWatcher.register()
-
-    private fun unregisterStandbyCallback() = standbyWatcher.unregister()
-
-    private fun maybeTriggerStandbyConnect() {
-        if (standbyMode) standbyWatcher.maybeTrigger()
-    }
-
     private fun cleanUp() {
-        unregisterStandbyCallback()
+        standbyWatcher.unregister()
         standbyMode = false
         AppSettings.setStandbyEnabled(this, false)
         // The service is gone: any pending metrics attempt is over.
@@ -1161,12 +1153,6 @@ class UsbLinkForegroundService : Service() {
             snapshot.phase == ConnectionPhase.ERROR &&
                 previous != ConnectionPhase.ERROR &&
                 snapshot.link != CarLink.WIRELESS
-
-        /**
-         * XL7 head units close their mirror ports after a drop and never reopen them,
-         * so a failed attempt always gives up instead of retrying with backoff.
-         */
-        internal fun phaseAfterFailedAttempt(): WirelessPhase = WirelessPhase.FAILED
 
         /** Backoff before wireless reconnect attempt [attempt] (1-based): 5s, 10s, 15s. */
         internal fun wirelessReconnectDelayMs(attempt: Int): Long =

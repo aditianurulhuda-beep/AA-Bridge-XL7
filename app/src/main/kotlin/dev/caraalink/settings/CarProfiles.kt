@@ -16,16 +16,16 @@ object CarProfiles {
 
     /** Keys worth remembering per car; everything else in Settings is phone-wide, not car-specific. */
     private val PROFILE_KEYS = listOf(
-        "car_orientation",
-        "video_resolution_mode",
-        "video_resolution_custom_width",
-        "video_resolution_custom_height",
-        "video_frame_rate",
-        "video_bitrate_kbps",
-        "video_dpi_auto",
-        "video_dpi_manual",
-        "aa_fill_mode",
-        "aa_audio_route",
+        PreferenceKeys.CAR_ORIENTATION,
+        PreferenceKeys.VIDEO_RESOLUTION_MODE,
+        PreferenceKeys.VIDEO_RESOLUTION_CUSTOM_WIDTH,
+        PreferenceKeys.VIDEO_RESOLUTION_CUSTOM_HEIGHT,
+        PreferenceKeys.VIDEO_FRAME_RATE,
+        PreferenceKeys.VIDEO_BITRATE_KBPS,
+        PreferenceKeys.VIDEO_DPI_AUTO,
+        PreferenceKeys.VIDEO_DPI_MANUAL,
+        PreferenceKeys.AA_FILL_MODE,
+        PreferenceKeys.AA_AUDIO_ROUTE,
     )
 
     private fun store(context: Context) = context.getSharedPreferences(PREFS_FILE, Context.MODE_PRIVATE)

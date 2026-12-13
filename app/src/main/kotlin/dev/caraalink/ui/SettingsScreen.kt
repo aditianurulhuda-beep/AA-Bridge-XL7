@@ -28,8 +28,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -645,7 +643,7 @@ private fun notifyVideoChanged(context: android.content.Context) {
 
 @Composable
 private fun AdvancedSwitchRow(titleRes: Int, initial: Boolean, onSet: (Boolean) -> Unit) {
-    var on by remember { mutableStateOf(initial) }
+    var on by remember(initial) { mutableStateOf(initial) }
     DashGroup {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -675,7 +673,7 @@ private fun DpiAutoRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
 
 @Composable
 private fun AdvancedNumberRow(titleRes: Int, initial: Int, onSave: (Int) -> Unit) {
-    var text by remember { mutableStateOf(initial.toString()) }
+    var text by remember(initial) { mutableStateOf(initial.toString()) }
     val focusManager = LocalFocusManager.current
     DashGroup {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

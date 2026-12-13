@@ -188,10 +188,6 @@ fun startLan(context: Context) {
     )
 }
 
-private fun retryLan(context: Context) {
-    startLan(context)
-}
-
 private fun stopLink(context: Context) {
     val intent = Intent(context, UsbLinkForegroundService::class.java)
         .setAction(UsbLinkForegroundService.ACTION_STOP)
@@ -512,7 +508,7 @@ fun HomeScreen(
                     startPrereqFlow(true)
                 } else if (AppSettings.isLanReady(context)) {
                     ConnectionMetrics.recordConnectTap(context)
-                    retryLan(context)
+                    startLan(context)
                 } else {
                     hotspotHint = true
                 }
@@ -980,7 +976,7 @@ private fun HomeActions(
                 },
             )
             Spacer(Modifier.height(4.dp))
-            DashLink(stringResource(R.string.home_try_again)) { retryLan(context) }
+            DashLink(stringResource(R.string.home_try_again)) { startLan(context) }
         }
     }
 

@@ -85,12 +85,9 @@ class AppSettingsTest {
     }
 
     @Test
-    fun linkAndConnectionModesRoundTrip() {
-        assertEquals("hotspot", AppSettings.linkMode(app))
+    fun connectionModeOverrideRoundTrips() {
         assertEquals("auto", AppSettings.connectionModeOverride(app))
-        AppSettings.setLinkMode(app, "wifi")
         AppSettings.setConnectionModeOverride(app, "wireless")
-        assertEquals("wifi", AppSettings.linkMode(app))
         assertEquals("wireless", AppSettings.connectionModeOverride(app))
     }
 

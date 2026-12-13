@@ -57,6 +57,10 @@ jobs:
             exit 1
           fi
 
+      # Gate: tests, lint and detekt must pass before anything is published.
+      - name: Test, lint and detekt gate
+        run: ./gradlew testDebugUnitTest lint detektMain --no-daemon
+
       - name: Build release APK
         run: ./gradlew assembleRelease
 
