@@ -90,8 +90,17 @@
             </intent-filter>
         </receiver>
 
+        <!-- Quick Settings tile. The system only lists tile services that
+             *require* BIND_QUICK_SETTINGS_TILE, so that permission is what makes
+             the tile appear in the QS editor; label/icon are the tile defaults.
+             ACTIVE_TILE must be the boolean true: it is what makes the
+             TileService.requestListeningState() calls from the link service
+             actually reach the tile while the panel is closed (declared as a
+             resource it reads back as false and every refresh is dropped). -->
         <service
             android:name="dev.caraalink.QsLinkTileService"
+            android:label="@string/app_name"
+            android:icon="@drawable/ic_stat_bridge"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
             android:exported="false">
             <intent-filter>
@@ -99,7 +108,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.service.quicksettings.ACTIVE_TILE"
-                android:resource="@xml/qs_link_tile" />
+                android:value="true" />
         </service>
 
         <provider
