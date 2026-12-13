@@ -75,17 +75,37 @@ internal fun qsTileSubtitleRes(
 }
 
 /**
+ * Identity of the tile's OPEN_APP PendingIntent. Kept apart from the FGS /
+ * retry / boot open-app identities (request codes 41-44): PendingIntent
+ * equality ignores extras, so sharing one would hand back an earlier record
+ * without this deep-link.
+ */
+internal const val QS_TILE_REQUEST_OPEN_APP = 45
+internal const val QS_TILE_ACTION_OPEN_APP = "dev.caraalink.action.TILE_OPEN_APP"
+
+/**
  * Intent for the tile's OPEN_APP action: the validated deep-link Home walks
  * before connecting. Kept pure so the crash-prone flags can be tested: the
  * tile is a Service, so a plain startActivity() without
  * FLAG_ACTIVITY_NEW_TASK throws AndroidRuntimeException.
  */
 internal fun qsTileOpenAppIntent(context: Context): Intent =
-    Intent(context, MainActivity::class.java).apply {
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        putExtra(LaunchSourceHolder.EXTRA_SOURCE, LaunchSourceHolder.SOURCE_QS_TILE)
-        putExtra(LaunchSourceHolder.EXTRA_COMMAND, LaunchSourceHolder.COMMAND_CONNECT)
-    }
+    Intent(context, MainActivity::class.java)
+        .setAction(QS_TILE_ACTION_OPEN_APP)
+        .apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            putExtra(LaunchSourceHolder.EXTRA_SOURCE, LaunchSourceHolder.SOURCE_QS_TILE)
+            putExtra(LaunchSourceHolder.EXTRA_COMMAND, LaunchSourceHolder.COMMAND_CONNECT)
+        }
+
+/** API 34+ form of [qsTileOpenAppIntent], with its own PendingIntent identity. */
+internal fun qsTileOpenAppPendingIntent(context: Context): PendingIntent =
+    PendingIntent.getActivity(
+        context,
+        QS_TILE_REQUEST_OPEN_APP,
+        qsTileOpenAppIntent(context),
+        PendingIntent.FLAG_IMMUTABLE,
+    )
 
 /**
  * The "AA-Bridge XL7" Quick Settings tile. Tapping it toggles the link:
@@ -107,13 +127,17 @@ class QsLinkTileService : TileService() {
         ) {
             QsTileAction.STOP_ALL -> {
                 AppSettings.setStandbyEnabled(context, false)
-                startService(serviceIntent(UsbLinkForegroundService.ACTION_STOP))
+                // A refused background service start must not crash the tap;
+                // there is nothing else to fall back to here.
+                runCatching { startService(serviceIntent(UsbLinkForegroundService.ACTION_STOP)) }
             }
             QsTileAction.STANDBY_OFF -> {
                 // Flip the pref synchronously so the immediate re-render
                 // below does not read the stale value before the service runs.
+                // Also what keeps the tile honest if the start is refused
+                // (e.g. a reboot left the pref set but no service running).
                 AppSettings.setStandbyEnabled(context, false)
-                startService(serviceIntent(UsbLinkForegroundService.ACTION_STANDBY_OFF))
+                runCatching { startService(serviceIntent(UsbLinkForegroundService.ACTION_STANDBY_OFF)) }
             }
             QsTileAction.STANDBY_ON -> {
                 ConnectionMetrics.recordConnectTap(context)
@@ -142,30 +166,30 @@ class QsLinkTileService : TileService() {
      * Server + Bluetooth gate the tile; the LAN itself is deliberately not
      * required here — arming standby before the hotspot is on is the point:
      * the watcher fires when the network later matches.
+     *
+     * Bluetooth is probed defensively: `adapter.isEnabled` throws
+     * SecurityException without BLUETOOTH_CONNECT (revoked, or not granted
+     * yet on a fresh install), and this runs on the main thread inside a tile
+     * tap. Reporting "not ready" routes to OPEN_APP, which is the flow that
+     * asks for the permission — the same guard HomeScreen already uses.
      */
     private fun prereqsReady(): Boolean {
         val context = applicationContext
         return qsTilePrereqsReady(
             dev.caraalink.aa.AndroidAutoServer.isRunning(),
-            AppSettings.isBluetoothEnabled(context),
+            // Bluetooth is probed defensively: adapter.isEnabled can throw
+            // SecurityException without BLUETOOTH_CONNECT (API 31+).
+            runCatching { AppSettings.isBluetoothEnabled(context) }.getOrDefault(false),
         )
     }
 
     private fun openApp() {
         // Same validated deep-link as the retry notification: Home walks the
         // prerequisite flow first, then connects once ready.
-        val intent = qsTileOpenAppIntent(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startActivityAndCollapse(
-                PendingIntent.getActivity(
-                    this,
-                    0,
-                    intent,
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-                ),
-            )
+            startActivityAndCollapse(qsTileOpenAppPendingIntent(this))
         } else {
-            startLegacyCollapse(intent)
+            startLegacyCollapse(qsTileOpenAppIntent(this))
         }
     }
 

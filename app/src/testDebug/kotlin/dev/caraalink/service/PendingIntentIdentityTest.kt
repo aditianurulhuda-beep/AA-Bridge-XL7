@@ -1,5 +1,7 @@
 package dev.caraalink.service
 
+import dev.caraalink.QS_TILE_ACTION_OPEN_APP
+import dev.caraalink.QS_TILE_REQUEST_OPEN_APP
 import dev.caraalink.ui.LaunchSourceHolder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -71,12 +73,14 @@ class PendingIntentIdentityTest {
             UsbLinkForegroundService.ACTION_RETRY_CONNECT,
             UsbLinkForegroundService.ACTION_STOP,
             ACTION_STANDBY_RESUME,
+            QS_TILE_ACTION_OPEN_APP,
         )
         val codes = listOf(
             UsbLinkForegroundService.REQUEST_OPEN_APP,
             UsbLinkForegroundService.REQUEST_RETRY_CONNECT,
             UsbLinkForegroundService.REQUEST_STOP,
             REQUEST_STANDBY_RESUME,
+            QS_TILE_REQUEST_OPEN_APP,
         )
         assertEquals(actions.size, actions.toSet().size)
         assertEquals(codes.size, codes.toSet().size)
