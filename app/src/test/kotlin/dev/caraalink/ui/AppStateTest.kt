@@ -58,6 +58,26 @@ class AppStateTest {
     }
 
     @Test
+    fun mockProgressionAdvancesOnlySearchingAndConnecting() {
+        assertEquals(HomeState.CONNECTING, nextMockSessionState(HomeState.SEARCHING))
+        assertEquals(HomeState.CONNECTED, nextMockSessionState(HomeState.CONNECTING))
+        assertEquals(null, nextMockSessionState(HomeState.READY))
+        assertEquals(null, nextMockSessionState(HomeState.CONNECTED))
+        assertEquals(null, nextMockSessionState(HomeState.NOT_FOUND))
+        assertEquals(null, nextMockSessionState(HomeState.WIFI_OFF))
+        assertEquals(null, nextMockSessionState(null))
+    }
+
+    @Test
+    fun mockSessionEndsOnlyOnServerFallingEdge() {
+        assertFalse(serverStoppedDuringSession(wasRunning = true, isRunning = true))
+        assertTrue(serverStoppedDuringSession(wasRunning = true, isRunning = false))
+        assertFalse(serverStoppedDuringSession(wasRunning = false, isRunning = true))
+        // Stale false before any true observation must not end a fresh session.
+        assertFalse(serverStoppedDuringSession(wasRunning = false, isRunning = false))
+    }
+
+    @Test
     fun onlyARepeatedPlugInEventLeavesTheRunningCableSessionAlone() {
         val cable = ConnectionSnapshot(link = CarLink.CABLE)
         assertTrue(isRepeatedAttach(redelivered = true, cable))

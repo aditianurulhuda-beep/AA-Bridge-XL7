@@ -48,6 +48,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,6 +86,7 @@ import dev.caraalink.wireless.LanNetworkMode
 import dev.caraalink.wireless.LanNetworkModeDetector
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -190,10 +192,6 @@ fun startLan(context: Context) {
     )
 }
 
-private fun retryLan(context: Context) {
-    startLan(context)
-}
-
 private fun stopLink(context: Context) {
     val intent = Intent(context, UsbLinkForegroundService::class.java)
         .setAction(UsbLinkForegroundService.ACTION_STOP)
@@ -269,29 +267,50 @@ fun HomeScreen(
     // Home shows the real state. Nothing else is faked: server polling, LAN
     // detection, the tiles, the prerequisite flow and deep-link validation
     // all keep their real values and gating, exactly as without mock mode.
-    var mockSessionState by remember { mutableStateOf<HomeState?>(null) }
-    LaunchedEffect(mockSessionState, mockMode, serverRunning) {
-        // No mock mode, or the AA server stopped: end the simulated session.
-        // The server check is real (homeState puts it first), so a mock
-        // CONNECTED must not paper over the server going away.
-        if (!mockMode || !serverRunning) {
-            mockSessionState = null
+    // The session lives in MockLinkSessionHolder so it survives navigating
+    // away from Home, like the real link persists in its service.
+    val mockSessionState = MockLinkSessionHolder.state
+    var sawServerRunningDuringSession by remember { mutableStateOf(false) }
+    LaunchedEffect(mockSessionState, mockMode) {
+        if (!mockMode) {
+            MockLinkSessionHolder.state = null
             return@LaunchedEffect
         }
-        when (mockSessionState) {
-            HomeState.SEARCHING -> { delay(MOCK_SEARCH_DELAY_MS); mockSessionState = HomeState.CONNECTING }
-            HomeState.CONNECTING -> { delay(MOCK_CONNECT_DELAY_MS); mockSessionState = HomeState.CONNECTED }
-            else -> {}
+        val delayMs = when (mockSessionState) {
+            HomeState.SEARCHING -> MOCK_SEARCH_DELAY_MS
+            HomeState.CONNECTING -> MOCK_CONNECT_DELAY_MS
+            else -> return@LaunchedEffect
+        }
+        delay(delayMs)
+        MockLinkSessionHolder.state = nextMockSessionState(mockSessionState) ?: return@LaunchedEffect
+    }
+    // End the session only on a falling edge of the polled server: a stale
+    // false before any true observation (fresh-probe starts lag the poll)
+    // must not kill a just-started session.
+    LaunchedEffect(mockSessionState, serverRunning) {
+        if (mockSessionState == null) {
+            sawServerRunningDuringSession = false
+            return@LaunchedEffect
+        }
+        if (serverRunning) {
+            sawServerRunningDuringSession = true
+        } else if (serverStoppedDuringSession(sawServerRunningDuringSession, serverRunning)) {
+            MockLinkSessionHolder.state = null
+            sawServerRunningDuringSession = false
         }
     }
     val mockSessionActive = mockMode && mockSessionState != null
     // The single seam where mock mode diverges: starting the link to the
     // head unit. Every caller keeps its real gating (prerequisites, fresh
     // checks, cooldowns) and metrics recording; only this call is swapped.
-    val startConnect: () -> Unit = {
-        if (mockMode) mockSessionState = HomeState.SEARCHING else startLan(context)
+    // Remembered so its instance stays stable for rememberUpdatedState below
+    // (a fresh lambda per recomposition would loop via the SideEffect write).
+    val startConnect: () -> Unit = remember(context, mockMode) {
+        { if (mockMode) MockLinkSessionHolder.state = HomeState.SEARCHING else startLan(context) }
     }
     val displayState = displayHomeState(state, mockSessionState?.takeIf { mockSessionActive })
+    val currentStartConnect by rememberUpdatedState(startConnect)
+    val currentDisplayState by rememberUpdatedState(displayState)
     // Auto-start when Wi-Fi becomes available (if enabled). Cooldown 10s.
     val autoStartEnabled = AppSettings.autoStartOnHeadUnit(context)
     val scope = rememberCoroutineScope()
@@ -316,7 +335,7 @@ fun HomeScreen(
                     val now = System.currentTimeMillis()
                     if (now - lastAutoStart < 10_000) return
                     lastAutoStart = now
-                    startConnect()
+                    currentStartConnect()
                 }
             }
             val req = android.net.NetworkRequest.Builder()
@@ -332,14 +351,16 @@ fun HomeScreen(
         if (!autoStartEnabled || displayState != HomeState.READY) {
             onDispose { }
         } else {
+            var pendingJob: Job? = null
             val receiver = object : android.content.BroadcastReceiver() {
                 override fun onReceive(ctx: android.content.Context, intent: android.content.Intent) {
                     val state = intent.getIntExtra(android.net.wifi.WifiManager.EXTRA_WIFI_STATE, -1)
                     if (state == 13) { // WIFI_AP_STATE_ENABLED
-                        scope.launch {
+                        pendingJob?.cancel()
+                        pendingJob = scope.launch {
                             kotlinx.coroutines.delay(5000)
-                            if (AppSettings.isLanReady(ctx) && displayState == HomeState.READY) {
-                                startConnect()
+                            if (AppSettings.isLanReady(ctx) && currentDisplayState == HomeState.READY) {
+                                currentStartConnect()
                             }
                         }
                     }
@@ -347,7 +368,10 @@ fun HomeScreen(
             }
             val filter = android.content.IntentFilter("android.net.wifi.WIFI_AP_STATE_CHANGED")
             context.registerReceiver(receiver, filter)
-            onDispose { runCatching { context.unregisterReceiver(receiver) } }
+            onDispose {
+                pendingJob?.cancel()
+                runCatching { context.unregisterReceiver(receiver) }
+            }
         }
     }
 
@@ -437,12 +461,12 @@ fun HomeScreen(
                         // meanwhile must not be torn down by a second start.
                         // A mock session counts as busy for the same reason.
                         val live = ConnectionStateHolder.snapshot
-                        val busy = mockSessionState != null ||
+                        val busy = MockLinkSessionHolder.state != null ||
                             live.wireless == WirelessPhase.SEARCHING ||
                             live.wireless == WirelessPhase.CONNECTING ||
                             live.wireless == WirelessPhase.RECONNECTING ||
                             live.phase.isCarConnected()
-                        if (!busy) startConnect()
+                        if (!busy) currentStartConnect()
                     }
                 }
                 PrereqFlowDecision.Cancel -> {
@@ -465,8 +489,9 @@ fun HomeScreen(
         hotspotHint = false
     }
     // Remember the network gateway on successful connection, for auto-start gating.
+    // A mock CONNECTED must not overwrite the real gateway (live holder read).
     LaunchedEffect(displayState) {
-        if (displayState == HomeState.CONNECTED) {
+        if (displayState == HomeState.CONNECTED && MockLinkSessionHolder.state == null) {
             val wm = context.getSystemService(android.content.Context.WIFI_SERVICE)
                 as? android.net.wifi.WifiManager
             val g = wm?.dhcpInfo?.gateway ?: 0
@@ -496,7 +521,7 @@ fun HomeScreen(
                     AppSettings.isBluetoothEnabled(context)
                 ) {
                     ConnectionMetrics.recordConnectTap(context)
-                    startConnect()
+                    currentStartConnect()
                 } else {
                     startPrereqFlow(true)
                 }
@@ -504,7 +529,7 @@ fun HomeScreen(
             HomeState.SEARCHING, HomeState.CONNECTING -> {
                 Log.i("HomeScreen", "tap stop while $tapped")
                 if (mockSessionActive) {
-                    mockSessionState = null
+                    MockLinkSessionHolder.state = null
                 } else {
                     ConnectionStateHolder.update {
                         it.copy(phase = ConnectionPhase.DISCONNECTED, wireless = WirelessPhase.IDLE)
@@ -514,7 +539,7 @@ fun HomeScreen(
             }
             HomeState.CONNECTED -> {
                 if (mockSessionActive) {
-                    mockSessionState = null
+                    MockLinkSessionHolder.state = null
                 } else {
                     stopLink(context)
                 }
@@ -525,7 +550,7 @@ fun HomeScreen(
                     startPrereqFlow(true)
                 } else if (AppSettings.isLanReady(context)) {
                     ConnectionMetrics.recordConnectTap(context)
-                    startConnect()
+                    currentStartConnect()
                 } else {
                     hotspotHint = true
                 }
@@ -564,13 +589,13 @@ fun HomeScreen(
         val live = env.snapshot()
         val actionable = !live.phase.isCarConnected() &&
             live.wireless !in CONNECT_BUSY_PHASES &&
-            mockSessionState == null
+            MockLinkSessionHolder.state == null
         if (shouldHonorConnectCommand(ageMs) && actionable) {
             val freshReady = freshServer &&
                 LanNetworkModeDetector.detect(context) != LanNetworkMode.NONE &&
                 runCatching { AppSettings.isBluetoothEnabled(context) }.getOrDefault(false)
             if (freshReady) {
-                startConnect()
+                currentStartConnect()
             } else {
                 connectAfterPrereqs = true
                 startPrereqFlow(false)
@@ -594,12 +619,15 @@ fun HomeScreen(
     } else {
         null
     }
-    val allReady = serverRunning && hotspotEnabled && bluetoothEnabled && connection.link != CarLink.NONE
+    // Only the link is synthetic while a mock session is active; every
+    // prerequisite input (server, Bluetooth, detected mode) stays real.
+    val hintConnection = if (mockSessionActive) connection.copy(link = CarLink.WIRELESS) else connection
+    val allReady = serverRunning && hotspotEnabled && bluetoothEnabled && hintConnection.link != CarLink.NONE
     val hintRes = if (!allReady) {
         workflowHint(
             displayState,
             HomePrereqs(serverRunning, bluetoothEnabled, connectionMode == "wireless", detectedMode),
-            connection,
+            hintConnection,
         )
     } else {
         null
@@ -639,7 +667,7 @@ fun HomeScreen(
                         ),
                         onDismissTurnOffPrompt = { showTurnOffServerPrompt = false },
                     )
-                    HomeActions(displayState)
+                    HomeActions(displayState, onRetry = currentStartConnect)
                     if (hintRes != null) {
                         Text(
                             stringResource(hintRes),
@@ -701,7 +729,7 @@ fun HomeScreen(
                     )
                 }
                 Spacer(Modifier.height(16.dp))
-                HomeActions(displayState)
+                HomeActions(displayState, onRetry = currentStartConnect)
                 // Debug builds keep the log export on the home screen for testers.
                 // Release builds tuck it away in Settings, About instead.
                 if (BuildConfig.DEBUG) {
@@ -962,6 +990,7 @@ private fun ModeAndTiles(
 @Composable
 private fun HomeActions(
     state: HomeState,
+    onRetry: () -> Unit,
 ) {
     val context = LocalContext.current
     when (state) {
@@ -989,7 +1018,7 @@ private fun HomeActions(
                 },
             )
             Spacer(Modifier.height(4.dp))
-            DashLink(stringResource(R.string.home_try_again)) { retryLan(context) }
+            DashLink(stringResource(R.string.home_try_again), onRetry)
         }
     }
 

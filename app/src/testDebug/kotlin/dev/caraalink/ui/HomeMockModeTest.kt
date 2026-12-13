@@ -25,7 +25,11 @@ import org.robolectric.annotation.Config
  * guided flow — must behave exactly as without mock mode. In Robolectric
  * there is no Wi-Fi/hotspot (detector says NONE) and no Bluetooth adapter,
  * so with the AA server running the prerequisites are genuinely missing:
- * mock mode must not paper over that.
+ * mock mode must not paper over that. The positive seam (SEARCHING ->
+ * CONNECTING -> CONNECTED timers/transitions starting from a ring tap) is
+ * pinned at the pure layer in AppStateTest (`nextMockSessionState`) because
+ * Robolectric has no Bluetooth/Wi-Fi-detector seam to satisfy the real
+ * prerequisites deterministically to drive that tap here.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -47,6 +51,7 @@ class HomeMockModeTest {
     @After
     fun clearState() {
         AppSettings.setMockMode(app, false)
+        MockLinkSessionHolder.state = null
         LinkEnvironmentTestOverride.current = null
     }
 
@@ -75,6 +80,16 @@ class HomeMockModeTest {
             actions.any { it in NETWORK_SETTINGS_ACTIONS },
         )
         composeRule.onNodeWithText(app.getString(R.string.home_searching_body)).assertDoesNotExist()
+    }
+
+    @Test
+    fun serverHintStaysRealUnderMockWhenServerIsOff() {
+        // The AA server is not faked: with it off, Home must still show the
+        // real turn-on-server hint even though mock mode is on.
+        env.running = false
+        setHome()
+
+        composeRule.onNodeWithText(app.getString(R.string.hint_turn_on_aa_server)).assertExists()
     }
 
     private fun setHome() {

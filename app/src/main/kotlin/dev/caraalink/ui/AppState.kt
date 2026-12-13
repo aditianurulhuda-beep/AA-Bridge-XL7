@@ -1,5 +1,8 @@
 package dev.caraalink.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.WirelessPhase
@@ -42,6 +45,26 @@ fun homeState(
  */
 internal fun displayHomeState(state: HomeState, mockSession: HomeState?): HomeState =
     mockSession ?: if (state == HomeState.WIFI_OFF) HomeState.READY else state
+
+/** Next mock step after its delay: SEARCHING -> CONNECTING -> CONNECTED, else null (no advance). */
+internal fun nextMockSessionState(current: HomeState?): HomeState? = when (current) {
+    HomeState.SEARCHING -> HomeState.CONNECTING
+    HomeState.CONNECTING -> HomeState.CONNECTED
+    else -> null
+}
+
+/** True only on a falling edge: the server was seen running, now it is not. */
+internal fun serverStoppedDuringSession(wasRunning: Boolean, isRunning: Boolean): Boolean =
+    wasRunning && !isRunning
+
+/**
+ * Process-wide mock session, like the real link persisting in its service:
+ * it survives navigating away from Home and back. Timers only run while
+ * Home is composed; returning restarts the current step's delay.
+ */
+internal object MockLinkSessionHolder {
+    var state: HomeState? by mutableStateOf(null)
+}
 
 /** The car the last search was for, so Try again doesn't silently switch to the remembered one. */
 fun carToRetry(snapshot: ConnectionSnapshot, remembered: RememberedCar?): RememberedCar? = snapshot.target ?: remembered
