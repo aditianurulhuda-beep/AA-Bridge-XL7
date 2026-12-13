@@ -77,7 +77,6 @@ import dev.aditixl7.R
 import android.widget.Toast
 import androidx.compose.material3.AlertDialog
 import androidx.compose.ui.text.input.KeyboardType
-import dev.caraalink.diagnostics.DeveloperToolsActivity
 import dev.caraalink.settings.CarProfiles
 import dev.caraalink.update.UpdateChecker
 
@@ -118,12 +117,14 @@ fun SubScreen(
     }
 }
 
+/** Sub-pages Settings can navigate to; the host activity owns the back stack. */
+enum class SettingsDestination { HELP, ABOUT, DEV_TOOLS }
+
 @Composable
 fun SettingsScreen(
     activity: android.app.Activity,
     onBack: () -> Unit,
-    onHelp: () -> Unit,
-    onAbout: () -> Unit,
+    onNavigateDestination: (SettingsDestination) -> Unit,
     onLanguageChange: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -153,23 +154,16 @@ fun SettingsScreen(
                 painterResource(R.drawable.ic_help),
                 stringResource(R.string.help),
                 tag = UiTags.SETTINGS_HELP,
-                onClick = onHelp,
+                onClick = { onNavigateDestination(SettingsDestination.HELP) },
             )
             SettingsRow(
                 rememberVectorPainter(Icons.Rounded.Info),
                 stringResource(R.string.settings_about),
                 tag = UiTags.SETTINGS_ABOUT,
-                onClick = onAbout,
+                onClick = { onNavigateDestination(SettingsDestination.ABOUT) },
             )
             SettingsRow(painterResource(R.drawable.ic_tune), stringResource(R.string.pref_developer_tools_title)) {
-                // LocalContext is a language-wrapped ConfigurationContext (not an
-                // Activity), so unwrap to the Activity or startActivity crashes
-                // with "requires FLAG_ACTIVITY_NEW_TASK".
-                val hostActivity = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }
-                    .filterIsInstance<android.app.Activity>().firstOrNull()
-                val intent = Intent(context, DeveloperToolsActivity::class.java)
-                if (hostActivity == null) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                (hostActivity ?: context).startActivity(intent)
+                onNavigateDestination(SettingsDestination.DEV_TOOLS)
             }
             CarProfilesRow()
         }
@@ -290,7 +284,7 @@ private fun WirelessCarRow() {
 }
 
 @Composable
-private fun SectionHeader(text: String) {
+fun SectionHeader(text: String) {
     Text(
         text.uppercase(),
         color = Dash.Muted,
@@ -303,7 +297,7 @@ private fun SectionHeader(text: String) {
 
 /** A dashboard tile holding a few rows. */
 @Composable
-private fun DashGroup(content: @Composable ColumnScope.() -> Unit) {
+fun DashGroup(content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Column(
         Modifier.fillMaxWidth()
@@ -316,7 +310,7 @@ private fun DashGroup(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun SettingsRow(
+fun SettingsRow(
     icon: Painter,
     label: String,
     supporting: String? = null,

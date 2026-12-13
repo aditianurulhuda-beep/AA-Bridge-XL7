@@ -76,6 +76,7 @@ import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.ConnectionStateHolder
 import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.WirelessPhase
+import dev.caraalink.diagnostics.ConnectionMetrics
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppSettings
@@ -198,7 +199,12 @@ private fun openPrereqSettings(step: PrereqStep, context: Context): Boolean = wh
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}) {
+fun HomeScreen(
+    onOpenSettings: () -> Unit,
+    onPermissionsRevoked: () -> Unit = {},
+    connectRequested: Boolean = false,
+    onConnectConsumed: () -> Unit = {},
+) {
     val context = LocalContext.current
     val env = linkEnvironment()
     val serverRunning = rememberServerRunning()
@@ -208,6 +214,9 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
     val mockMode = dev.caraalink.settings.AppSettings.mockMode(context)
     // Tracks whether the user is in the prerequisite setup flow started from the ring.
     var flowInProgress by remember { mutableStateOf(false) }
+    // A deep-link CONNECT that arrived before prereqs were ready: connect as
+    // soon as the guided flow finishes instead of starting blindly.
+    var connectAfterPrereqs by remember { mutableStateOf(false) }
     var showTurnOffServerPrompt by remember { mutableStateOf(false) }
     // The step whose settings the flow last sent the user to; null between steps.
     var awaitedPrereqStep by remember { mutableStateOf<PrereqStep?>(null) }
@@ -312,12 +321,16 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
 
     val searchName = stringResource(R.string.nearby_your_car)
     // Poll hotspot status so the "turn on hotspot" hint can appear/disappear.
-    var hotspotEnabled by remember { mutableStateOf(if (mockMode) true else AppSettings.isHotspotEnabled(context)) }
+    var hotspotEnabled by remember {
+        mutableStateOf(
+            if (mockMode) true else LanNetworkModeDetector.detect(context) == LanNetworkMode.HOTSPOT,
+        )
+    }
     var bluetoothEnabled by remember { mutableStateOf(if (mockMode) true else AppSettings.isBluetoothEnabled(context)) }
     var wifiEnabled by remember { mutableStateOf(if (mockMode) true else AppSettings.isWifiEnabled(context)) }
     LaunchedEffect(Unit) {
         while (true) {
-            hotspotEnabled = AppSettings.isHotspotEnabled(context)
+            hotspotEnabled = if (mockMode) true else LanNetworkModeDetector.detect(context) == LanNetworkMode.HOTSPOT
             bluetoothEnabled = AppSettings.isBluetoothEnabled(context)
             wifiEnabled = AppSettings.isWifiEnabled(context)
             detectedMode = if (mockMode) LanNetworkMode.HOTSPOT else LanNetworkModeDetector.detect(context)
@@ -383,13 +396,23 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                         awaitedPrereqStep = null
                     }
                 }
-                PrereqFlowDecision.Finish, PrereqFlowDecision.Cancel -> {
+                PrereqFlowDecision.Finish -> {
                     flowInProgress = false
                     awaitedPrereqStep = null
+                    if (connectAfterPrereqs) {
+                        connectAfterPrereqs = false
+                        startLan(context)
+                    }
+                }
+                PrereqFlowDecision.Cancel -> {
+                    flowInProgress = false
+                    awaitedPrereqStep = null
+                    connectAfterPrereqs = false
                 }
                 PrereqFlowDecision.FinishWithHotspotHint -> {
                     flowInProgress = false
                     awaitedPrereqStep = null
+                    connectAfterPrereqs = false
                     hotspotHint = true
                 }
             }
@@ -430,6 +453,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                     modeReady && serverRunning &&
                     AppSettings.isBluetoothEnabled(context)
                 ) {
+                    ConnectionMetrics.recordConnectTap(context)
                     startLan(context)
                 } else {
                     startPrereqFlow()
@@ -460,12 +484,40 @@ fun HomeScreen(onOpenSettings: () -> Unit, onPermissionsRevoked: () -> Unit = {}
                 } else if (!allPrereqsReady) {
                     startPrereqFlow()
                 } else if (AppSettings.isLanReady(context)) {
+                    ConnectionMetrics.recordConnectTap(context)
                     retryLan(context)
                 } else {
                     hotspotHint = true
                 }
             }
             HomeState.WIFI_OFF -> Unit
+        }
+    }
+    // Deep-link CONNECT (QS tile fallback / retry notification): validate
+    // prerequisites fresh, connect at once when ready, otherwise arm the
+    // guided flow to connect when it finishes. Never starts blindly.
+    LaunchedEffect(connectRequested) {
+        if (!connectRequested || mockMode) return@LaunchedEffect
+        onConnectConsumed()
+        if (displayState != HomeState.READY && displayState != HomeState.NOT_FOUND) {
+            return@LaunchedEffect
+        }
+        val freshServer = try {
+            env.serverRunning()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Log.w("HomeScreen", "connect deep-link server check failed", e)
+            false
+        }
+        val freshReady = freshServer &&
+            LanNetworkModeDetector.detect(context) != LanNetworkMode.NONE &&
+            runCatching { AppSettings.isBluetoothEnabled(context) }.getOrDefault(false)
+        if (freshReady) {
+            startLan(context)
+        } else {
+            connectAfterPrereqs = true
+            startPrereqFlow()
         }
     }
     val homeTitle = when (displayState) {

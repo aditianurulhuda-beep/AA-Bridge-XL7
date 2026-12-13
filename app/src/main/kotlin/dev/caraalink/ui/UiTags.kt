@@ -17,6 +17,7 @@ object UiTags {
     const val HELP_SCREEN = "help_screen"
     const val ABOUT_SCREEN = "about_screen"
     const val CHANGELOG_SCREEN = "changelog_screen"
+    const val DEV_TOOLS_SCREEN = "dev_tools_screen"
     const val SETTINGS_HELP = "settings_help"
     const val SETTINGS_ABOUT = "settings_about"
     const val BACK = "subscreen_back"

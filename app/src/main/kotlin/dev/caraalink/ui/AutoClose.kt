@@ -15,15 +15,26 @@ import kotlinx.coroutines.delay
 /** Auto-close only once connected and the launch came from a quick-launch source. */
 internal fun shouldAutoClose(connected: Boolean, eligible: Boolean): Boolean = connected && eligible
 
-/** Once the car session reaches a connected phase, auto-close (for quick launches). */
+/** True only on the not-connected → connected edge — the one transition per launch that may close. */
+internal fun isConnectTransition(wasConnected: Boolean, nowConnected: Boolean): Boolean =
+    nowConnected && !wasConnected
+
+/**
+ * Once the car session reaches a connected phase, auto-close (for quick launches).
+ * Fires on the transition into connected only: an already-connected snapshot at
+ * composition (manual reopen, recreate) never closes the app.
+ */
 @Composable
 fun AutoCloseOnConnect(activity: Activity) {
-    var connected by remember {
+    var wasConnected by remember {
         mutableStateOf(ConnectionStateHolder.snapshot.phase.isCarConnected())
     }
+    var connected by remember { mutableStateOf(false) }
     DisposableEffect(Unit) {
         val listener: (ConnectionSnapshot) -> Unit = { s ->
-            if (s.phase.isCarConnected()) connected = true
+            val nowConnected = s.phase.isCarConnected()
+            if (isConnectTransition(wasConnected, nowConnected)) connected = true
+            wasConnected = nowConnected
         }
         ConnectionStateHolder.addListener(listener)
         onDispose { ConnectionStateHolder.removeListener(listener) }

@@ -35,6 +35,19 @@ class AppSettingsTest {
     }
 
     @Test
+    fun standbyCooldownAndSignaturePersist() {
+        assertEquals(0L, AppSettings.standbyLastAttemptMs(app))
+        assertEquals(0L, AppSettings.standbyLastServerDeadNotifMs(app))
+        assertEquals("", AppSettings.lastSuccessNetworkSignature(app))
+        AppSettings.setStandbyLastAttemptMs(app, 123_456L)
+        AppSettings.setStandbyLastServerDeadNotifMs(app, 789L)
+        AppSettings.setLastSuccessNetworkSignature(app, "HOTSPOT|192.168.43.1")
+        assertEquals(123_456L, AppSettings.standbyLastAttemptMs(app))
+        assertEquals(789L, AppSettings.standbyLastServerDeadNotifMs(app))
+        assertEquals("HOTSPOT|192.168.43.1", AppSettings.lastSuccessNetworkSignature(app))
+    }
+
+    @Test
     fun setupFlagsRoundTrip() {
         assertFalse(AppSettings.setupComplete(app))
         assertFalse(AppSettings.devModeConfirmed(app))

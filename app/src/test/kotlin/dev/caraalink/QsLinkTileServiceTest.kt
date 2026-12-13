@@ -1,5 +1,7 @@
 package dev.caraalink
 
+import dev.caraalink.connection.CarLink
+import dev.caraalink.connection.ConnectionPhase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -40,6 +42,38 @@ class QsLinkTileServiceTest {
         assertEquals(
             QsTileAction.OPEN_APP,
             qsTileAction(running = false, standbyEnabled = false, prereqsReady = false),
+        )
+    }
+
+    @Test
+    fun tileVisualFollowsSnapshotAndStandby() {
+        assertEquals(
+            QsTileVisual.CONNECTED,
+            qsTileVisual(ConnectionPhase.STREAMING, CarLink.WIRELESS, standbyEnabled = false),
+        )
+        assertEquals(
+            QsTileVisual.CONNECTED,
+            qsTileVisual(ConnectionPhase.STREAMING, CarLink.CABLE, standbyEnabled = true),
+        )
+        assertEquals(
+            QsTileVisual.SEARCHING,
+            qsTileVisual(ConnectionPhase.DISCONNECTED, CarLink.WIRELESS, standbyEnabled = false),
+        )
+        assertEquals(
+            QsTileVisual.SEARCHING,
+            qsTileVisual(ConnectionPhase.ATTACHED, CarLink.CABLE, standbyEnabled = false),
+        )
+        assertEquals(
+            QsTileVisual.STANDBY,
+            qsTileVisual(ConnectionPhase.DISCONNECTED, CarLink.NONE, standbyEnabled = true),
+        )
+        assertEquals(
+            QsTileVisual.INACTIVE,
+            qsTileVisual(ConnectionPhase.DISCONNECTED, CarLink.NONE, standbyEnabled = false),
+        )
+        assertEquals(
+            QsTileVisual.INACTIVE,
+            qsTileVisual(ConnectionPhase.STREAMING, CarLink.NONE, standbyEnabled = false),
         )
     }
 

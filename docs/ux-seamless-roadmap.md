@@ -1,7 +1,24 @@
 # UX Seamless Roadmap
 
-> Status: **disepakati setelah diskusi mendalam, belum dimulai** · 2026-12-12
+> Status: **terimplementasi penuh** · diperbarui 2026-12-13 (Fase 1–3 selesai; lihat "Status implementasi" di bawah)
 > Tujuan: setiap perjalanan cukup **nol tap dari luar app, atau satu tap pada ring** — tanpa membuka app, mengecek prasyarat satu per satu, lalu menutup app secara manual.
+
+## Status implementasi
+
+Seluruh item Fase 1–3 selesai dikerjakan dan terverifikasi test:
+
+- **1.1** Dedup `HomeScreen` (satu `StateRing`/handler, landscape ditukar, dead code `NEEDS_TAP`/`needsHotspotRestart` dibuang).
+- **1.2** Kartu server Setup: sub-langkah dev-mode (label "hanya sekali — tetap aktif setelah restart") → start server terdeteksi otomatis via polling `isRunning()`.
+- **1.3** `LanNetworkModeDetector` sebagai satu sumber kebenaran untuk UI, `LanLink`, dan siaga; Home menampilkan label mode pasif; `lan_mode` tidak lagi dipakai gating.
+- **1.4** Panel Wi-Fi/hotspot dengan fallback layar penuh; Bluetooth tetap layar penuh dengan kelanjutan `flowInProgress`.
+- **1.5** Pulse ring smooth ±1,2 dtk (`lerp` + `animateFloat`) plus skala tekan dan haptic.
+- **2.1** QS Tile dengan permission `BIND_QUICK_SETTINGS_TILE`, disinkronkan dari `ConnectionStateHolder` lewat `requestListeningState` (state/subtitle: tidak aktif / siaga / mencari / terhubung + transport).
+- **2.2** Deep-link `source` + `command` ditangkap di `onCreate`/`onNewIntent` dan divalidasi prasyaratnya di Home sebelum connect; notifikasi retry (aksi "Hubungkan ulang") hanya muncul setelah gagal/putus — termasuk kegagalan pencarian LAN — bukan persisten.
+- **2.3** Auto-close sekali per launch pada transisi ke STREAMING untuk sumber mobil/QS/notifikasi; launch manual dan balik dari Recents tidak pernah tertutup.
+- **3.1** Siaga QS toggle: `NetworkCallback` selama service hidup, cooldown persisten, pencocokan signature jaringan (mode+gateway) koneksi sukses terakhir, tidak ada search loop saat server mati (notifikasi pengingat ter-throttle), boot hanya memposting pengingat. Kegagalan pencarian dari siaga tidak mematikan siaga.
+- **3.2** Jendela pencarian 90 detik dengan timer berjalan dan instruksi bertahap di Home.
+- **3.3** Picker Settings inline (tanpa dialog); `SettingsActivity` legacy dimigrasi ke Compose termasuk pemicu `AaReconnectBus` dan dialog car profiles; developer tools kini layar Compose di dalam app (buka car preview/diagnostic activity tetap dari sana).
+- **Metrik** diinstrumentasikan di `ConnectionMetrics` (tap-to-connected, waktu ke STREAMING per transport, first-attempt success rate, sukses siaga) dan ditampilkan di Developer Tools.
 
 ## Keputusan desain yang terkunci
 

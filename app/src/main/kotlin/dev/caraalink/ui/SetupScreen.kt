@@ -238,6 +238,11 @@ private fun ServerStepContent(step: Int, onOpenAa: () -> Unit, onDevDone: () -> 
                 DevGuideRow(Icons.Rounded.Settings, stringResource(R.string.setup_dev_guide_1))
                 DevGuideRow(Icons.Rounded.MoreVert, stringResource(R.string.setup_dev_guide_2))
                 DevGuideRow(Icons.Rounded.Done, stringResource(R.string.setup_dev_guide_3))
+                Text(
+                    stringResource(R.string.setup_dev_once_only),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             GlowButton(stringResource(R.string.open_aa), onOpenAa)
             TextButton(

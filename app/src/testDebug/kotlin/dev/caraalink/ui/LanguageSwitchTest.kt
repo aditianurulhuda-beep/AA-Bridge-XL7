@@ -34,7 +34,7 @@ class LanguageSwitchTest {
             AaBridgeTheme {
                 SettingsScreen(
                     activity = Robolectric.buildActivity(Activity::class.java).create().get(),
-                    onBack = {}, onHelp = {}, onAbout = {}, onLanguageChange = { changed += it }
+                    onBack = {}, onNavigateDestination = {}, onLanguageChange = { changed += it }
                 )
             }
         }

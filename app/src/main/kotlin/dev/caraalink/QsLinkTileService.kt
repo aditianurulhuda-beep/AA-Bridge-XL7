@@ -4,10 +4,15 @@ import android.content.Intent
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import dev.caraalink.connection.CarLink
+import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionStateHolder
+import dev.caraalink.diagnostics.ConnectionMetrics
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.LaunchSourceHolder
+import dev.caraalink.wireless.LanNetworkMode
+import dev.caraalink.wireless.LanNetworkModeDetector
+import dev.aditixl7.R
 
 /** What a tap on the QS tile should do, decided by [qsTileAction]. */
 internal enum class QsTileAction { STOP_ALL, STANDBY_OFF, STANDBY_ON, OPEN_APP }
@@ -27,6 +32,25 @@ internal fun qsTileAction(running: Boolean, standbyEnabled: Boolean, prereqsRead
 
 /** The tile renders active while the link runs or standby is on. */
 internal fun qsTileIsActive(running: Boolean, standbyEnabled: Boolean): Boolean = running || standbyEnabled
+
+/** What the tile shows for a given link snapshot: inactive, standby, searching, or connected. */
+internal enum class QsTileVisual { INACTIVE, STANDBY, SEARCHING, CONNECTED }
+
+/**
+ * Pure tile rendering decision: streaming is connected, any other live link
+ * (searching/connecting/reconnecting/attached) is searching, standby with
+ * no live link is standby, everything else inactive.
+ */
+internal fun qsTileVisual(
+    phase: ConnectionPhase,
+    link: CarLink,
+    standbyEnabled: Boolean,
+): QsTileVisual = when {
+    phase == ConnectionPhase.STREAMING && link != CarLink.NONE -> QsTileVisual.CONNECTED
+    link != CarLink.NONE -> QsTileVisual.SEARCHING
+    standbyEnabled -> QsTileVisual.STANDBY
+    else -> QsTileVisual.INACTIVE
+}
 
 /**
  * The "AA-Bridge XL7" Quick Settings tile. Tapping it toggles the link:
@@ -54,6 +78,7 @@ class QsLinkTileService : TileService() {
                 startService(serviceIntent(UsbLinkForegroundService.ACTION_STANDBY_OFF))
             }
             QsTileAction.STANDBY_ON -> {
+                ConnectionMetrics.recordConnectTap(context)
                 startForegroundService(serviceIntent(UsbLinkForegroundService.ACTION_STANDBY_ON))
             }
             QsTileAction.OPEN_APP -> openApp()
@@ -69,22 +94,39 @@ class QsLinkTileService : TileService() {
 
     private fun prereqsReady(): Boolean {
         val context = applicationContext
-        return dev.caraalink.aa.AndroidAutoServer.isRunning() && AppSettings.isBluetoothEnabled(context)
+        return dev.caraalink.aa.AndroidAutoServer.isRunning() &&
+            AppSettings.isBluetoothEnabled(context) &&
+            LanNetworkModeDetector.detect(context) != LanNetworkMode.NONE
     }
 
     private fun openApp() {
         val intent = Intent(this, MainActivity::class.java).apply {
             putExtra(LaunchSourceHolder.EXTRA_SOURCE, LaunchSourceHolder.SOURCE_QS_TILE)
+            // Same validated deep-link as the retry notification: Home walks
+            // the prerequisite flow first, then connects once ready.
+            putExtra(LaunchSourceHolder.EXTRA_COMMAND, LaunchSourceHolder.COMMAND_CONNECT)
         }
         startActivity(intent)
     }
 
     private fun updateTileState() {
         val tile = getQsTile() ?: return
-        val active = qsTileIsActive(
-            running = ConnectionStateHolder.snapshot.link != CarLink.NONE,
-            standbyEnabled = AppSettings.standbyEnabled(applicationContext),
-        )
-        tile.setState(if (active) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE)
+        val snapshot = ConnectionStateHolder.snapshot
+        val standby = AppSettings.standbyEnabled(applicationContext)
+        val visual = qsTileVisual(snapshot.phase, snapshot.link, standby)
+        val running = visual == QsTileVisual.SEARCHING || visual == QsTileVisual.CONNECTED
+        tile.state = if (qsTileIsActive(running, standby)) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
+        tile.subtitle = when (visual) {
+            QsTileVisual.INACTIVE -> getString(R.string.qs_tile_inactive)
+            QsTileVisual.STANDBY -> getString(R.string.qs_tile_standby)
+            QsTileVisual.SEARCHING -> getString(R.string.qs_tile_searching)
+            QsTileVisual.CONNECTED -> when {
+                snapshot.link == CarLink.CABLE -> getString(R.string.qs_tile_connected_usb)
+                LanNetworkModeDetector.detect(applicationContext) == LanNetworkMode.HOTSPOT ->
+                    getString(R.string.qs_tile_connected_hotspot)
+                else -> getString(R.string.qs_tile_connected_wifi)
+            }
+        }
+        tile.updateTile()
     }
 }

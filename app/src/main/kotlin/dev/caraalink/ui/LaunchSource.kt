@@ -36,13 +36,31 @@ object LaunchSourceHolder {
     var current: LaunchSource = LaunchSource.MANUAL
         internal set
 
+    /** One-shot deep-link command from the launching intent (e.g. [COMMAND_CONNECT]). */
+    @Volatile
+    var pendingCommand: String? = null
+        internal set
+
     fun capture(intent: Intent?) {
         val fromHistory = intent?.flags?.and(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
         current = resolve(intent?.action, fromHistory, intent?.getStringExtra(EXTRA_SOURCE))
+        // A relaunch from Recents replays the original intent; its command was
+        // already handled (or deliberately abandoned), so never replay it.
+        pendingCommand = if (fromHistory) null else intent?.getStringExtra(EXTRA_COMMAND)
+    }
+
+    /** Returns true exactly once when the pending command is [expected], clearing it either way. */
+    fun consumeCommand(expected: String): Boolean {
+        val pending = pendingCommand
+        pendingCommand = null
+        return pending == expected
     }
 
     internal fun resolve(action: String?, fromHistory: Boolean, sourceExtra: String?): LaunchSource = when {
-        action == UsbManager.ACTION_USB_ACCESSORY_ATTACHED && !fromHistory -> LaunchSource.CAR_USB
+        // Back from Recents is the user coming to look around: manual, even
+        // when the original quick-launch extras are still on the intent.
+        fromHistory -> LaunchSource.MANUAL
+        action == UsbManager.ACTION_USB_ACCESSORY_ATTACHED -> LaunchSource.CAR_USB
         sourceExtra == SOURCE_QS_TILE -> LaunchSource.QS_TILE
         sourceExtra == SOURCE_NOTIFICATION_RETRY -> LaunchSource.NOTIFICATION_RETRY
         else -> LaunchSource.MANUAL

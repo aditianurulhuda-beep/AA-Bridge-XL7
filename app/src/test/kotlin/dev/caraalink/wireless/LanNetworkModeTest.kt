@@ -25,4 +25,22 @@ class LanNetworkModeTest {
     fun neitherMeansNone() {
         assertEquals(LanNetworkMode.NONE, LanNetworkModeDetector.resolve(wlanAddressPresent = false, wifiActive = false))
     }
+
+    @Test
+    fun signatureJoinsModeAndGateway() {
+        assertEquals(
+            "HOTSPOT|192.168.43.1",
+            LanNetworkModeDetector.resolveSignature(LanNetworkMode.HOTSPOT, "192.168.43.1"),
+        )
+        assertEquals(
+            "WIFI|192.168.1.1",
+            LanNetworkModeDetector.resolveSignature(LanNetworkMode.WIFI, "192.168.1.1"),
+        )
+    }
+
+    @Test
+    fun signatureWithoutGatewayIsStillModeScoped() {
+        assertEquals("NONE|", LanNetworkModeDetector.resolveSignature(LanNetworkMode.NONE, null))
+        assertEquals("WIFI|", LanNetworkModeDetector.resolveSignature(LanNetworkMode.WIFI, null))
+    }
 }

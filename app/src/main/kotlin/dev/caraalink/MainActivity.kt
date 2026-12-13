@@ -21,10 +21,12 @@ import dev.caraalink.aa.AaSessionProbe
 import dev.caraalink.aa.AaTlsReceiver
 import dev.caraalink.aa.AaVersionProbe
 import dev.caraalink.aa.AndroidAutoServer
+import dev.caraalink.diagnostics.ConnectionMetrics
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.AboutScreen
 import dev.caraalink.ui.ChangelogScreen
+import dev.caraalink.ui.DeveloperToolsScreen
 import dev.caraalink.ui.HelpScreen
 import dev.caraalink.ui.HomeScreen
 import dev.caraalink.ui.LaunchSourceHolder
@@ -33,7 +35,7 @@ import dev.caraalink.ui.AutoCloseOnConnect
 import dev.caraalink.ui.SetupScreen
 import dev.caraalink.ui.theme.AaBridgeTheme
 
-enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT, CHANGELOG }
+enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT, CHANGELOG, DEV_TOOLS }
 
 /** The phone app: one Compose activity; also where Android sends the car's USB attach. */
 class MainActivity : AppCompatActivity() {
@@ -43,6 +45,19 @@ class MainActivity : AppCompatActivity() {
 
     // Set where the intent arrives (onCreate/onNewIntent), read in onResume: onStart runs before onNewIntent.
     private var carLaunchPending = false
+
+    /**
+     * A `COMMAND_CONNECT` deep-link (QS tile fallback, retry notification)
+     * arrived and awaits Home's prerequisite validation. Compose state so
+     * `onNewIntent` on the running activity reaches the composed Home.
+     */
+    private val connectCommandRequested = mutableStateOf(false)
+
+    private fun captureConnectCommand() {
+        if (LaunchSourceHolder.consumeCommand(LaunchSourceHolder.COMMAND_CONNECT)) {
+            connectCommandRequested.value = true
+        }
+    }
 
     // True when the next recreate() is triggered by a language switch; skips
     // the automatic GitHub update check so changing language doesn't hit the
@@ -86,6 +101,8 @@ class MainActivity : AppCompatActivity() {
             dev.caraalink.update.UpdateChecker.checkIfDue(this)
         }
         LaunchSourceHolder.capture(intent)
+        captureConnectCommand()
+        ConnectionMetrics.recordAppOpened(this)
         maybeAutoStartOnAttach(intent, recreated = savedInstanceState != null)
         maybeStartAaTls(intent)
         carLaunchPending = launchedByCar(intent)
@@ -112,7 +129,9 @@ class MainActivity : AppCompatActivity() {
                     }
                     val back = {
                         screen = when {
-                            fromSettings && (screen == Screen.HELP || screen == Screen.ABOUT) -> Screen.SETTINGS
+                            fromSettings && (
+                                screen == Screen.HELP || screen == Screen.ABOUT || screen == Screen.DEV_TOOLS
+                                ) -> Screen.SETTINGS
                             else -> Screen.HOME
                         }
                         if (screen == Screen.HOME) fromSettings = false
@@ -123,12 +142,20 @@ class MainActivity : AppCompatActivity() {
                         Screen.HOME -> HomeScreen(
                             onOpenSettings = { screen = Screen.SETTINGS },
                             onPermissionsRevoked = { screen = Screen.SETUP },
+                            connectRequested = connectCommandRequested.value,
+                            onConnectConsumed = { connectCommandRequested.value = false },
                         )
                         Screen.SETTINGS -> SettingsScreen(
                             activity = this@MainActivity,
                             onBack = back,
-                            onHelp = { fromSettings = true; screen = Screen.HELP },
-                            onAbout = { fromSettings = true; screen = Screen.ABOUT },
+                            onNavigateDestination = { destination ->
+                                fromSettings = true
+                                screen = when (destination) {
+                                    dev.caraalink.ui.SettingsDestination.HELP -> Screen.HELP
+                                    dev.caraalink.ui.SettingsDestination.ABOUT -> Screen.ABOUT
+                                    dev.caraalink.ui.SettingsDestination.DEV_TOOLS -> Screen.DEV_TOOLS
+                                }
+                            },
                             onLanguageChange = { lang ->
                                 skipUpdateCheckOnRecreate = true
                                 AppSettings.setAppLanguage(this@MainActivity, lang)
@@ -147,6 +174,7 @@ class MainActivity : AppCompatActivity() {
                             onChangelog = { fromSettings = true; screen = Screen.CHANGELOG },
                         )
                         Screen.CHANGELOG -> ChangelogScreen(onBack = back)
+                        Screen.DEV_TOOLS -> DeveloperToolsScreen(onBack = back)
                     }
                     if (showWhatsNew) {
                         val note = dev.caraalink.update.ChangelogRepository.current(this@MainActivity)
@@ -337,6 +365,8 @@ class MainActivity : AppCompatActivity() {
         setIntent(intent)
         Log.i(TAG, "onNewIntent: action=${intent.action}")
         LaunchSourceHolder.capture(intent)
+        captureConnectCommand()
+        ConnectionMetrics.recordAppOpened(this)
         carLaunchPending = launchedByCar(intent)
         maybeAutoStartOnAttach(intent)
         maybeStartAaTls(intent)
