@@ -137,9 +137,7 @@
     <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R800X480$480</ID>
     <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R800X480$800</ID>
     <ID>MagicNumber:AaSessionProbe.kt$AaSessionProbe$0xFF</ID>
-    <ID>MagicNumber:AaSessionProbe.kt$AaSessionProbe$10</ID>
     <ID>MagicNumber:AaSessionProbe.kt$AaSessionProbe$1000</ID>
-    <ID>MagicNumber:AaSessionProbe.kt$AaSessionProbe$16</ID>
     <ID>MagicNumber:AaSessionProbe.kt$AaSessionProbe$256</ID>
     <ID>MagicNumber:AaSessionProbe.kt$AaSessionProbe$3</ID>
     <ID>MagicNumber:AaSessionProbe.kt$AaSessionProbe$4</ID>
@@ -274,28 +272,18 @@
     <ID>MagicNumber:DashParts.kt$3.2f</ID>
     <ID>MagicNumber:DashParts.kt$360f</ID>
     <ID>MagicNumber:DashParts.kt$900</ID>
-    <ID>MagicNumber:HomeScreen.kt$0xFF</ID>
     <ID>MagicNumber:HomeScreen.kt$0xFF9A9388</ID>
     <ID>MagicNumber:HomeScreen.kt$0xFFEF4444</ID>
     <ID>MagicNumber:HomeScreen.kt$1000</ID>
-    <ID>MagicNumber:HomeScreen.kt$16</ID>
     <ID>MagicNumber:HomeScreen.kt$2000</ID>
-    <ID>MagicNumber:HomeScreen.kt$24</ID>
-    <ID>MagicNumber:HomeScreen.kt$5_000</ID>
-    <ID>MagicNumber:HomeScreen.kt$8</ID>
-    <ID>MagicNumber:HomeScreen.kt$&lt;no name provided&gt;$0xFF</ID>
     <ID>MagicNumber:HomeScreen.kt$&lt;no name provided&gt;$10_000</ID>
     <ID>MagicNumber:HomeScreen.kt$&lt;no name provided&gt;$13</ID>
-    <ID>MagicNumber:HomeScreen.kt$&lt;no name provided&gt;$16</ID>
-    <ID>MagicNumber:HomeScreen.kt$&lt;no name provided&gt;$24</ID>
     <ID>MagicNumber:HomeScreen.kt$&lt;no name provided&gt;$5000</ID>
-    <ID>MagicNumber:HomeScreen.kt$&lt;no name provided&gt;$8</ID>
     <ID>MagicNumber:LanLink.kt$LanLink$20</ID>
     <ID>MagicNumber:LanLink.kt$LanLink$400</ID>
     <ID>MagicNumber:LanLink.kt$LanLink$8</ID>
     <ID>MagicNumber:LanLink.kt$LanLink.Companion$254</ID>
     <ID>MagicNumber:LanLink.kt$LanLink.Companion$3</ID>
-    <ID>MagicNumber:LanLink.kt$LanLink.Companion$4</ID>
     <ID>MagicNumber:MirrorChannels.kt$8</ID>
     <ID>MagicNumber:MirrorChannels.kt$CaptureConfig.Companion$0xFFFF</ID>
     <ID>MagicNumber:MirrorChannels.kt$CaptureConfig.Companion$8</ID>
@@ -457,7 +445,6 @@
     <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$88</ID>
     <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$90</ID>
     <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$92</ID>
-    <ID>MagicNumber:SetupScreen.kt$2_000</ID>
     <ID>MagicNumber:SetupScreen.kt$5</ID>
     <ID>MagicNumber:SocketTransport.kt$SocketTransport$1024</ID>
     <ID>MagicNumber:SocketTransport.kt$SocketTransport$11</ID>
@@ -482,7 +469,6 @@
     <ID>MaxLineLength:DashParts.kt$Text(label.uppercase(), color = labelColor, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)</ID>
     <ID>MaxLineLength:DashParts.kt$fun</ID>
     <ID>NestedBlockDepth:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun feed(aacFrame: ByteArray)</ID>
-    <ID>NestedBlockDepth:AaSessionProbe.kt$AaSessionProbe$private fun attemptOnce(): Boolean</ID>
     <ID>NestedBlockDepth:AaTlsHandshake.kt$AaTlsHandshake$fun handshake()</ID>
     <ID>NestedBlockDepth:AaTlsReceiver.kt$AaTlsReceiver$private fun runListen(cfg: Config, identity: AaIdentity.Loaded)</ID>
     <ID>NestedBlockDepth:AaVersionProbe.kt$AaVersionProbe$private fun run()</ID>
@@ -494,9 +480,6 @@
     <ID>NestedBlockDepth:QdTransport.kt$QdTransport$private fun onBinCommand(b: ByteArray, cmd: Int, value: Int)</ID>
     <ID>NestedBlockDepth:QdTransport.kt$QdTransport$private fun timerLoop()</ID>
     <ID>NestedBlockDepth:QdTransport.kt$QdTransport.VideoStream$override fun write(data: ByteArray)</ID>
-    <ID>NoNameShadowing:AaSessionProbe.kt$AaSessionProbe$response</ID>
-    <ID>NoNameShadowing:AaSessionProbe.kt$AaSessionProbe$session</ID>
-    <ID>NoNameShadowing:HomeScreen.kt$&lt;no name provided&gt;$state</ID>
     <ID>ReturnCount:AaSessionProbe.kt$AaSessionProbe$private fun attemptOnce(): Boolean</ID>
     <ID>ReturnCount:AdbHandshakeProbe.kt$AdbHandshakeProbe$private fun parseAdbMessage(bytes: ByteArray): Pair&lt;AdbMessage, Int&gt;?</ID>
     <ID>ReturnCount:CarSession.kt$CarSession$fun start(): Boolean</ID>
@@ -506,7 +489,6 @@
     <ID>ReturnCount:MainActivity.kt$MainActivity$private fun maybeAutoStartOnAttach(intent: Intent?, recreated: Boolean = false)</ID>
     <ID>ReturnCount:MainActivity.kt$MainActivity$private fun maybeStartAaTls(intent: Intent?)</ID>
     <ID>ReturnCount:QdTransport.kt$QdReader$fun feed(data: ByteArray, len: Int)</ID>
-    <ID>ReturnCount:UsbLinkForegroundService.kt$UsbLinkForegroundService$private fun onWirelessSessionEnded(reason: String)</ID>
     <ID>ReturnCount:UsbLinkForegroundService.kt$UsbLinkForegroundService.&lt;no name provided&gt;$override fun onGroupLost()</ID>
     <ID>ThrowsCount:AaTlsHandshake.kt$AaTlsHandshake$fun handshake()</ID>
     <ID>TooGenericExceptionCaught:AaAudioPlayer.kt$AaAudioPlayer$e: Exception</ID>
@@ -523,6 +505,7 @@
     <ID>TooGenericExceptionCaught:MainActivity.kt$MainActivity$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:UsbAccessoryConnection.kt$UsbAccessoryConnection.Companion$e: Exception</ID>
     <ID>TooManyFunctions:AaFraming.kt$AaFraming</ID>
+    <ID>TooManyFunctions:AaSessionProbe.kt$AaSessionProbe</ID>
     <ID>TooManyFunctions:AaTlsReceiver.kt$AaTlsReceiver</ID>
     <ID>TooManyFunctions:AdbHandshakeProbe.kt$AdbHandshakeProbe</ID>
     <ID>TooManyFunctions:AppSettings.kt$AppSettings</ID>
@@ -546,7 +529,6 @@
     <ID>UseOrEmpty:AppSettings.kt$AppSettings$prefs(context).getString(PreferenceKeys.LAST_CONNECTED_GATEWAY, "") ?: ""</ID>
     <ID>UseOrEmpty:ChangelogRepository.kt$ChangelogRepository$runCatching { context.assets.open(ASSET).use { it.readBytes().toString(Charsets.UTF_8) } }.logSwallowedFailure(context, "changelog") .getOrNull()?.let { parse(it) } ?: emptyList()</ID>
     <ID>UseOrEmpty:ChangelogScreen.kt$note.date?.let { " • $it" } ?: ""</ID>
-    <ID>UseOrEmpty:HomeScreen.kt$&lt;no name provided&gt;$wm?.dhcpInfo?.gateway?.let { g -&gt; "${g and 0xFF}.${(g shr 8) and 0xFF}.${(g shr 16) and 0xFF}.${(g shr 24) and 0xFF}" } ?: ""</ID>
     <ID>UseOrEmpty:UpdateChecker.kt$UpdateChecker$result.exceptionOrNull()?.message ?: ""</ID>
     <ID>UseOrEmpty:UsbLinkForegroundService.kt$UsbLinkForegroundService$wirelessTarget?.name ?: snapshot.carName ?: ""</ID>
   </CurrentIssues>

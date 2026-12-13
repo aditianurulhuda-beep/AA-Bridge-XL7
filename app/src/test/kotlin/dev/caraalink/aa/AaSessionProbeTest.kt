@@ -37,6 +37,22 @@ class AaSessionProbeTest {
     }
 
     @Test
+    fun `statusOk is the single-field success body the replies share`() {
+        val fields = AaProtobuf.parse(AaSessionProbe.statusOk())
+        assertEquals(1, fields.size)
+        assertEquals(1, fields[0].number)
+        assertEquals(0L, fields[0].varint)
+    }
+
+    @Test
+    fun `maxUnacked grants pipelining to video and lockstep to the mic`() {
+        assertEquals(10, AaSessionProbe.maxUnackedForChannel(AaServiceDiscovery.CHANNEL_MEDIA_SINK_VIDEO))
+        assertEquals(1, AaSessionProbe.maxUnackedForChannel(AaServiceDiscovery.CHANNEL_MEDIA_SOURCE_MICROPHONE))
+        assertEquals(16, AaSessionProbe.maxUnackedForChannel(AaServiceDiscovery.CHANNEL_MEDIA_SINK_MEDIA_AUDIO))
+        assertEquals(16, AaSessionProbe.maxUnackedForChannel(AaServiceDiscovery.CHANNEL_SENSOR))
+    }
+
+    @Test
     fun `containsIdr returns true for NAL with IDR slice (type 5, 3-byte start code)`() {
         // NAL unit: 00 00 01 | 0x25 (0010 0101 -> type 5 = IDR), plus trailing byte
         // so the loop has room to run (size >= 5).
