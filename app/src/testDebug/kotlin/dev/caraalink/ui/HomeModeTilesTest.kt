@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import dev.caraalink.settings.AppSettings
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -43,6 +44,26 @@ class HomeModeTilesTest : ComposeFlowTest() {
         composeRule.onNodeWithTag(UiTags.HOME_MODE_STATUS)
             .assertExists()
             .assert(hasNoClickAction())
+    }
+
+    @Test
+    fun `connectivity tiles render above the connection mode status`() {
+        seed()
+        setContent()
+        composeRule.waitForIdle()
+
+        val tileBottom = composeRule.onNodeWithTag(UiTags.HOME_TILE_AA_SERVER)
+            .fetchSemanticsNode().boundsInRoot.bottom
+        val statusTop = composeRule.onNodeWithTag(UiTags.HOME_MODE_STATUS)
+            .fetchSemanticsNode().boundsInRoot.top
+
+        // The 4-button toggle row comes first on Home; the passive connection
+        // mode status sits below it, never above or beside it.
+        assertTrue(
+            "connection mode status must sit below the tiles row " +
+                "(status top=$statusTop, tile bottom=$tileBottom)",
+            statusTop >= tileBottom,
+        )
     }
 
     @Test
