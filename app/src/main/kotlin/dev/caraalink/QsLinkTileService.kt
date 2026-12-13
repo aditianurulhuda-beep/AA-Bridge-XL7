@@ -1,6 +1,10 @@
 package dev.caraalink
 
+import android.annotation.SuppressLint
+import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import dev.caraalink.connection.CarLink
@@ -71,6 +75,19 @@ internal fun qsTileSubtitleRes(
 }
 
 /**
+ * Intent for the tile's OPEN_APP action: the validated deep-link Home walks
+ * before connecting. Kept pure so the crash-prone flags can be tested: the
+ * tile is a Service, so a plain startActivity() without
+ * FLAG_ACTIVITY_NEW_TASK throws AndroidRuntimeException.
+ */
+internal fun qsTileOpenAppIntent(context: Context): Intent =
+    Intent(context, MainActivity::class.java).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        putExtra(LaunchSourceHolder.EXTRA_SOURCE, LaunchSourceHolder.SOURCE_QS_TILE)
+        putExtra(LaunchSourceHolder.EXTRA_COMMAND, LaunchSourceHolder.COMMAND_CONNECT)
+    }
+
+/**
  * The "AA-Bridge XL7" Quick Settings tile. Tapping it toggles the link:
  * connected/searching -> stop everything; standby -> leave standby;
  * otherwise enter standby (which also tries one immediate LAN search).
@@ -135,13 +152,27 @@ class QsLinkTileService : TileService() {
     }
 
     private fun openApp() {
-        val intent = Intent(this, MainActivity::class.java).apply {
-            putExtra(LaunchSourceHolder.EXTRA_SOURCE, LaunchSourceHolder.SOURCE_QS_TILE)
-            // Same validated deep-link as the retry notification: Home walks
-            // the prerequisite flow first, then connects once ready.
-            putExtra(LaunchSourceHolder.EXTRA_COMMAND, LaunchSourceHolder.COMMAND_CONNECT)
+        // Same validated deep-link as the retry notification: Home walks the
+        // prerequisite flow first, then connects once ready.
+        val intent = qsTileOpenAppIntent(this)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startActivityAndCollapse(
+                PendingIntent.getActivity(
+                    this,
+                    0,
+                    intent,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                ),
+            )
+        } else {
+            startLegacyCollapse(intent)
         }
-        startActivity(intent)
+    }
+
+    /** API < 34 has no PendingIntent overload; lint cannot follow the guard in [openApp]. */
+    @SuppressLint("StartActivityAndCollapseDeprecated")
+    private fun startLegacyCollapse(intent: Intent) {
+        startActivityAndCollapse(intent)
     }
 
     private fun updateTileState() {
