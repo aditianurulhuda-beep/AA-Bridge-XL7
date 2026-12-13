@@ -5,10 +5,10 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.util.Log
-import android.widget.Toast
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
+import android.util.Log
+import android.widget.Toast
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionStateHolder
@@ -186,7 +186,10 @@ class QsLinkTileService : TileService() {
             }
             QsTileAction.STANDBY_ON -> {
                 ConnectionMetrics.recordConnectTap(context)
-                AppSettings.setStandbyEnabled(context, true)
+                // Committed (not apply()): the trampoline's entry guard reads
+                // this back, so it must survive a process death between the
+                // tap and the trampoline launch — see AppSettings.
+                AppSettings.setStandbyEnabledCommitted(context, true)
                 // The direct start is only allowed while the app has a
                 // visible activity: from the background, Android 12+ refuses
                 // it (ForegroundServiceStartNotAllowedException, observed on
@@ -257,7 +260,7 @@ class QsLinkTileService : TileService() {
             // Never leave the tile claiming standby with nothing armed, and
             // never leave the tap looking dead: explain, then fall back to
             // the guided flow (same toast as the trampoline's own fallback).
-            AppSettings.setStandbyEnabled(applicationContext, false)
+            AppSettings.setStandbyEnabledCommitted(applicationContext, false)
             runCatching {
                 Toast.makeText(applicationContext, R.string.qs_tile_standby_failed, Toast.LENGTH_LONG).show()
             }.onFailure { Log.w(TAG, "STANDBY_ON: standby-failed toast failed", it) }

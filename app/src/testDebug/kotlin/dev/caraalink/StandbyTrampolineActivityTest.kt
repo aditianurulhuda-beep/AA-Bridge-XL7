@@ -2,6 +2,8 @@ package dev.caraalink
 
 import android.content.Context
 import android.content.Intent
+import dev.aditixl7.R
+import dev.caraalink.diagnostics.ConnectionMetrics
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.LaunchSourceHolder
@@ -18,6 +20,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 
 /**
  * The trampoline's contract: created by the QS tile after its direct
@@ -38,9 +41,8 @@ class StandbyTrampolineActivityTest {
     @Before
     fun setUp() {
         Shadows.shadowOf(app).clearStartedServices()
-        // Metrics prefs are an implementation detail of ConnectionMetrics;
-        // clearing them pins "the trampoline records no tap" below.
-        app.getSharedPreferences("connection_metrics", Context.MODE_PRIVATE)
+        // Clearing the metrics prefs pins "the trampoline records no tap" below.
+        app.getSharedPreferences(ConnectionMetrics.PREFS, Context.MODE_PRIVATE)
             .edit().clear().commit()
     }
 
@@ -50,8 +52,8 @@ class StandbyTrampolineActivityTest {
     }
 
     private fun pendingTaps(): Int =
-        app.getSharedPreferences("connection_metrics", Context.MODE_PRIVATE)
-            .getInt("pending_taps", 0)
+        app.getSharedPreferences(ConnectionMetrics.PREFS, Context.MODE_PRIVATE)
+            .getInt(ConnectionMetrics.KEY_PENDING_TAPS, 0)
 
     @Test
     fun createStartsStandbyServiceAndFinishesWithoutOpeningTheApp() {
@@ -123,6 +125,10 @@ class StandbyTrampolineActivityTest {
 
         assertTrue(Shadows.shadowOf(app).allStartedServices.isEmpty())
         assertFalse(AppSettings.standbyEnabled(app))
+        assertEquals(
+            app.getString(R.string.qs_tile_standby_failed),
+            ShadowToast.getTextOfLatestToast(),
+        )
         val opened = Shadows.shadowOf(activity).peekNextStartedActivity()
         assertEquals(MainActivity::class.java.name, opened?.component?.className)
         assertEquals(QS_TILE_ACTION_OPEN_APP, opened?.action)

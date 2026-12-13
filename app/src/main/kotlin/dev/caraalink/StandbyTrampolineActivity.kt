@@ -82,7 +82,7 @@ class StandbyTrampolineActivity : Activity() {
     private fun openAppFallback() {
         // The tile set this optimistically before launching us; undo it so
         // the tile stops claiming standby, then hand the user the guided flow.
-        AppSettings.setStandbyEnabled(applicationContext, false)
+        AppSettings.setStandbyEnabledCommitted(applicationContext, false)
         runCatching {
             TileService.requestListeningState(
                 this,
