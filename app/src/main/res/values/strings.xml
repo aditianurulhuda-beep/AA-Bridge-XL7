@@ -155,6 +155,7 @@
     <string name="qs_tile_connected_usb">Connected via USB</string>
     <string name="qs_tile_connected_hotspot">Connected via hotspot</string>
     <string name="qs_tile_connected_wifi">Connected via Wi-Fi</string>
+    <string name="qs_tile_standby_failed">Standby could not be started — opening AA XL7</string>
     <string name="setup_dev_once_only">Once only — stays on after a restart.</string>
     <string name="dev_tools_export_logs">Export latest log</string>
     <string name="dev_tools_clear_logs">Clear logs</string>
