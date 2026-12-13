@@ -6,7 +6,6 @@ import android.content.pm.ServiceInfo
 import android.service.quicksettings.TileService
 import dev.aditixl7.R
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,7 +35,7 @@ class QsTileManifestTest {
             PackageManager.GET_META_DATA,
         ).map { it.serviceInfo }
             .filter { it.name == QsLinkTileService::class.java.name }
-        assertEquals("expected exactly one QS tile service in the manifest", 1, matches.size)
+        assertEquals("expected exactly one QS tile service (QsLinkTileService) in the manifest", 1, matches.size)
         return matches.first()
     }
 
@@ -65,7 +64,8 @@ class QsTileManifestTest {
         // labelRes, not loadLabel: loadLabel falls back to the application
         // label, so it would pass even without an android:label here.
         assertEquals(R.string.app_name, tileService().labelRes)
-        // ServiceInfo.icon has no fallback: 0 means the tile has no icon.
-        assertNotEquals(0, tileService().icon)
+        // The manifest pins the tile icon to the filled ic_car silhouette
+        // (SystemUI can tint it), not to a 0/absent icon.
+        assertEquals(R.drawable.ic_car, tileService().icon)
     }
 }

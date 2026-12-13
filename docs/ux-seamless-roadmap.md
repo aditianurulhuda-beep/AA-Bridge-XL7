@@ -90,7 +90,7 @@ Semua permukaan mendelegasikan ke aksi service yang sudah ada (`ACTION_START_LAN
 ### 2.1 QS Tile saja (shortcut & widget ditunda)
 
 - **QS Tile** `TileService` (manifest: `BIND_QUICK_SETTINGS_TILE`): state tile mengikuti snapshot koneksi (nonaktif / mencari / terhubung + transport), disinkronkan lewat `ConnectionStateHolder` listener + `requestListeningState`.
-- Perilaku tap konsisten dengan ring: saat idle dan semua prasyarat siap → langsung `ACTION_START_LAN` tanpa membuka activity; saat prasyarat kurang (mis. server AA mati) → buka `MainActivity` dengan `source=QS` ke flow panduan yang ada; saat searching/terhubung → stop seperti tap ring.
+- Perilaku tap konsisten dengan ring: saat idle dan semua prasyarat siap → masuk standby (ACTION_STANDBY_ON, lihat §3.1) tanpa membuka activity; saat prasyarat kurang (mis. server AA mati) → buka `MainActivity` dengan `source=QS` ke flow panduan yang ada; saat searching/terhubung → stop seperti tap ring.
 - Shortcut launcher dan widget 1×1 **ditunda** — dibangun hanya bila ada permintaan nyata. Bila kelak dibangun, keduanya wajib memakai kontrak deep-link yang sama (§2.2).
 
 ### 2.2 Deep-link & notifikasi retry

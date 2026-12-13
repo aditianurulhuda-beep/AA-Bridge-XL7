@@ -120,12 +120,17 @@ class QsLinkTileService : TileService() {
 
     override fun onClick(): Unit {
         val context = applicationContext
-        val running = ConnectionStateHolder.snapshot.link != CarLink.NONE
+        val running = linkLive()
+        val standbyEnabled = AppSettings.standbyEnabled(context)
+        // The prereqs probe only matters when the tile would otherwise fall
+        // through to STANDBY_ON; skip the Bluetooth IPC for stop /
+        // standby-off taps, which never consult it.
+        val prereqsReady = if (running || standbyEnabled) true else prereqsReady(context)
         when (
             qsTileAction(
                 running = running,
-                standbyEnabled = AppSettings.standbyEnabled(context),
-                prereqsReady = prereqsReady(),
+                standbyEnabled = standbyEnabled,
+                prereqsReady = prereqsReady,
             )
         ) {
             QsTileAction.STOP_ALL -> {
@@ -147,6 +152,10 @@ class QsLinkTileService : TileService() {
             QsTileAction.STANDBY_ON -> {
                 ConnectionMetrics.recordConnectTap(context)
                 AppSettings.setStandbyEnabled(context, true)
+                // This guard covers only the synchronous start; failures
+                // inside the service (e.g. the API 31/32 location-typed FGS
+                // refusal in enableStandby) are pre-existing service
+                // behavior, outside this tile's reach.
                 runCatching {
                     startForegroundService(serviceIntent(UsbLinkForegroundService.ACTION_STANDBY_ON))
                 }.onFailure {
@@ -174,20 +183,18 @@ class QsLinkTileService : TileService() {
      * the watcher fires when the network later matches.
      *
      * Bluetooth is probed defensively: `adapter.isEnabled` throws
-     * SecurityException without BLUETOOTH_CONNECT (revoked, or not granted
-     * yet on a fresh install), and this runs on the main thread inside a tile
-     * tap. Reporting "not ready" routes to OPEN_APP, which is the flow that
-     * asks for the permission — the same guard HomeScreen already uses.
+     * SecurityException without BLUETOOTH_CONNECT (API 31+). Reporting
+     * "not ready" routes to OPEN_APP, the flow that asks for the
+     * permission.
      */
-    private fun prereqsReady(): Boolean {
-        val context = applicationContext
-        return qsTilePrereqsReady(
+    private fun prereqsReady(context: Context): Boolean =
+        qsTilePrereqsReady(
             dev.caraalink.aa.AndroidAutoServer.isRunning(),
-            // Bluetooth is probed defensively: adapter.isEnabled can throw
-            // SecurityException without BLUETOOTH_CONNECT (API 31+).
             runCatching { AppSettings.isBluetoothEnabled(context) }.getOrDefault(false),
         )
-    }
+
+    /** A transport is live when one is attached (the tap decision's "running"). */
+    private fun linkLive(): Boolean = ConnectionStateHolder.snapshot.link != CarLink.NONE
 
     private fun openApp() {
         // Same validated deep-link as the retry notification: Home walks the
@@ -210,6 +217,9 @@ class QsLinkTileService : TileService() {
         val snapshot = ConnectionStateHolder.snapshot
         val standby = AppSettings.standbyEnabled(applicationContext)
         val visual = qsTileVisual(snapshot.phase, snapshot.link, standby)
+        // Deliberately not linkLive(): the render follows the visual state,
+        // which differs from "a transport is attached" when phase == ERROR
+        // while a link lingers.
         val running = visual == QsTileVisual.SEARCHING || visual == QsTileVisual.CONNECTED
         tile.state = if (qsTileIsActive(running, standby)) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         // Detector only matters for the connected-via-LAN subtitle.

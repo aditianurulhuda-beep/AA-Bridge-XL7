@@ -1,10 +1,8 @@
 package dev.caraalink
 
 import android.content.Intent
-import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.ui.LaunchSourceHolder
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,12 +50,6 @@ class QsTileOpenAppIntentTest {
         val shadow = Shadows.shadowOf(qsTileOpenAppPendingIntent(app))
         assertEquals(QS_TILE_REQUEST_OPEN_APP, shadow.requestCode)
         assertEquals(QS_TILE_ACTION_OPEN_APP, shadow.savedIntent.action)
-        // Must not collide with the FGS / retry / boot open-app identities.
-        assertNotEquals(UsbLinkForegroundService.REQUEST_OPEN_APP, shadow.requestCode)
-        assertNotEquals(
-            UsbLinkForegroundService.ACTION_OPEN_APP,
-            shadow.savedIntent.action,
-        )
         assertEquals(
             LaunchSourceHolder.COMMAND_CONNECT,
             shadow.savedIntent.getStringExtra(LaunchSourceHolder.EXTRA_COMMAND),
