@@ -1,8 +1,8 @@
 package dev.caraalink.update
 
+import dev.aditixl7.BuildConfig
 import org.json.JSONException
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -53,6 +53,10 @@ class ChangelogRepositoryTest {
     fun bundledChangelogLoadsFromAssets() {
         val notes = ChangelogRepository.loadAll(RuntimeEnvironment.getApplication())
         assertTrue(notes.isNotEmpty())
-        assertNotNull(notes.first().version)
+        // The bundled asset's first entry is the current release (debug
+        // builds carry a "-debug" versionNameSuffix; strip it so this
+        // also catches a version bump without a changelog entry).
+        assertEquals(BuildConfig.VERSION_NAME.removeSuffix("-debug"), notes.first().version)
+        assertTrue(notes.first().notes.isNotBlank())
     }
 }

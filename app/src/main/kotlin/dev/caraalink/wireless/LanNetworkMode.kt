@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import java.net.Inet4Address
+import java.net.InetAddress
 import java.net.NetworkInterface
 
 /** Which network the phone is currently offering to / sharing with the head unit. */
@@ -67,7 +68,7 @@ object LanNetworkModeDetector {
         val dhcpGateway = runCatching {
             val gateway = context.getSystemService(android.net.wifi.WifiManager::class.java)
                 ?.dhcpInfo?.gateway
-            if (gateway == null || gateway == 0) null else gatewayIntToIpv4(gateway)
+            if (gateway == null || gateway == 0) null else WifiGateway.format(gateway)
         }.getOrNull()
         return validGateway(dhcpGateway)
     }
@@ -75,17 +76,7 @@ object LanNetworkModeDetector {
     internal fun validGateway(ip: String?): String? =
         ip?.trim()?.takeIf { it.isNotBlank() && it != UNSPECIFIED_IPV4 }
 
-    private fun gatewayIntToIpv4(gateway: Int): String =
-        "${gateway and IPV4_BYTE_MASK}." +
-            "${(gateway shr IPV4_SHIFT_SECOND) and IPV4_BYTE_MASK}." +
-            "${(gateway shr IPV4_SHIFT_THIRD) and IPV4_BYTE_MASK}." +
-            "${(gateway shr IPV4_SHIFT_FOURTH) and IPV4_BYTE_MASK}"
-
     private const val UNSPECIFIED_IPV4 = "0.0.0.0"
-    private const val IPV4_BYTE_MASK = 0xFF
-    private const val IPV4_SHIFT_SECOND = 8
-    private const val IPV4_SHIFT_THIRD = 16
-    private const val IPV4_SHIFT_FOURTH = 24
 
     internal fun resolve(wlanAddressPresent: Boolean, wifiActive: Boolean): LanNetworkMode = when {
         wifiActive -> LanNetworkMode.WIFI
@@ -93,12 +84,28 @@ object LanNetworkModeDetector {
         else -> LanNetworkMode.NONE
     }
 
-    private fun wlanAddress(): String? = runCatching {
-        NetworkInterface.getNetworkInterfaces().toList()
-            .filter { it.name.startsWith("wlan") || it.name.startsWith("ap") }
-            .flatMap { it.inetAddresses.toList() }
-            .filterIsInstance<Inet4Address>()
-            .firstOrNull { !it.isLoopbackAddress && !it.isLinkLocalAddress }
-            ?.hostAddress
-    }.getOrNull()
+    private fun wlanAddress(): String? =
+        firstUsableIpv4(networkInterfaceSnapshot(), listOf("wlan", "ap"))?.hostAddress
 }
+
+/**
+ * Snapshot of (interface name, addresses) for pure interface filtering.
+ * Callers keep their own name-prefix filters; this only removes the
+ * triplicated enumeration + loopback/link-local skipping.
+ */
+internal fun networkInterfaceSnapshot(): List<Pair<String, List<InetAddress>>> = runCatching {
+    NetworkInterface.getNetworkInterfaces().toList().map { it.name to it.inetAddresses.toList() }
+}.getOrDefault(emptyList())
+
+/** First non-loopback, non-link-local IPv4 on interfaces whose name starts with any of [namePrefixes]. */
+internal fun firstUsableIpv4(
+    interfaces: List<Pair<String, List<InetAddress>>>,
+    namePrefixes: List<String>,
+): Inet4Address? = interfaces
+    .filter { (name, _) -> namePrefixes.any(name::startsWith) }
+    .flatMap { it.second }
+    .filterIsInstance<Inet4Address>()
+    .firstOrNull { !it.isLoopbackAddress && !it.isLinkLocalAddress }
+
+internal fun interfaceNameAccepted(name: String?, prefixes: List<String>): Boolean =
+    name != null && prefixes.any(name::startsWith)

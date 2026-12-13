@@ -223,7 +223,7 @@ class QdTransport(
     private val conn: UsbAccessoryConnection,
     private val logger: DiagnosticLogger,
     private val host: MirrorHost,
-    private val onClosed: (String) -> Unit,
+    private val onClosed: (String, TransportEnd) -> Unit,
 ) : CarTransport {
 
     private val queue = LinkedBlockingQueue<Queued>()
@@ -277,13 +277,13 @@ class QdTransport(
         timer = thread(name = "QDLink-timer", isDaemon = true) { timerLoop() }
     }
 
-    override fun stop(reason: String) {
+    override fun stop(reason: String, end: TransportEnd) {
         if (!closed.compareAndSet(false, true)) return
         logger.log("QD session closed: $reason (reads=$reads videoFrames=$framesSent)")
         writer?.interrupt()
         timer?.interrupt()
         conn.close()
-        onClosed(reason)
+        onClosed(reason, end)
     }
 
     private fun send(frame: ByteArray, video: Boolean = false) {
@@ -314,7 +314,8 @@ class QdTransport(
             }
         } catch (_: InterruptedException) {
         } catch (e: IOException) {
-            stop("write failed: ${e.message}")
+            val writeReason = "write failed: ${e.message}"
+            stop(writeReason, TransportEnd.fromReason(writeReason))
         }
     }
 
@@ -325,7 +326,7 @@ class QdTransport(
             while (!closed.get()) {
                 val n = conn.input.read(buf)
                 if (n < 0) {
-                    stop("read failed: end of stream")
+                    stop("read failed: end of stream", TransportEnd.IO_FAILURE)
                     return
                 }
                 if (n == 0) continue
@@ -334,7 +335,8 @@ class QdTransport(
                 reader.feed(buf, n)
             }
         } catch (e: IOException) {
-            stop("read failed: ${e.message}")
+            val readReason = "read failed: ${e.message}"
+            stop(readReason, TransportEnd.fromReason(readReason))
         }
     }
 
@@ -366,7 +368,7 @@ class QdTransport(
                     )
                 }
                 watchdog(System.currentTimeMillis(), startedAt, lastReadAt, reads > 0, carInfo, writeSince)?.let {
-                    stop(it)
+                    stop(it, TransportEnd.WATCHDOG)
                     return
                 }
             }

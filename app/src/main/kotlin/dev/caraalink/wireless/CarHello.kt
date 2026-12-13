@@ -6,6 +6,7 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import dev.caraalink.diagnostics.closeQuietly
 
 /** CarbitLink's ECP_PXC_MDNS_RESPOND on port 10930: tells the car to connect back to the phone. */
 object CarHello {
@@ -50,7 +51,7 @@ object CarHello {
                 s.connect(InetSocketAddress(host, port), 3000)
             } catch (e: IOException) {
                 lastError = e
-                runCatching { s.close() }
+                s.closeQuietly()
                 Thread.sleep(1000)
                 return@repeat
             }

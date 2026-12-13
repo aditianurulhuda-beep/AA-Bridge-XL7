@@ -10,6 +10,7 @@ import dev.caraalink.diagnostics.ConnectionMetrics
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.LaunchSourceHolder
+import dev.caraalink.ui.qsTilePrereqsReady
 import dev.caraalink.wireless.LanNetworkMode
 import dev.caraalink.wireless.LanNetworkModeDetector
 import dev.aditixl7.R
@@ -127,8 +128,10 @@ class QsLinkTileService : TileService() {
      */
     private fun prereqsReady(): Boolean {
         val context = applicationContext
-        return dev.caraalink.aa.AndroidAutoServer.isRunning() &&
-            AppSettings.isBluetoothEnabled(context)
+        return qsTilePrereqsReady(
+            dev.caraalink.aa.AndroidAutoServer.isRunning(),
+            AppSettings.isBluetoothEnabled(context),
+        )
     }
 
     private fun openApp() {

@@ -1,6 +1,5 @@
 package dev.caraalink.ui
 
-import androidx.compose.ui.graphics.Color
 import dev.caraalink.ui.theme.Dash
 import android.Manifest
 import android.app.Activity
@@ -23,22 +22,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Done
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -52,20 +45,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import dev.aditixl7.BuildConfig
 import dev.aditixl7.R
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.settings.AppSettings
-import kotlinx.coroutines.delay
+import android.util.Log
+import androidx.compose.ui.graphics.vector.ImageVector
 
 private val SETUP_PERMISSIONS = buildList {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
@@ -90,6 +81,8 @@ fun permissionsGranted(context: Context): Boolean {
 /** User-facing number of the car card, after the two server steps merged into card 2. */
 private const val CAR_CARD_NUMBER = 3
 
+private const val SETUP_POLL_MS = 2_000L
+
 private fun permStepState(step: Int) =
     if (step > STEP_PERMISSIONS) StepDisplay.Done else StepDisplay.Active
 
@@ -113,38 +106,30 @@ private fun progress(context: Context, serverRunning: Boolean) = SetupProgress(
 )
 
 @Composable
-fun SetupScreen(onDone: () -> Unit, activity: android.app.Activity) {
+fun SetupScreen(onDone: () -> Unit, activity: Activity) {
     val context = LocalContext.current
     val env = linkEnvironment()
     var step by remember { mutableIntStateOf(progress(context, serverRunning = false).currentStep()) }
     var requested by rememberSaveable { mutableStateOf(false) }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     // Re-check everything while visible: permissions change in system settings, the server in Android Auto.
-    LaunchedEffect(lifecycle, env) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            while (true) {
-                val running = env.serverRunning()
-                step = progress(context, running).currentStep()
-                if (step == 5) {
-                    AppSettings.setSetupComplete(context, true)
-                    onDone()
-                    return@repeatOnLifecycle
-                }
-                delay(2_000)
+    var setupDone by remember { mutableStateOf(false) }
+    rememberPolling(SETUP_POLL_MS, true, env) {
+        if (!setupDone) {
+            val running = env.serverRunning()
+            step = progress(context, running).currentStep()
+            if (step == 5) {
+                setupDone = true
+                AppSettings.setSetupComplete(context, true)
+                onDone()
             }
         }
     }
     // The resume after the dialog re-runs the check above; this only marks that we asked.
 
-    Surface(
-        Modifier.fillMaxSize().testTag(UiTags.SETUP_SCREEN).dashGlow(Dash.GlowIdle),
-        color = Color.Transparent,
-        contentColor = Dash.Text,
-    ) {
-        Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())) {
-            BrandBar()
-            Column(Modifier.padding(horizontal = 24.dp)) {
+    SubScreen(title = "", onBack = {}, tag = UiTags.SETUP_SCREEN, showBack = false) {
+        BrandBar()
+        Column(Modifier.padding(horizontal = 24.dp)) {
                 Text(stringResource(R.string.setup_title), style = MaterialTheme.typography.headlineMedium)
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -161,7 +146,7 @@ fun SetupScreen(onDone: () -> Unit, activity: android.app.Activity) {
                     R.string.setup_perm_body,
                 ) {
                     GlowButton(stringResource(R.string.setup_perm_button), {
-                        android.util.Log.d("SetupScreen", "perm button tap: requested=$requested, activity=$activity")
+                        Log.d("SetupScreen", "perm button tap: requested=$requested, activity=$activity")
                         if (requested) {
                             context.startActivity(
                                 Intent(
@@ -220,7 +205,6 @@ fun SetupScreen(onDone: () -> Unit, activity: android.app.Activity) {
                 }
                 Spacer(Modifier.height(24.dp))
             }
-        }
     }
 }
 
@@ -282,14 +266,15 @@ private fun StepCard(
     val colors = MaterialTheme.colorScheme
     val done = state == StepDisplay.Done
     val active = state == StepDisplay.Active
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (active) colors.surfaceContainerHigh else colors.surfaceContainerLow,
-        ),
-        border = if (active) BorderStroke(1.5.dp, colors.primary) else null,
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = 12.dp)
+            .dashCard(
+                containerColor = if (active) colors.surfaceContainerHigh else colors.surfaceContainerLow,
+                border = if (active) BorderStroke(1.5.dp, colors.primary) else null,
+            )
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(
                 Modifier.size(32.dp).background(
                     when {
@@ -330,13 +315,12 @@ private fun StepCard(
                     action()
                 }
             }
-        }
     }
 }
 
 
 @Composable
-private fun DevGuideRow(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
+private fun DevGuideRow(icon: ImageVector, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Icon(icon, contentDescription = null, tint = Dash.Teal, modifier = Modifier.size(22.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

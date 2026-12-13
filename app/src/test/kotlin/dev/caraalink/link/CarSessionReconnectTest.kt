@@ -1,5 +1,6 @@
 package dev.caraalink.link
 
+import dev.caraalink.connection.CarLink
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -14,17 +15,17 @@ class CarSessionReconnectTest {
         // drop must fall through to onEnded at any retry count.
         assertFalse(
             CarSession.shouldInternalReconnect(
-                sessionMode = "wireless",
+                sessionMode = CarLink.WIRELESS,
                 released = false,
-                reason = "read failed on tcp:10922: Connection reset",
+                end = TransportEnd.IO_FAILURE,
                 retryCount = 0,
             ),
         )
         assertFalse(
             CarSession.shouldInternalReconnect(
-                sessionMode = "wireless",
+                sessionMode = CarLink.WIRELESS,
                 released = false,
-                reason = "car closed tcp:10922",
+                end = TransportEnd.CAR_CLOSED,
                 retryCount = 2,
             ),
         )
@@ -32,20 +33,20 @@ class CarSessionReconnectTest {
 
     @Test
     fun cableReconnectsWithinBudgetOnly() {
-        val reason = "read failed: EIO"
-        assertTrue(CarSession.shouldInternalReconnect("usb", released = false, reason, retryCount = 0))
-        assertTrue(CarSession.shouldInternalReconnect("usb", released = false, reason, retryCount = 1))
-        assertTrue(CarSession.shouldInternalReconnect("usb", released = false, reason, retryCount = 2))
-        assertFalse(CarSession.shouldInternalReconnect("usb", released = false, reason, retryCount = 3))
+        val end = TransportEnd.IO_FAILURE
+        assertTrue(CarSession.shouldInternalReconnect(CarLink.CABLE, released = false, end, retryCount = 0))
+        assertTrue(CarSession.shouldInternalReconnect(CarLink.CABLE, released = false, end, retryCount = 1))
+        assertTrue(CarSession.shouldInternalReconnect(CarLink.CABLE, released = false, end, retryCount = 2))
+        assertFalse(CarSession.shouldInternalReconnect(CarLink.CABLE, released = false, end, retryCount = 3))
     }
 
     @Test
     fun userStopAndReleasedNeverReconnectInternally() {
         assertFalse(
-            CarSession.shouldInternalReconnect("usb", released = false, reason = "stopped by user", retryCount = 0),
+            CarSession.shouldInternalReconnect(CarLink.CABLE, released = false, end = TransportEnd.USER_STOP, retryCount = 0),
         )
         assertFalse(
-            CarSession.shouldInternalReconnect("usb", released = true, reason = "read failed: EIO", retryCount = 0),
+            CarSession.shouldInternalReconnect(CarLink.CABLE, released = true, end = TransportEnd.IO_FAILURE, retryCount = 0),
         )
     }
 
@@ -59,11 +60,43 @@ class CarSessionReconnectTest {
     }
 
     @Test
-    fun powerCycleDropDetection() {
-        assertTrue(CarSession.isCarPowerCycleDrop("read failed on tcp:10922: Connection reset"))
-        assertTrue(CarSession.isCarPowerCycleDrop("car closed tcp:10922"))
-        assertTrue(CarSession.isCarPowerCycleDrop("write failed: Broken pipe"))
-        assertFalse(CarSession.isCarPowerCycleDrop("stopped by user"))
-        assertFalse(CarSession.isCarPowerCycleDrop("Socket closed"))
+    fun historyModeKeepsPersistedLabels() {
+        assertEquals("usb", CarSession.historyMode(CarLink.CABLE))
+        assertEquals("wireless", CarSession.historyMode(CarLink.WIRELESS))
+    }
+
+    @Test
+    fun powerCycleDropUsesTransportEnd() {
+        assertTrue(CarSession.isCarPowerCycleDrop(TransportEnd.CAR_CLOSED))
+        assertTrue(CarSession.isCarPowerCycleDrop(TransportEnd.IO_FAILURE))
+        assertFalse(CarSession.isCarPowerCycleDrop(TransportEnd.USER_STOP))
+        assertFalse(CarSession.isCarPowerCycleDrop(TransportEnd.WRITE_FAILURE))
+        assertFalse(CarSession.isCarPowerCycleDrop(TransportEnd.WATCHDOG))
+        assertFalse(CarSession.isCarPowerCycleDrop(TransportEnd.OTHER))
+    }
+
+    @Test
+    fun transportEndClassificationPreservesReconnectSemantics() {
+        // The legacy string fallback must classify exactly the strings
+        // the old substring checks acted on.
+        assertEquals(TransportEnd.IO_FAILURE, TransportEnd.fromReason("read failed on tcp:10922: Connection reset"))
+        assertEquals(TransportEnd.CAR_CLOSED, TransportEnd.fromReason("car closed tcp:10922"))
+        assertEquals(TransportEnd.IO_FAILURE, TransportEnd.fromReason("write failed: Broken pipe"))
+        assertEquals(TransportEnd.WRITE_FAILURE, TransportEnd.fromReason("write failed: Input/output error"))
+        assertEquals(TransportEnd.USER_STOP, TransportEnd.fromReason("stopped by user"))
+        assertEquals(TransportEnd.USER_STOP, TransportEnd.fromReason("session stopped by user"))
+        // IO wording outranks car-closed in a composite (both old predicates fired).
+        assertEquals(TransportEnd.IO_FAILURE, TransportEnd.fromReason("car closed tcp:10922 (read failed)"))
+        // Bare OS message (AdbTransport readLoop): now IO_FAILURE/service-retryable (documented deviation).
+        assertEquals(TransportEnd.IO_FAILURE, TransportEnd.fromReason("Broken pipe"))
+        assertEquals(TransportEnd.WATCHDOG, TransportEnd.fromReason("watchdog: no bytes from the car for 20s"))
+        assertEquals(TransportEnd.OTHER, TransportEnd.fromReason("Socket closed"))
+
+        assertTrue(TransportEnd.IO_FAILURE.isIoFailure)
+        assertTrue(TransportEnd.WRITE_FAILURE.isIoFailure)
+        assertTrue(TransportEnd.WATCHDOG.isIoFailure)
+        assertFalse(TransportEnd.USER_STOP.isIoFailure)
+        assertFalse(TransportEnd.CAR_CLOSED.isIoFailure)
+        assertFalse(TransportEnd.OTHER.isIoFailure)
     }
 }

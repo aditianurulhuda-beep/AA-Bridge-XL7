@@ -153,7 +153,7 @@ class DiagnosticLogger(private val context: Context, private val tag: String) {
         fun clearAll(context: Context) {
             runCatching {
                 writer.submit {
-                    runCatching { out?.close() }
+                    out?.closeQuietly()
                     out = null
                     currentFileRef = null
                     logDir(context).listFiles()?.forEach { it.delete() }
@@ -164,6 +164,11 @@ class DiagnosticLogger(private val context: Context, private val tag: String) {
 }
 
 /** Logs a swallowed [runCatching] failure so silent fallbacks are visible in the diagnostic log. */
+/** Closes silently; teardown paths must never crash the caller. */
+fun AutoCloseable?.closeQuietly() {
+    runCatching { this?.close() }
+}
+
 fun <T> Result<T>.logSwallowedFailure(context: Context, tag: String): Result<T> {
     if (isFailure) {
         DiagnosticLogger(context, tag).log("swallowed failure: ${exceptionOrNull()}")

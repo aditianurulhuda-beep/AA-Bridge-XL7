@@ -1,14 +1,22 @@
 package dev.caraalink.ui
 
 import android.Manifest
+import android.app.Activity
 import android.app.Application
 import android.app.NotificationManager
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.junit4.createComposeRule
+import dev.caraalink.ui.theme.AaBridgeTheme
 import dev.aditixl7.BuildConfig
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.settings.PreferenceKeys
 import dev.caraalink.settings.edit
 import dev.caraalink.settings.prefs
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 
 /**
@@ -46,7 +54,7 @@ internal object FlowTestSeed {
  * Fake link state the flow tests drive explicitly. No socket is opened and no
  * head unit is involved; [emit] behaves like ConnectionStateHolder.update().
  */
-internal class FakeLinkEnvironment(
+class FakeLinkEnvironment(
     var running: Boolean = true,
     initialSnapshot: ConnectionSnapshot = ConnectionSnapshot(),
     private val serverGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null,
@@ -69,4 +77,39 @@ internal class FakeLinkEnvironment(
         listeners += listener
         return { listeners -= listener }
     }
+}
+
+/**
+ * Shared base for `createComposeRule` flow tests: one compose rule, a
+ * [FakeLinkEnvironment] seeded before every test (and cleared after, so a
+ * fake never leaks into a later class), themed content, and a fake
+ * activity. Classes driving the real MainActivity via
+ * `createAndroidComposeRule` keep using [FlowTestSeed] directly with
+ * their own environment.
+ */
+abstract class ComposeFlowTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    protected val fakeEnv = FakeLinkEnvironment()
+
+    @Before
+    fun seedFakeLinkEnvironment() {
+        LinkEnvironmentTestOverride.current = fakeEnv
+    }
+
+    @After
+    fun clearFakeLinkEnvironment() {
+        LinkEnvironmentTestOverride.current = null
+    }
+
+    protected fun setThemedContent(content: @Composable () -> Unit) {
+        composeRule.setContent {
+            AaBridgeTheme { content() }
+        }
+    }
+
+    protected fun fakeActivity(): Activity =
+        Robolectric.buildActivity(Activity::class.java).create().get()
 }

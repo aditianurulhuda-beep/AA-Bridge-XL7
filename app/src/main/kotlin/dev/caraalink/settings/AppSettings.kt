@@ -13,12 +13,9 @@ import android.util.Log
 
 /**
  * Typed reads over the app SharedPreferences (written by the Compose settings screens).
- * Nothing in the capture/protocol pipeline consumes these yet — they're wired
- * up as that code lands (see claude/roadmap.md Phase 2/3). Keys here must
- * stay in sync with root_preferences.xml.
  *
- * All key strings live in [PreferenceKeys] so they're declared once and can be
- * kept in sync with the XML. All video/DPI literals live in [VideoConstants].
+ * All key strings live in [PreferenceKeys] so they're declared once.
+ * All video/DPI literals live in [VideoConstants].
  * Writes use the `edit { }` helper from [PreferenceExtensions] instead of
  * repeating `prefs(context).edit().putXxx(...).apply()`.
  */
@@ -28,6 +25,8 @@ object AppSettings {
     enum class AaAudioRoute { BT_PREFERRED, DEVICE_ONLY, PHONE_DIRECT }
     enum class CarOrientation { AUTO, LANDSCAPE, PORTRAIT }
     enum class AaFillMode { FIT, FILL }
+    enum class ConnectionMode { AUTO, USB, WIRELESS }
+    enum class UiOrientation { AUTO, LANDSCAPE, PORTRAIT }
 
     fun setupComplete(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.SETUP_COMPLETE, false)
     fun setSetupComplete(context: Context, value: Boolean) =
@@ -106,10 +105,6 @@ object AppSettings {
         putString(PreferenceKeys.WIRELESS_CAR_ADDRESS, car?.address)
     }
 
-    /** LAN mode is chosen explicitly via the LAN button. Auto-connect on app open
-     * stays with Wi-Fi Direct's remembered car to avoid session churn while the
-     * driver is still setting up a hotspot. */
-    fun lanMode(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.WIRELESS_LAN_MODE, false)
     fun resolutionMode(context: Context): ResolutionMode =
         when (prefs(context).getString(PreferenceKeys.VIDEO_RESOLUTION_MODE, "auto")) {
             "custom" -> ResolutionMode.CUSTOM
@@ -137,8 +132,14 @@ object AppSettings {
             "portrait" -> CarOrientation.PORTRAIT
             else -> CarOrientation.AUTO
         }
-    fun setCarOrientation(context: Context, value: String) =
-        prefs(context).edit { putString(PreferenceKeys.CAR_ORIENTATION, value) }
+    fun setCarOrientation(context: Context, value: CarOrientation) =
+        prefs(context).edit {
+            putString(PreferenceKeys.CAR_ORIENTATION, when (value) {
+                CarOrientation.AUTO -> "auto"
+                CarOrientation.LANDSCAPE -> "landscape"
+                CarOrientation.PORTRAIT -> "portrait"
+            })
+        }
 
     fun frameRate(context: Context): Int =
         prefs(context).getString(PreferenceKeys.VIDEO_FRAME_RATE, VideoConstants.DEFAULT_FRAME_RATE.toString())
@@ -158,11 +159,15 @@ object AppSettings {
      */
     fun videoDpi(context: Context, width: Int, height: Int): Int {
         if (videoDpiAuto(context)) {
-            return (minOf(width, height) / VideoConstants.BASE_WIDTH * VideoConstants.REFERENCE_DPI)
-                .toInt().coerceIn(VideoConstants.DPI_MIN, VideoConstants.DPI_MAX)
+            return autoDpi(width, height)
         }
         return manualVideoDpi(context)
     }
+
+    /** Pure auto-DPI formula; see [videoDpi]. Kept Android-free so config resolution can be unit tested. */
+    fun autoDpi(width: Int, height: Int): Int =
+        (minOf(width, height) / VideoConstants.BASE_WIDTH * VideoConstants.REFERENCE_DPI)
+            .toInt().coerceIn(VideoConstants.DPI_MIN, VideoConstants.DPI_MAX)
 
     /** True if the auto-DPI formula is in use; false means a manual value was set. */
     fun videoDpiAuto(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.VIDEO_DPI_AUTO, true)
@@ -181,8 +186,13 @@ object AppSettings {
         prefs(context).getBoolean(PreferenceKeys.AUTO_SAVE_CRASH_LOG, true)
 
     // ---- Setters for the (migrated) advanced/video settings ----
-    fun setResolutionMode(context: Context, value: String) =
-        prefs(context).edit { putString(PreferenceKeys.VIDEO_RESOLUTION_MODE, value) }
+    fun setResolutionMode(context: Context, value: ResolutionMode) =
+        prefs(context).edit {
+            putString(PreferenceKeys.VIDEO_RESOLUTION_MODE, when (value) {
+                ResolutionMode.AUTO -> "auto"
+                ResolutionMode.CUSTOM -> "custom"
+            })
+        }
 
     fun setCustomResolution(context: Context, width: Int, height: Int) =
         prefs(context).edit {
@@ -217,8 +227,13 @@ object AppSettings {
     fun setVideoDownscale720p(context: Context, value: Boolean) =
         prefs(context).edit { putBoolean(PreferenceKeys.VIDEO_DOWNSCALE_720P, value) }
 
-    fun setAaFillMode(context: Context, value: String) =
-        prefs(context).edit { putString(PreferenceKeys.AA_FILL_MODE, value) }
+    fun setAaFillMode(context: Context, value: AaFillMode) =
+        prefs(context).edit {
+            putString(PreferenceKeys.AA_FILL_MODE, when (value) {
+                AaFillMode.FIT -> "fit"
+                AaFillMode.FILL -> "fill"
+            })
+        }
 
     fun setUpdateAutoCheck(context: Context, value: Boolean) =
         prefs(context).edit { putBoolean(PreferenceKeys.UPDATE_AUTO_CHECK, value) }
@@ -283,11 +298,20 @@ object AppSettings {
             else -> AaFillMode.FIT
         }
 
-    /** "auto" | "landscape" | "portrait" — global app UI orientation. Default auto. */
-    fun uiOrientation(context: Context): String =
-        prefs(context).getString(PreferenceKeys.UI_ORIENTATION, "auto") ?: "auto"
-    fun setUiOrientation(context: Context, value: String) =
-        prefs(context).edit { putString(PreferenceKeys.UI_ORIENTATION, value) }
+    fun uiOrientation(context: Context): UiOrientation =
+        when (prefs(context).getString(PreferenceKeys.UI_ORIENTATION, "auto")) {
+            "landscape" -> UiOrientation.LANDSCAPE
+            "portrait" -> UiOrientation.PORTRAIT
+            else -> UiOrientation.AUTO
+        }
+    fun setUiOrientation(context: Context, value: UiOrientation) =
+        prefs(context).edit {
+            putString(PreferenceKeys.UI_ORIENTATION, when (value) {
+                UiOrientation.AUTO -> "auto"
+                UiOrientation.LANDSCAPE -> "landscape"
+                UiOrientation.PORTRAIT -> "portrait"
+            })
+        }
 
     fun aaAudioRoute(context: Context): AaAudioRoute =
         when (prefs(context).getString(PreferenceKeys.AA_AUDIO_ROUTE, "phone_direct")) {
@@ -312,19 +336,21 @@ object AppSettings {
 
     fun setChangelogLastSeenVersion(context: Context, value: String) =
         prefs(context).edit { putString(PreferenceKeys.CHANGELOG_LAST_SEEN_VERSION, value) }
-    /** Persisted connection mode override: "auto", "usb", or "wireless". */
-    fun connectionModeOverride(context: Context): String =
-        prefs(context).getString("connection_mode_override", "auto") ?: "auto"
+    fun connectionModeOverride(context: Context): ConnectionMode =
+        when (prefs(context).getString(PreferenceKeys.CONNECTION_MODE_OVERRIDE, "auto")) {
+            "usb" -> ConnectionMode.USB
+            "wireless" -> ConnectionMode.WIRELESS
+            else -> ConnectionMode.AUTO
+        }
 
-    fun setConnectionModeOverride(context: Context, mode: String) =
-        prefs(context).edit().putString("connection_mode_override", mode).apply()
-
-    /** Persisted LAN mode: "hotspot" or "wifi". */
-    fun linkMode(context: Context): String =
-        prefs(context).getString("lan_mode", "hotspot") ?: "hotspot"
-
-    fun setLinkMode(context: Context, mode: String) =
-        prefs(context).edit().putString("lan_mode", mode).apply()
+    fun setConnectionModeOverride(context: Context, mode: ConnectionMode) =
+        prefs(context).edit {
+            putString(PreferenceKeys.CONNECTION_MODE_OVERRIDE, when (mode) {
+                ConnectionMode.AUTO -> "auto"
+                ConnectionMode.USB -> "usb"
+                ConnectionMode.WIRELESS -> "wireless"
+            })
+        }
 
     /** True when Wi-Fi is turned on (regardless of whether connected to a network). */
     fun isWifiEnabled(context: Context): Boolean {
@@ -351,7 +377,7 @@ object AppSettings {
         BuildConfig.DEBUG && prefs(context).getBoolean(PreferenceKeys.MOCK_MODE, false)
 
     fun setMockMode(context: Context, on: Boolean) =
-        prefs(context).edit().putBoolean(PreferenceKeys.MOCK_MODE, on).apply()
+        prefs(context).edit { putBoolean(PreferenceKeys.MOCK_MODE, on) }
 
     /** True when Bluetooth is turned on. */
     fun isBluetoothEnabled(context: Context): Boolean {
@@ -464,4 +490,11 @@ object AppSettings {
         }
         context.startActivity(intent)
     }
+}
+
+/** The [android.content.pm.ActivityInfo] orientation this mode locks the app to. */
+fun AppSettings.UiOrientation.activityInfoOrientation(): Int = when (this) {
+    AppSettings.UiOrientation.AUTO -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    AppSettings.UiOrientation.LANDSCAPE -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+    AppSettings.UiOrientation.PORTRAIT -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
 }

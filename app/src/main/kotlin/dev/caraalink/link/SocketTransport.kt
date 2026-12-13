@@ -2,6 +2,7 @@ package dev.caraalink.link
 
 import android.os.Process
 import dev.caraalink.diagnostics.DiagnosticLogger
+import dev.caraalink.wireless.interfaceNameAccepted
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.ServerSocket
@@ -11,10 +12,11 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
+import dev.caraalink.diagnostics.closeQuietly
 
 /** What [CarSession] needs from a link to the car, USB or WiFi. */
 interface CarTransport {
-    fun stop(reason: String = "stopped")
+    fun stop(reason: String = "stopped", end: TransportEnd = TransportEnd.OTHER)
 }
 
 /**
@@ -28,7 +30,7 @@ interface CarTransport {
 class SocketTransport(
     private val logger: DiagnosticLogger,
     private val handlerFor: (service: String) -> AdbTransport.StreamHandler?,
-    private val onClosed: (reason: String) -> Unit,
+    private val onClosed: (reason: String, end: TransportEnd) -> Unit,
     private val allowLan: Boolean = false,
 ) : CarTransport {
 
@@ -67,13 +69,13 @@ class SocketTransport(
         return result
     }
 
-    override fun stop(reason: String) {
+    override fun stop(reason: String, end: TransportEnd) {
         if (!running.compareAndSet(true, false)) return
         listening = false
         logger.log("stopping: $reason")
-        servers.forEach { runCatching { it.close() } }
+        servers.forEach { it.closeQuietly() }
         streams.forEach { it.close() }
-        onClosed(reason)
+        onClosed(reason, end)
     }
 
     private fun acceptLoop(server: ServerSocket, port: Int) {
@@ -89,7 +91,7 @@ class SocketTransport(
                 .getOrNull()
             if (!accepts(iface)) {
                 logger.log("refused tcp:$port from ${socket.remoteSocketAddress} on $iface")
-                runCatching { socket.close() }
+                socket.closeQuietly()
                 continue
             }
             socket.tcpNoDelay = true
@@ -106,7 +108,7 @@ class SocketTransport(
     /** Shared by the inbound acceptLoop streams. */
     private fun startStream(socket: Socket, handler: AdbTransport.StreamHandler?, port: Int) {
         if (handler == null) {
-            runCatching { socket.close() }
+            socket.closeQuietly()
             return
         }
         val stream = SocketStream(nextId.getAndIncrement(), socket)
@@ -122,6 +124,7 @@ class SocketTransport(
         val buf = ByteArray(64 * 1024)
         var reads = 0
         var reason = "car closed tcp:$port"
+        var end = TransportEnd.CAR_CLOSED
         try {
             val input = stream.socket.getInputStream()
             while (true) {
@@ -132,12 +135,13 @@ class SocketTransport(
             }
         } catch (e: IOException) {
             reason = "read failed on tcp:$port: ${e.message}"
+            end = TransportEnd.IO_FAILURE
         }
         logger.log(reason)
         stream.close()
         streams -= stream
         synchronized(dispatch) { handler.onClose(stream) }
-        if (port == PXC_PORT) stop(reason)
+        if (port == PXC_PORT) stop(reason, end)
     }
 
     inner class SocketStream(override val localId: Int, val socket: Socket) : MirrorStream {
@@ -172,19 +176,18 @@ class SocketTransport(
             if (closed) return
             closed = true
             writer.interrupt()
-            runCatching { socket.close() }
+            socket.closeQuietly()
         }
     }
 
     /** LAN mode deliberately widens the allowlist to the phone's Wi-Fi/AP interfaces. */
     private fun accepts(name: String?): Boolean =
-        acceptsInterface(name) || (allowLan && name?.let {
-            it.startsWith("wlan") || it.startsWith("ap") || it.startsWith("eth")
-        } == true)
+        acceptsInterface(name) || (allowLan && interfaceNameAccepted(name, listOf("wlan", "ap", "eth")))
 
     companion object {
         /** The car only reaches us over Wi-Fi Direct; anyone on the phone's other networks is refused. */
-        internal fun acceptsInterface(name: String?): Boolean = name?.startsWith("p2p") == true
+        internal fun acceptsInterface(name: String?): Boolean =
+            interfaceNameAccepted(name, listOf("p2p"))
 
         const val PXC_PORT = 10922
         val PORTS = listOf(PXC_PORT, 10921, 10920)

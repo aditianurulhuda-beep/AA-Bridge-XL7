@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -42,7 +41,10 @@ fun HelpScreen(onBack: () -> Unit, onRunSetup: () -> Unit) {
 
 @Composable
 private fun HelpCard(question: Int, answer: Int, showMenu: Boolean) {
-    Card(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+    Column(
+        Modifier.fillMaxWidth().padding(bottom = 12.dp)
+            .dashCard(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, border = null),
+    ) {
         Column(Modifier.padding(16.dp)) {
             Text(
                 stringResource(question),

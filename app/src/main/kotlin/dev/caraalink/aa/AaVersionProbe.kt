@@ -8,6 +8,7 @@ import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.concurrent.atomic.AtomicBoolean
+import dev.caraalink.diagnostics.closeQuietly
 
 /**
  * Rung 1 of the Android Auto receiver: speak the plaintext version exchange.
@@ -72,7 +73,7 @@ class AaVersionProbe(
     fun stop() {
         if (!running.compareAndSet(true, false)) return
         logger.log("=== probe stopped")
-        runCatching { socket?.close() }
+        socket?.closeQuietly()
         socket = null
         worker?.interrupt()
         worker = null
@@ -118,7 +119,7 @@ class AaVersionProbe(
             Log.w(TAG, "probe failed", e)
         } finally {
             running.set(false)
-            runCatching { socket?.close() }
+            socket?.closeQuietly()
             socket = null
             if (active === this) active = null
         }

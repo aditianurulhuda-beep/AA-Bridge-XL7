@@ -4,7 +4,6 @@
   <CurrentIssues>
     <ID>CyclomaticComplexMethod:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun setCodecConfig(csd0: ByteArray)</ID>
     <ID>CyclomaticComplexMethod:AaFraming.kt$AaFraming$fun controlMessageName(id: Int): String</ID>
-    <ID>CyclomaticComplexMethod:AaServiceDiscovery.kt$AaServiceDiscovery$fun configFromSettings(context: Context, preview: Boolean = false): Config</ID>
     <ID>CyclomaticComplexMethod:AaServiceDiscovery.kt$AaServiceDiscovery$fun serviceName(field: Int): String</ID>
     <ID>CyclomaticComplexMethod:AaSessionProbe.kt$AaSessionProbe$private fun attemptOnce(): Boolean</ID>
     <ID>CyclomaticComplexMethod:AaTlsChannel.kt$AaTlsChannel$@Synchronized private fun unwrap(record: ByteArray): ByteArray</ID>
@@ -12,8 +11,7 @@
     <ID>CyclomaticComplexMethod:AdbHandshakeProbe.kt$AdbHandshakeProbe$private fun readLoop(conn: UsbAccessoryConnection)</ID>
     <ID>CyclomaticComplexMethod:AdbTransport.kt$AdbTransport$private fun handlePacket(cmd: Int, arg0: Int, arg1: Int, payload: ByteArray)</ID>
     <ID>CyclomaticComplexMethod:AdbTransport.kt$AdbTransport$private fun readLoop()</ID>
-    <ID>CyclomaticComplexMethod:CarSession.kt$CarSession$private fun onEncodedFrame(buf: java.nio.ByteBuffer, offset: Int, size: Int, isConfig: Boolean, isKey: Boolean)</ID>
-    <ID>CyclomaticComplexMethod:HomeScreen.kt$@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class) @Composable fun HomeScreen( onOpenSettings: () -&gt; Unit, onPermissionsRevoked: () -&gt; Unit = {}, connectRequested: Boolean = false, connectRequestedAtMs: Long = 0L, onConnectConsumed: () -&gt; Unit = {}, )</ID>
+    <ID>CyclomaticComplexMethod:HomeScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun HomeScreen( onOpenSettings: () -&gt; Unit, onPermissionsRevoked: () -&gt; Unit = {}, connectRequested: Boolean = false, connectRequestedAtMs: Long = 0L, onConnectConsumed: () -&gt; Unit = {}, )</ID>
     <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$private fun maybeStartAaTls(intent: Intent?)</ID>
     <ID>CyclomaticComplexMethod:MirrorChannels.kt$MirrorControlChannel$private fun handle(stream: MirrorStream, type: Int, body: ByteArray)</ID>
@@ -22,21 +20,18 @@
     <ID>CyclomaticComplexMethod:QdTransport.kt$QdTransport$private fun onCommand(msg: JSONObject)</ID>
     <ID>LongMethod:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun setCodecConfig(csd0: ByteArray)</ID>
     <ID>LongMethod:AaCarPresentation.kt$AaCarPresentation$@SuppressLint("ClickableViewAccessibility") override fun onCreate(savedInstanceState: Bundle?)</ID>
-    <ID>LongMethod:AaServiceDiscovery.kt$AaServiceDiscovery$fun build(config: Config = Config()): ByteArray</ID>
     <ID>LongMethod:AaSessionProbe.kt$AaSessionProbe$private fun attemptOnce(): Boolean</ID>
     <ID>LongMethod:DashParts.kt$@Composable fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier = Modifier, onClick: (() -&gt; Unit)? = null)</ID>
-    <ID>LongMethod:HomeScreen.kt$@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class) @Composable fun HomeScreen( onOpenSettings: () -&gt; Unit, onPermissionsRevoked: () -&gt; Unit = {}, connectRequested: Boolean = false, connectRequestedAtMs: Long = 0L, onConnectConsumed: () -&gt; Unit = {}, )</ID>
+    <ID>LongMethod:HomeScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun HomeScreen( onOpenSettings: () -&gt; Unit, onPermissionsRevoked: () -&gt; Unit = {}, connectRequested: Boolean = false, connectRequestedAtMs: Long = 0L, onConnectConsumed: () -&gt; Unit = {}, )</ID>
     <ID>LongMethod:MainActivity.kt$MainActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
-    <ID>LongMethod:SetupScreen.kt$@Composable fun SetupScreen(onDone: () -&gt; Unit, activity: android.app.Activity)</ID>
+    <ID>LongMethod:SetupScreen.kt$@Composable fun SetupScreen(onDone: () -&gt; Unit, activity: Activity)</ID>
     <ID>LongParameterList:AaCarPresentation.kt$AaCarPresentation$( context: Context, display: Display, private val videoWidth: Int, private val videoHeight: Int, /** * What we told AA to pad the frame with (see AaServiceDiscovery's * autoMargin()) -- confirmed from mrmees/open-android-auto's own docs * (docs/video-resolution.md, GPL-3.0, facts only): the phone renders * its UI into a CENTERED sub-region of the frame and fills the margin * itself with black, and the head unit is expected to crop that black * out, not just scale the whole (content+black) frame to fit. We were * doing the latter -- scaling the full frame shrinks the actual * content more than necessary, which is the "could be sized bigger" * extra black space reported live. Zero when autoCrop/margins aren't * in use (e.g. FILL mode, which sends no margin at all). */ private val widthMargin: Int = 0, private val heightMargin: Int = 0, private val onSurface: (Surface?) -&gt; Unit, private val onTouch: (pointers: List&lt;Triple&lt;Int, Int, Int&gt;&gt;, actionIndex: Int, action: Int) -&gt; Unit, )</ID>
     <ID>LongParameterList:AaFraming.kt$AaFraming$( channelId: Int, frameType: Int, encryption: Int, messageType: Int, payload: ByteArray, totalSize: Int = payload.size, )</ID>
     <ID>LongParameterList:CarDisplay.kt$CarDisplay$( videoWidth: Int, videoHeight: Int, widthMargin: Int = 0, heightMargin: Int = 0, onSurface: (Surface?) -&gt; Unit, onTouch: (pointers: List&lt;Triple&lt;Int, Int, Int&gt;&gt;, actionIndex: Int, action: Int) -&gt; Unit, )</ID>
-    <ID>LongParameterList:HomeScreen.kt$( hotspotEnabled: Boolean, bluetoothEnabled: Boolean, wifiEnabled: Boolean, lanMode: String = "hotspot", mockMode: Boolean = false, context: Context, onDismissTurnOffPrompt: () -&gt; Unit = {}, )</ID>
     <ID>LongParameterList:HomeScreen.kt$( label: String, iconRes: Int, on: Boolean, onClick: () -&gt; Unit, warning: Boolean = false, modifier: Modifier = Modifier, )</ID>
     <ID>LongParameterList:QdTransport.kt$QdFrames$(w: Int, h: Int, encodingType: Int, fps: Int, bitRate: Int, interval: Int)</ID>
     <ID>LongParameterList:QdTransport.kt$QdTransport.Companion$( now: Long, startedAt: Long, lastReadAt: Long, carSpoke: Boolean, carInfo: Boolean, writeSince: Long, )</ID>
-    <ID>LongParameterList:WorkflowStepper.kt$( serverRunning: Boolean, connection: ConnectionSnapshot, hotspotEnabled: Boolean, bluetoothEnabled: Boolean, connectionMode: String = "wireless", lanMode: String = "hotspot", wifiEnabled: Boolean = false, )</ID>
-    <ID>LongParameterList:WorkflowStepper.kt$( state: HomeState, serverRunning: Boolean, hotspotEnabled: Boolean, bluetoothEnabled: Boolean, connection: ConnectionSnapshot, connectionMode: String = "wireless", lanMode: String = "hotspot", wifiEnabled: Boolean = false, )</ID>
+    <ID>LongParameterList:StandbyDecisionTest.kt$StandbyDecisionTest$( linkNone: Boolean = true, wirelessIdle: Boolean = true, cooldownElapsed: Boolean = true, serverRunning: Boolean = true, bluetoothEnabled: Boolean = true, lanReady: Boolean = true, gatewayMatches: Boolean = true, withinAttemptBudget: Boolean = true, )</ID>
     <ID>LoopWithTooManyJumpStatements:AaTlsChannel.kt$AaTlsChannel$while</ID>
     <ID>LoopWithTooManyJumpStatements:AaTlsHandshake.kt$AaTlsHandshake$while</ID>
     <ID>LoopWithTooManyJumpStatements:AaTlsReceiver.kt$AaTlsReceiver$while</ID>
@@ -49,6 +44,24 @@
     <ID>MagicNumber:AaAudioPlayer.kt$AaAudioPlayer$10_000</ID>
     <ID>MagicNumber:AaAudioPlayer.kt$AaAudioPlayer$4</ID>
     <ID>MagicNumber:AaAudioPlayer.kt$AaAudioPlayer$4096</ID>
+    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$10</ID>
+    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$1000</ID>
+    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$11</ID>
+    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$12</ID>
+    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$13</ID>
+    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$14</ID>
+    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$16</ID>
+    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$16_000</ID>
+    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$200</ID>
+    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$3</ID>
+    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$3000</ID>
+    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$4</ID>
+    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$48_000</ID>
+    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$5</ID>
+    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$6</ID>
+    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$7</ID>
+    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$8</ID>
+    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$9</ID>
     <ID>MagicNumber:AaFraming.kt$AaFraming$0x03</ID>
     <ID>MagicNumber:AaFraming.kt$AaFraming$0x04</ID>
     <ID>MagicNumber:AaFraming.kt$AaFraming$0x08</ID>
@@ -79,21 +92,16 @@
     <ID>MagicNumber:AaProtobuf.kt$AaProtobuf.Writer$3</ID>
     <ID>MagicNumber:AaProtobuf.kt$AaProtobuf.Writer$7</ID>
     <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$10</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$1000</ID>
     <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$11</ID>
     <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$12</ID>
     <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$13</ID>
     <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$14</ID>
     <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$15</ID>
     <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$16</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$16_000</ID>
     <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$17</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$200</ID>
     <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$3</ID>
     <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$30</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$3000</ID>
     <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$4</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$48_000</ID>
     <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$5</ID>
     <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$6</ID>
     <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$60</ID>
@@ -126,9 +134,7 @@
     <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R800X480$480</ID>
     <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R800X480$800</ID>
     <ID>MagicNumber:AaSessionProbe.kt$AaSessionProbe$0xFF</ID>
-    <ID>MagicNumber:AaSessionProbe.kt$AaSessionProbe$10</ID>
     <ID>MagicNumber:AaSessionProbe.kt$AaSessionProbe$1000</ID>
-    <ID>MagicNumber:AaSessionProbe.kt$AaSessionProbe$16</ID>
     <ID>MagicNumber:AaSessionProbe.kt$AaSessionProbe$256</ID>
     <ID>MagicNumber:AaSessionProbe.kt$AaSessionProbe$3</ID>
     <ID>MagicNumber:AaSessionProbe.kt$AaSessionProbe$4</ID>
@@ -161,9 +167,10 @@
     <ID>MagicNumber:AaVersionProbe.kt$AaVersionProbe$0x04</ID>
     <ID>MagicNumber:AaVersionProbe.kt$AaVersionProbe$0x08</ID>
     <ID>MagicNumber:AaVersionProbe.kt$AaVersionProbe$0xFF</ID>
-    <ID>MagicNumber:AaVersionProbe.kt$AaVersionProbe$4</ID>
     <ID>MagicNumber:AaVersionProbe.kt$AaVersionProbe$512</ID>
     <ID>MagicNumber:AaVersionProbe.kt$AaVersionProbe$6</ID>
+    <ID>MagicNumber:AaVersionProbe.kt$AaVersionProbe.Companion$4</ID>
+    <ID>MagicNumber:AaVersionProbe.kt$AaVersionProbe.Companion$6</ID>
     <ID>MagicNumber:AdbHandshakeProbe.kt$AdbHandshakeProbe$0xFF</ID>
     <ID>MagicNumber:AdbHandshakeProbe.kt$AdbHandshakeProbe$1024</ID>
     <ID>MagicNumber:AdbHandshakeProbe.kt$AdbHandshakeProbe$12</ID>
@@ -203,15 +210,8 @@
     <ID>MagicNumber:CarHello.kt$CarHello$3000</ID>
     <ID>MagicNumber:CarHello.kt$CarHello$4096</ID>
     <ID>MagicNumber:CarHello.kt$CarHello$5000</ID>
-    <ID>MagicNumber:CarSession.kt$CarSession$0.7</ID>
-    <ID>MagicNumber:CarSession.kt$CarSession$100</ID>
     <ID>MagicNumber:CarSession.kt$CarSession$1000</ID>
-    <ID>MagicNumber:CarSession.kt$CarSession$1500</ID>
-    <ID>MagicNumber:CarSession.kt$CarSession$2000</ID>
-    <ID>MagicNumber:CarSession.kt$CarSession$3</ID>
     <ID>MagicNumber:CarSession.kt$CarSession$30</ID>
-    <ID>MagicNumber:CarSession.kt$CarSession$300</ID>
-    <ID>MagicNumber:CarSession.kt$CarSession.&lt;no name provided&gt;$3</ID>
     <ID>MagicNumber:CarStatusPresentation.kt$CarStatusPresentation$10</ID>
     <ID>MagicNumber:CarStatusPresentation.kt$CarStatusPresentation$12</ID>
     <ID>MagicNumber:CarStatusPresentation.kt$CarStatusPresentation$16</ID>
@@ -232,62 +232,49 @@
     <ID>MagicNumber:ConnectionDiagnosticsActivity.kt$ConnectionDiagnosticsActivity$24</ID>
     <ID>MagicNumber:ConnectionDiagnosticsActivity.kt$ConnectionDiagnosticsActivity$26f</ID>
     <ID>MagicNumber:ConnectionDiagnosticsActivity.kt$ConnectionDiagnosticsActivity$6</ID>
+    <ID>MagicNumber:Dash.kt$Dash$0xFF1A0F02</ID>
     <ID>MagicNumber:Dash.kt$Dash$0xFF22C55E</ID>
     <ID>MagicNumber:Dash.kt$Dash$0xFF2B2B2B</ID>
+    <ID>MagicNumber:Dash.kt$Dash$0xFF34444A</ID>
+    <ID>MagicNumber:Dash.kt$Dash$0xFF56656B</ID>
     <ID>MagicNumber:Dash.kt$Dash$0xFF6B6558</ID>
     <ID>MagicNumber:Dash.kt$Dash$0xFF8B7355</ID>
+    <ID>MagicNumber:Dash.kt$Dash$0xFF9A9388</ID>
     <ID>MagicNumber:Dash.kt$Dash$0xFFA89060</ID>
     <ID>MagicNumber:Dash.kt$Dash$0xFFC97A1A</ID>
     <ID>MagicNumber:Dash.kt$Dash$0xFFD96A10</ID>
     <ID>MagicNumber:Dash.kt$Dash$0xFFD9CFB5</ID>
     <ID>MagicNumber:Dash.kt$Dash$0xFFE5D9B8</ID>
     <ID>MagicNumber:Dash.kt$Dash$0xFFEDE3CC</ID>
+    <ID>MagicNumber:Dash.kt$Dash$0xFFEF4444</ID>
     <ID>MagicNumber:Dash.kt$Dash$0xFFF0E8D5</ID>
     <ID>MagicNumber:Dash.kt$Dash$0xFFF5E6D0</ID>
     <ID>MagicNumber:Dash.kt$Dash$0xFFF5EDD8</ID>
     <ID>MagicNumber:DashParts.kt$0.3f</ID>
-    <ID>MagicNumber:DashParts.kt$0.5f</ID>
-    <ID>MagicNumber:DashParts.kt$0xFF1A0F02</ID>
     <ID>MagicNumber:DashParts.kt$0xFF1F1F1F</ID>
     <ID>MagicNumber:DashParts.kt$0xFF33302A</ID>
-    <ID>MagicNumber:DashParts.kt$0xFF34444A</ID>
     <ID>MagicNumber:DashParts.kt$0xFF4A463C</ID>
     <ID>MagicNumber:DashParts.kt$0xFF4A4A4A</ID>
-    <ID>MagicNumber:DashParts.kt$0xFF56656B</ID>
     <ID>MagicNumber:DashParts.kt$0xFF6E6A60</ID>
     <ID>MagicNumber:DashParts.kt$0xFF8D887C</ID>
     <ID>MagicNumber:DashParts.kt$0xFF9CA3AF</ID>
-    <ID>MagicNumber:DashParts.kt$0xFFEF4444</ID>
     <ID>MagicNumber:DashParts.kt$1.12f</ID>
     <ID>MagicNumber:DashParts.kt$1.9f</ID>
     <ID>MagicNumber:DashParts.kt$3.2f</ID>
     <ID>MagicNumber:DashParts.kt$360f</ID>
-    <ID>MagicNumber:DashParts.kt$400</ID>
     <ID>MagicNumber:DashParts.kt$900</ID>
-    <ID>MagicNumber:HomeScreen.kt$0xFF</ID>
-    <ID>MagicNumber:HomeScreen.kt$0xFF000000</ID>
     <ID>MagicNumber:HomeScreen.kt$0xFF9A9388</ID>
     <ID>MagicNumber:HomeScreen.kt$0xFFEF4444</ID>
     <ID>MagicNumber:HomeScreen.kt$1000</ID>
-    <ID>MagicNumber:HomeScreen.kt$16</ID>
     <ID>MagicNumber:HomeScreen.kt$2000</ID>
-    <ID>MagicNumber:HomeScreen.kt$24</ID>
-    <ID>MagicNumber:HomeScreen.kt$250</ID>
-    <ID>MagicNumber:HomeScreen.kt$5_000</ID>
-    <ID>MagicNumber:HomeScreen.kt$8</ID>
-    <ID>MagicNumber:HomeScreen.kt$&lt;no name provided&gt;$0xFF</ID>
     <ID>MagicNumber:HomeScreen.kt$&lt;no name provided&gt;$10_000</ID>
     <ID>MagicNumber:HomeScreen.kt$&lt;no name provided&gt;$13</ID>
-    <ID>MagicNumber:HomeScreen.kt$&lt;no name provided&gt;$16</ID>
-    <ID>MagicNumber:HomeScreen.kt$&lt;no name provided&gt;$24</ID>
     <ID>MagicNumber:HomeScreen.kt$&lt;no name provided&gt;$5000</ID>
-    <ID>MagicNumber:HomeScreen.kt$&lt;no name provided&gt;$8</ID>
     <ID>MagicNumber:LanLink.kt$LanLink$20</ID>
     <ID>MagicNumber:LanLink.kt$LanLink$400</ID>
     <ID>MagicNumber:LanLink.kt$LanLink$8</ID>
     <ID>MagicNumber:LanLink.kt$LanLink.Companion$254</ID>
     <ID>MagicNumber:LanLink.kt$LanLink.Companion$3</ID>
-    <ID>MagicNumber:LanLink.kt$LanLink.Companion$4</ID>
     <ID>MagicNumber:MirrorChannels.kt$8</ID>
     <ID>MagicNumber:MirrorChannels.kt$CaptureConfig.Companion$0xFFFF</ID>
     <ID>MagicNumber:MirrorChannels.kt$CaptureConfig.Companion$8</ID>
@@ -328,23 +315,24 @@
     <ID>MagicNumber:PerfStats.kt$PerfStats$11f</ID>
     <ID>MagicNumber:PerfStats.kt$PerfStats$6</ID>
     <ID>MagicNumber:PerfStats.kt$PerfStats.&lt;no name provided&gt;$500</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel$0x102B0</ID>
     <ID>MagicNumber:PxcChannel.kt$PxcChannel$0x10430</ID>
     <ID>MagicNumber:PxcChannel.kt$PxcChannel$0x10750</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel$0x30020</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel$0x30030</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel$0x30040</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel$0x40010</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel$0x60000000</ID>
     <ID>MagicNumber:PxcChannel.kt$PxcChannel$1000</ID>
     <ID>MagicNumber:PxcChannel.kt$PxcChannel$12</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel$126</ID>
     <ID>MagicNumber:PxcChannel.kt$PxcChannel$16</ID>
     <ID>MagicNumber:PxcChannel.kt$PxcChannel$300</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel$32</ID>
     <ID>MagicNumber:PxcChannel.kt$PxcChannel$4</ID>
     <ID>MagicNumber:PxcChannel.kt$PxcChannel$48</ID>
     <ID>MagicNumber:PxcChannel.kt$PxcChannel$8</ID>
+    <ID>MagicNumber:PxcChannel.kt$PxcChannel.Companion$0x102B0</ID>
+    <ID>MagicNumber:PxcChannel.kt$PxcChannel.Companion$0x30020</ID>
+    <ID>MagicNumber:PxcChannel.kt$PxcChannel.Companion$0x30030</ID>
+    <ID>MagicNumber:PxcChannel.kt$PxcChannel.Companion$0x30040</ID>
+    <ID>MagicNumber:PxcChannel.kt$PxcChannel.Companion$0x40010</ID>
+    <ID>MagicNumber:PxcChannel.kt$PxcChannel.Companion$0x60000000</ID>
+    <ID>MagicNumber:PxcChannel.kt$PxcChannel.Companion$126</ID>
+    <ID>MagicNumber:PxcChannel.kt$PxcChannel.Companion$16</ID>
+    <ID>MagicNumber:PxcChannel.kt$PxcChannel.Companion$32</ID>
     <ID>MagicNumber:QdTransport.kt$QdBin$0x1021</ID>
     <ID>MagicNumber:QdTransport.kt$QdBin$0x8000</ID>
     <ID>MagicNumber:QdTransport.kt$QdBin$0xFF</ID>
@@ -448,8 +436,6 @@
     <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$88</ID>
     <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$90</ID>
     <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$92</ID>
-    <ID>MagicNumber:SetupScreen.kt$2_000</ID>
-    <ID>MagicNumber:SetupScreen.kt$4</ID>
     <ID>MagicNumber:SetupScreen.kt$5</ID>
     <ID>MagicNumber:SocketTransport.kt$SocketTransport$1024</ID>
     <ID>MagicNumber:SocketTransport.kt$SocketTransport$11</ID>
@@ -467,25 +453,39 @@
     <ID>MagicNumber:UpdateChecker.kt$UpdateChecker$299</ID>
     <ID>MagicNumber:UpdateChecker.kt$UpdateChecker$404</ID>
     <ID>MagicNumber:UpdateChecker.kt$UpdateChecker$5000</ID>
-    <ID>LargeClass:UsbLinkForegroundService.kt$UsbLinkForegroundService : Service</ID>
-    <ID>MagicNumber:UsbLinkForegroundService.kt$UsbLinkForegroundService$100</ID>
     <ID>MagicNumber:UsbLinkForegroundService.kt$UsbLinkForegroundService.&lt;no name provided&gt;$30_000L</ID>
     <ID>MagicNumber:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$1024</ID>
     <ID>MagicNumber:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$16</ID>
-    <ID>MagicNumber:WorkflowStepper.kt$0.99f</ID>
-    <ID>MagicNumber:WorkflowStepper.kt$0xFF34444A</ID>
-    <ID>MagicNumber:WorkflowStepper.kt$600</ID>
+    <ID>MatchingDeclarationName:SettingsScreen.kt$SettingsDestination</ID>
+    <ID>MaxLineLength:AaTlsHandshakeTest.kt$AaTlsHandshakeTest$private</ID>
+    <ID>MaxLineLength:CarSessionReconnectTest.kt$CarSessionReconnectTest$CarSession.shouldInternalReconnect(CarLink.CABLE, released = false, end = TransportEnd.USER_STOP, retryCount = 0)</ID>
+    <ID>MaxLineLength:CarSessionReconnectTest.kt$CarSessionReconnectTest$CarSession.shouldInternalReconnect(CarLink.CABLE, released = true, end = TransportEnd.IO_FAILURE, retryCount = 0)</ID>
     <ID>MaxLineLength:DashParts.kt$Text(label.uppercase(), color = labelColor, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)</ID>
     <ID>MaxLineLength:DashParts.kt$fun</ID>
+    <ID>MaxLineLength:HomePrereqsTest.kt$HomePrereqsTest$assertEquals(false, homePrereqsReady(serverRunning = false, modeReady = true, bluetoothEnabled = true, usbMode = false))</ID>
+    <ID>MaxLineLength:HomePrereqsTest.kt$HomePrereqsTest$assertEquals(false, homePrereqsReady(serverRunning = false, modeReady = true, bluetoothEnabled = true, usbMode = true))</ID>
+    <ID>MaxLineLength:HomePrereqsTest.kt$HomePrereqsTest$assertEquals(false, homePrereqsReady(serverRunning = true, modeReady = false, bluetoothEnabled = true, usbMode = false))</ID>
+    <ID>MaxLineLength:HomePrereqsTest.kt$HomePrereqsTest$assertEquals(false, homePrereqsReady(serverRunning = true, modeReady = true, bluetoothEnabled = false, usbMode = false))</ID>
+    <ID>MaxLineLength:HomePrereqsTest.kt$HomePrereqsTest$assertEquals(true, homePrereqsReady(serverRunning = true, modeReady = false, bluetoothEnabled = false, usbMode = true))</ID>
+    <ID>MaxLineLength:HomePrereqsTest.kt$HomePrereqsTest$assertEquals(true, homePrereqsReady(serverRunning = true, modeReady = true, bluetoothEnabled = true, usbMode = false))</ID>
+    <ID>MaxLineLength:HomePrereqsTest.kt$HomePrereqsTest$prereqs(serverRunning = false, bluetoothEnabled = false, wireless = true, detectedMode = LanNetworkMode.NONE)</ID>
+    <ID>MaxLineLength:LanNetworkModeTest.kt$LanNetworkModeTest$assertEquals(LanNetworkMode.HOTSPOT, LanNetworkModeDetector.resolve(wlanAddressPresent = true, wifiActive = false))</ID>
+    <ID>MaxLineLength:LanNetworkModeTest.kt$LanNetworkModeTest$assertEquals(LanNetworkMode.NONE, LanNetworkModeDetector.resolve(wlanAddressPresent = false, wifiActive = false))</ID>
+    <ID>MaxLineLength:LaunchSourceTest.kt$LaunchSourceTest$assertEquals(LaunchSource.CAR_USB, LaunchSourceHolder.resolve(UsbManager.ACTION_USB_ACCESSORY_ATTACHED, fromHistory = false, sourceExtra = null))</ID>
+    <ID>MaxLineLength:LaunchSourceTest.kt$LaunchSourceTest$assertEquals(LaunchSource.MANUAL, LaunchSourceHolder.resolve(Intent.ACTION_MAIN, fromHistory = false, sourceExtra = null))</ID>
+    <ID>MaxLineLength:LaunchSourceTest.kt$LaunchSourceTest$assertEquals(LaunchSource.MANUAL, LaunchSourceHolder.resolve(Intent.ACTION_MAIN, fromHistory = true, sourceExtra = LaunchSourceHolder.SOURCE_QS_TILE))</ID>
+    <ID>MaxLineLength:LaunchSourceTest.kt$LaunchSourceTest$assertEquals(LaunchSource.MANUAL, LaunchSourceHolder.resolve(UsbManager.ACTION_USB_ACCESSORY_ATTACHED, fromHistory = true, sourceExtra = null))</ID>
+    <ID>MaxLineLength:LaunchSourceTest.kt$LaunchSourceTest$assertEquals(LaunchSource.MANUAL, LaunchSourceHolder.resolve(null, fromHistory = true, sourceExtra = LaunchSourceHolder.SOURCE_NOTIFICATION_RETRY))</ID>
+    <ID>MaxLineLength:LaunchSourceTest.kt$LaunchSourceTest$assertEquals(LaunchSource.NOTIFICATION_RETRY, LaunchSourceHolder.resolve(null, fromHistory = false, sourceExtra = LaunchSourceHolder.SOURCE_NOTIFICATION_RETRY))</ID>
+    <ID>MaxLineLength:LaunchSourceTest.kt$LaunchSourceTest$assertEquals(LaunchSource.QS_TILE, LaunchSourceHolder.resolve(Intent.ACTION_MAIN, fromHistory = false, sourceExtra = LaunchSourceHolder.SOURCE_QS_TILE))</ID>
+    <ID>MaxLineLength:QdFramesTest.kt$QdFramesTest$val qd = QdTransport(mock(UsbAccessoryConnection::class.java), mock(DiagnosticLogger::class.java), host) { _, _ -&gt; }</ID>
     <ID>NestedBlockDepth:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun feed(aacFrame: ByteArray)</ID>
-    <ID>NestedBlockDepth:AaSessionProbe.kt$AaSessionProbe$private fun attemptOnce(): Boolean</ID>
     <ID>NestedBlockDepth:AaTlsHandshake.kt$AaTlsHandshake$fun handshake()</ID>
     <ID>NestedBlockDepth:AaTlsReceiver.kt$AaTlsReceiver$private fun runListen(cfg: Config, identity: AaIdentity.Loaded)</ID>
     <ID>NestedBlockDepth:AaVersionProbe.kt$AaVersionProbe$private fun run()</ID>
     <ID>NestedBlockDepth:AdbHandshakeProbe.kt$AdbHandshakeProbe$private fun readLoop(conn: UsbAccessoryConnection)</ID>
     <ID>NestedBlockDepth:AdbTransport.kt$AdbTransport$private fun readLoop()</ID>
     <ID>NestedBlockDepth:CarFeatures.kt$CarFeatures$fun start()</ID>
-    <ID>NestedBlockDepth:CarSession.kt$CarSession.&lt;no name provided&gt;$override fun run()</ID>
     <ID>NestedBlockDepth:MainActivity.kt$MainActivity$private fun maybeStartAaTls(intent: Intent?)</ID>
     <ID>NestedBlockDepth:QdTransport.kt$QdTransport$private fun onBinCommand(b: ByteArray, cmd: Int, value: Int)</ID>
     <ID>NestedBlockDepth:QdTransport.kt$QdTransport$private fun timerLoop()</ID>
@@ -493,14 +493,9 @@
     <ID>ReturnCount:AaSessionProbe.kt$AaSessionProbe$private fun attemptOnce(): Boolean</ID>
     <ID>ReturnCount:AdbHandshakeProbe.kt$AdbHandshakeProbe$private fun parseAdbMessage(bytes: ByteArray): Pair&lt;AdbMessage, Int&gt;?</ID>
     <ID>ReturnCount:CarSession.kt$CarSession$fun start(): Boolean</ID>
-    <ID>ReturnCount:CarSession.kt$CarSession$private fun onEncodedFrame(buf: java.nio.ByteBuffer, offset: Int, size: Int, isConfig: Boolean, isKey: Boolean)</ID>
-    <ID>ReturnCount:CarSession.kt$CarSession$private fun openAndroidAuto()</ID>
-    <ID>ReturnCount:CarSession.kt$CarSession.&lt;no name provided&gt;$override fun run()</ID>
     <ID>ReturnCount:MainActivity.kt$MainActivity$private fun maybeAutoStartOnAttach(intent: Intent?, recreated: Boolean = false)</ID>
     <ID>ReturnCount:MainActivity.kt$MainActivity$private fun maybeStartAaTls(intent: Intent?)</ID>
     <ID>ReturnCount:QdTransport.kt$QdReader$fun feed(data: ByteArray, len: Int)</ID>
-    <ID>ReturnCount:UsbLinkForegroundService.kt$UsbLinkForegroundService$private fun onWirelessSessionEnded(reason: String)</ID>
-    <ID>ReturnCount:UsbLinkForegroundService.kt$UsbLinkForegroundService.&lt;no name provided&gt;$override fun onGroupLost()</ID>
     <ID>ThrowsCount:AaTlsHandshake.kt$AaTlsHandshake$fun handshake()</ID>
     <ID>TooGenericExceptionCaught:AaAudioPlayer.kt$AaAudioPlayer$e: Exception</ID>
     <ID>TooGenericExceptionCaught:AaSessionProbe.kt$AaSessionProbe$e: Exception</ID>
@@ -516,17 +511,21 @@
     <ID>TooGenericExceptionCaught:MainActivity.kt$MainActivity$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:UsbAccessoryConnection.kt$UsbAccessoryConnection.Companion$e: Exception</ID>
     <ID>TooManyFunctions:AaFraming.kt$AaFraming</ID>
+    <ID>TooManyFunctions:AaSessionController.kt$AaSessionController</ID>
+    <ID>TooManyFunctions:AaSessionProbe.kt$AaSessionProbe</ID>
     <ID>TooManyFunctions:AaTlsReceiver.kt$AaTlsReceiver</ID>
     <ID>TooManyFunctions:AdbHandshakeProbe.kt$AdbHandshakeProbe</ID>
     <ID>TooManyFunctions:AppSettings.kt$AppSettings</ID>
     <ID>TooManyFunctions:CarSession.kt$CarSession : MirrorHost</ID>
+    <ID>TooManyFunctions:DashParts.kt$dev.caraalink.ui.DashParts.kt</ID>
     <ID>TooManyFunctions:HomeScreen.kt$dev.caraalink.ui.HomeScreen.kt</ID>
     <ID>TooManyFunctions:MainActivity.kt$MainActivity : AppCompatActivity</ID>
-    <ID>TooManyFunctions:PxcChannel.kt$PxcChannel : StreamHandler</ID>
+    <ID>TooManyFunctions:MirrorFramePump.kt$MirrorFramePump</ID>
     <ID>TooManyFunctions:QdTransport.kt$QdBin</ID>
     <ID>TooManyFunctions:QdTransport.kt$QdTransport : CarTransport</ID>
     <ID>TooManyFunctions:SettingsScreen.kt$dev.caraalink.ui.SettingsScreen.kt</ID>
     <ID>TooManyFunctions:UpdateChecker.kt$UpdateChecker</ID>
-    <ID>TooManyFunctions:UsbLinkForegroundService.kt$UsbLinkForegroundService : Service</ID>
+    <ID>TooManyFunctions:UsbLinkForegroundService.kt$UsbLinkForegroundService : ServiceHost</ID>
+    <ID>TooManyFunctions:WirelessSessionController.kt$WirelessSessionController</ID>
   </CurrentIssues>
 </SmellBaseline>

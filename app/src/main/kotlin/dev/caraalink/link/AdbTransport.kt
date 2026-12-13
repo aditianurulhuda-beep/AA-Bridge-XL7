@@ -23,7 +23,7 @@ class AdbTransport(
     private val conn: UsbAccessoryConnection,
     private val logger: DiagnosticLogger,
     private val handlerFor: (service: String) -> StreamHandler?,
-    private val onClosed: (reason: String) -> Unit,
+    private val onClosed: (reason: String, end: TransportEnd) -> Unit,
 ) : CarTransport {
 
     interface StreamHandler {
@@ -134,22 +134,22 @@ class AdbTransport(
             if (sendZeroKick()) {
                 readLoop()
             } else {
-                // Phrasing matches UsbLinkForegroundService.isTransportIoFailure()
-                // so this is treated as a retryable transport failure, not a
-                // clean close -- otherwise this path would stop the service
-                // outright instead of trying to reconnect.
-                stop("write failed: device not responding after zero kick retries")
+                // Carries WRITE_FAILURE so this is treated as a retryable
+                // transport failure, not a clean close -- otherwise this
+                // path would stop the service outright instead of trying
+                // to reconnect.
+                stop("write failed: device not responding after zero kick retries", TransportEnd.WRITE_FAILURE)
             }
         }, "AdbTransport").also { it.start() }
     }
 
-    override fun stop(reason: String) {
+    override fun stop(reason: String, end: TransportEnd) {
         if (!running.compareAndSet(true, false)) return
         streams.values.toList().forEach { it.closedByRemote() }
         conn.close()
         readThread?.interrupt()
         logger.log("Transport stopped: $reason")
-        onClosed(reason)
+        onClosed(reason, end)
     }
 
     /** Returns false if every attempt failed -- caller must not enter [readLoop] on that fd. */
@@ -175,6 +175,7 @@ class AdbTransport(
         val buffer = ByteArray(16 * 1024)
         var pending = ByteArray(0)
         var reason = "eof"
+        var end = TransportEnd.OTHER
         try {
             while (running.get()) {
                 val n = conn.input.read(buffer)
@@ -194,11 +195,12 @@ class AdbTransport(
             }
         } catch (e: IOException) {
             reason = e.message ?: "io error"
+            end = TransportEnd.fromReason(reason)
         } catch (e: Exception) {
             Log.e(TAG, "readLoop crashed", e)
             reason = "crash: ${e.message}"
         }
-        stop(reason)
+        stop(reason, end)
     }
 
     private fun handlePacket(cmd: Int, arg0: Int, arg1: Int, payload: ByteArray) {
@@ -265,7 +267,8 @@ class AdbTransport(
             }
         } catch (e: IOException) {
             logger.log("write failed: ${e.message}")
-            Thread { stop("write failed: ${e.message}") }.start()
+            val writeReason = "write failed: ${e.message}"
+            Thread { stop(writeReason, TransportEnd.fromReason(writeReason)) }.start()
         }
     }
 

@@ -7,6 +7,7 @@ import android.os.ParcelFileDescriptor
 import android.util.Log
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import dev.caraalink.diagnostics.closeQuietly
 
 /**
  * Thin wrapper over [UsbManager.openAccessory] — opens the fd and exposes it
@@ -25,9 +26,9 @@ class UsbAccessoryConnection private constructor(
     // leaves the accessory open until GC -- which kept Android from showing
     // the app chooser on the next plug-in.
     override fun close() {
-        runCatching { input.close() }
-        runCatching { output.close() }
-        runCatching { pfd.close() }
+        input.closeQuietly()
+        output.closeQuietly()
+        pfd.closeQuietly()
     }
 
     companion object {

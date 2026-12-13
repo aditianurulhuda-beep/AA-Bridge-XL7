@@ -45,7 +45,7 @@ class HomeMockModeTest {
     fun seedEnv() {
         FlowTestSeed.apply(app, env, setupComplete = true, carConnectedOnce = true)
         AppSettings.setMockMode(app, true)
-        AppSettings.setConnectionModeOverride(app, "wireless")
+        AppSettings.setConnectionModeOverride(app, AppSettings.ConnectionMode.WIRELESS)
     }
 
     @After

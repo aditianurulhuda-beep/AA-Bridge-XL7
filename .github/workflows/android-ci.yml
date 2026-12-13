@@ -44,16 +44,10 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build debug APK and run unit tests
-        run: ./gradlew assembleDebug testDebugUnitTest --no-daemon
-
-      - name: Run Android Lint
-        run: ./gradlew lint --no-daemon
-
-      # Type-resolution detekt: catches unused private functions/properties/
-      # parameters/classes. The plain `detekt` task cannot run these rules.
-      - name: Detekt (dead code)
-        run: ./gradlew detektMain --no-daemon
+      # One invocation: build + tests + lint + type-resolution detekt (dead
+      # code; the plain `detekt` task cannot run those rules).
+      - name: Build, test, lint, detekt
+        run: ./gradlew assembleDebug testDebugUnitTest lint detektMain --no-daemon
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v7

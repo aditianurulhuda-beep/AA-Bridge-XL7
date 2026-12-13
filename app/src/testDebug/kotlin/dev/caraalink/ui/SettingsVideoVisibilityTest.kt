@@ -1,22 +1,17 @@
 package dev.caraalink.ui
 
-import android.app.Activity
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import dev.caraalink.settings.AppSettings
-import dev.caraalink.ui.theme.AaBridgeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -29,24 +24,19 @@ import org.robolectric.annotation.Config
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
-class SettingsVideoVisibilityTest {
-
-    @get:Rule
-    val composeRule = createComposeRule()
+class SettingsVideoVisibilityTest : ComposeFlowTest() {
 
     private fun setContent() {
-        composeRule.setContent {
-            AaBridgeTheme {
-                SettingsScreen(
-                    activity = Robolectric.buildActivity(Activity::class.java).create().get(),
-                    onBack = {}, onNavigateDestination = {}, onLanguageChange = {}
-                )
-            }
+        setThemedContent {
+            SettingsScreen(
+                activity = fakeActivity(),
+                onBack = {}, onNavigateDestination = {}, onLanguageChange = {}
+            )
         }
     }
 
     /** Seeds the mode/toggle plus non-default values that must survive hiding. */
-    private fun seed(resolutionMode: String, dpiAuto: Boolean) {
+    private fun seed(resolutionMode: AppSettings.ResolutionMode, dpiAuto: Boolean) {
         val appContext = RuntimeEnvironment.getApplication()
         AppSettings.setResolutionMode(appContext, resolutionMode)
         AppSettings.setVideoDpiAuto(appContext, dpiAuto)
@@ -76,7 +66,7 @@ class SettingsVideoVisibilityTest {
 
     @Test
     fun `auto resolution and auto dpi hide the manual inputs`() {
-        seed(resolutionMode = "auto", dpiAuto = true)
+        seed(resolutionMode = AppSettings.ResolutionMode.AUTO, dpiAuto = true)
         setContent()
 
         composeRule.onNodeWithText("Resolution").assertExists()
@@ -87,7 +77,7 @@ class SettingsVideoVisibilityTest {
 
     @Test
     fun `custom resolution and manual dpi show the manual inputs with stored values`() {
-        seed(resolutionMode = "custom", dpiAuto = false)
+        seed(resolutionMode = AppSettings.ResolutionMode.CUSTOM, dpiAuto = false)
         setContent()
 
         assertCustomInputsShown()
@@ -98,7 +88,7 @@ class SettingsVideoVisibilityTest {
     @Test
     fun `switching mode and dpi toggle persist, preserve values, and work both ways`() {
         val appContext = RuntimeEnvironment.getApplication()
-        seed(resolutionMode = "auto", dpiAuto = true)
+        seed(resolutionMode = AppSettings.ResolutionMode.AUTO, dpiAuto = true)
         setContent()
         assertCustomInputsHidden()
 

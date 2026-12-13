@@ -16,6 +16,10 @@ fun gitSha(short: Int = 10): String = runCatching {
     providers.exec { commandLine("git", "rev-parse", "--short=$short", "HEAD") }.standardOutput.asText.get().trim()
 }.getOrDefault("unknown")
 
+/** Computed once per build invocation instead of once per variant/output. */
+val buildGitSha = gitSha()
+val apkGitSha = gitSha(8)
+
 detekt {
     buildUponDefaultConfig = true
     allRules = false
@@ -42,7 +46,7 @@ android {
         targetSdk = 34
         versionCode = 31
         versionName = "1.5.0"
-        buildConfigField("String", "GIT_SHA", "\"${gitSha()}\"")
+        buildConfigField("String", "GIT_SHA", "\"$buildGitSha\"")
     }
 
     buildFeatures {
@@ -97,6 +101,10 @@ android {
         }
     }
 
+    // NOTE: migrating this to androidComponents.onVariants is deferred — the pinned
+    // AGP 8.5.2 VariantOutput API has no outputFileName property (verified against
+    // the gradle-api jar), so the byte-identical debug APK name cannot be kept
+    // that way yet. Revisit on the next AGP upgrade.
     // Unique APK name per commit so downloaded debug builds never overwrite each other,
     // e.g. AA-Bridge-a46ec9eb.apk (matches the name testers send back).
     // Release keeps the generic AGP name (app-release.apk) and is published to GitHub
@@ -106,7 +114,7 @@ android {
         outputs.configureEach {
             val output = this as? com.android.build.gradle.internal.api.ApkVariantOutputImpl
             if (isDebug) {
-                output?.outputFileName = "AA-Bridge-${gitSha(8)}.apk"
+                output?.outputFileName = "AA-Bridge-$apkGitSha.apk"
             }
         }
     }
@@ -120,6 +128,7 @@ android {
         jvmTarget = "17"
     }
 }
+
 
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")

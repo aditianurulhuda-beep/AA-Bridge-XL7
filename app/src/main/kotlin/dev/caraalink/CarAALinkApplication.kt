@@ -26,8 +26,8 @@ class CarAALinkApplication : Application() {
         // Don't let any startup diagnostic crash the app before MainActivity even shows.
         runCatching { installCrashLogger() }.onFailure { Log.w(TAG, "installCrashLogger failed", it) }
         runCatching { startSelfLogcatCapture() }.onFailure { Log.w(TAG, "startSelfLogcatCapture failed", it) }
-        // Language is applied to the Compose context in MainActivity.readLanguage(),
-        // so no system-level locale change (and no activity recreate) is needed here.
+        // Language is applied in MainActivity.attachBaseContext from the persisted
+        // preference, so no system-level locale change is needed here.
         runCatching { dev.caraalink.settings.AppSettings.applyFastVideoDefaults(this) }
             .onFailure { Log.w(TAG, "applyFastVideoDefaults failed", it) }
         runCatching { dev.caraalink.settings.AppSettings.applyXl7VideoDefaults(this) }
