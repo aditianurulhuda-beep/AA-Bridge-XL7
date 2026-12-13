@@ -40,7 +40,7 @@ Keputusan berikut disengaja dan menjadi batas rombakan. Jangan dibalik tanpa rev
 - `HomeScreen.kt` menduplikasi blok portrait/landscape hampir seluruhnya (handler tap ring: 6 state × 2 orientasi), dan sudah divergen: `hotspotHint`/`MenuHint` hanya ada di portrait.
 - `WorkflowStepper`/`Telltale` ada tapi tidak dipakai; `SetupScreen` menggambar StepCard 1, 2, 4 saja — step 3 (server berjalan) tidak punya kartu aktif, padahal itu momen ⋮ → Start head unit server yang paling butuh panduan.
 - Discovery LAN sebenarnya sudah otomatis: `beginLan()` tidak membawa mode apa pun dan `LanLink.isHotspot()` mendeteksi hotspot sendiri. Yang masih manual adalah gating/panduan UI berdasarkan preference `lan_mode` (default "hotspot") — bisa mengarahkan user ke Settings yang salah.
-- Tidak ada QS tile di manifest; notifikasi FGS hanya punya aksi Stop. `notifyOpenToReconnect` yang ada hanya untuk kasus Wi-Fi Direct putus + fine location hilang, bukan jalur LAN utama.
+- QS tile (Fase 2.1) sudah ada di manifest dan jadi toggle siaga; notifikasi FGS hanya punya aksi Stop. `notifyOpenToReconnect` yang ada hanya untuk kasus Wi-Fi Direct putus + fine location hilang, bukan jalur LAN utama.
 - Jendela pencarian head unit hanya 30 detik (`SEARCH_TIMEOUT_MS`), padahal user masih harus menavigasi menu head unit ke halaman CarbitLink.
 - Settings memakai 4 dialog picker (`AlertDialog` + "▼") dan dua sistem pengaturan (Compose + `SettingsActivity` legacy). Orientasi layar mobil bahkan ada di keduanya dengan key yang sama.
 
@@ -90,7 +90,7 @@ Semua permukaan mendelegasikan ke aksi service yang sudah ada (`ACTION_START_LAN
 ### 2.1 QS Tile saja (shortcut & widget ditunda)
 
 - **QS Tile** `TileService` (manifest: `BIND_QUICK_SETTINGS_TILE`): state tile mengikuti snapshot koneksi (nonaktif / mencari / terhubung + transport), disinkronkan lewat `ConnectionStateHolder` listener + `requestListeningState`.
-- Perilaku tap konsisten dengan ring: saat idle dan semua prasyarat siap → langsung `ACTION_START_LAN` tanpa membuka activity; saat prasyarat kurang (mis. server AA mati) → buka `MainActivity` dengan `source=QS` ke flow panduan yang ada; saat searching/terhubung → stop seperti tap ring.
+- Perilaku tap konsisten dengan ring: saat idle dan semua prasyarat siap → masuk standby (ACTION_STANDBY_ON, lihat §3.1) tanpa membuka activity; saat prasyarat kurang (mis. server AA mati) → buka `MainActivity` dengan `source=QS` ke flow panduan yang ada; saat searching/terhubung → stop seperti tap ring.
 - Shortcut launcher dan widget 1×1 **ditunda** — dibangun hanya bila ada permintaan nyata. Bila kelak dibangun, keduanya wajib memakai kontrak deep-link yang sama (§2.2).
 
 ### 2.2 Deep-link & notifikasi retry

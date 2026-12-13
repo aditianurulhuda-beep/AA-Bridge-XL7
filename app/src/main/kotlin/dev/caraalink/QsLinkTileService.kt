@@ -1,6 +1,11 @@
 package dev.caraalink
 
+import android.annotation.SuppressLint
+import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.util.Log
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import dev.caraalink.connection.CarLink
@@ -14,6 +19,8 @@ import dev.caraalink.ui.qsTilePrereqsReady
 import dev.caraalink.wireless.LanNetworkMode
 import dev.caraalink.wireless.LanNetworkModeDetector
 import dev.aditixl7.R
+
+private const val TAG = "QsLinkTileService"
 
 /** What a tap on the QS tile should do, decided by [qsTileAction]. */
 internal enum class QsTileAction { STOP_ALL, STANDBY_OFF, STANDBY_ON, OPEN_APP }
@@ -71,6 +78,39 @@ internal fun qsTileSubtitleRes(
 }
 
 /**
+ * Identity of the tile's OPEN_APP PendingIntent. Kept apart from the FGS /
+ * retry / boot open-app identities (request codes 41-44): PendingIntent
+ * equality ignores extras, so sharing one would hand back an earlier record
+ * without this deep-link.
+ */
+internal const val QS_TILE_REQUEST_OPEN_APP = 45
+internal const val QS_TILE_ACTION_OPEN_APP = "dev.caraalink.action.TILE_OPEN_APP"
+
+/**
+ * Intent for the tile's OPEN_APP action: the validated deep-link Home walks
+ * before connecting. Kept pure so the crash-prone flags can be tested: the
+ * tile is a Service, so a plain startActivity() without
+ * FLAG_ACTIVITY_NEW_TASK throws AndroidRuntimeException.
+ */
+internal fun qsTileOpenAppIntent(context: Context): Intent =
+    Intent(context, MainActivity::class.java)
+        .setAction(QS_TILE_ACTION_OPEN_APP)
+        .apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            putExtra(LaunchSourceHolder.EXTRA_SOURCE, LaunchSourceHolder.SOURCE_QS_TILE)
+            putExtra(LaunchSourceHolder.EXTRA_COMMAND, LaunchSourceHolder.COMMAND_CONNECT)
+        }
+
+/** API 34+ form of [qsTileOpenAppIntent], with its own PendingIntent identity. */
+internal fun qsTileOpenAppPendingIntent(context: Context): PendingIntent =
+    PendingIntent.getActivity(
+        context,
+        QS_TILE_REQUEST_OPEN_APP,
+        qsTileOpenAppIntent(context),
+        PendingIntent.FLAG_IMMUTABLE,
+    )
+
+/**
  * The "AA-Bridge XL7" Quick Settings tile. Tapping it toggles the link:
  * connected/searching -> stop everything; standby -> leave standby;
  * otherwise enter standby (which also tries one immediate LAN search).
@@ -80,32 +120,48 @@ class QsLinkTileService : TileService() {
 
     override fun onClick(): Unit {
         val context = applicationContext
-        val running = ConnectionStateHolder.snapshot.link != CarLink.NONE
+        val running = linkLive()
+        val standbyEnabled = AppSettings.standbyEnabled(context)
+        // The prereqs probe only matters when the tile would otherwise fall
+        // through to STANDBY_ON; skip the Bluetooth IPC for stop /
+        // standby-off taps, which never consult it.
+        val prereqsReady = if (running || standbyEnabled) true else prereqsReady(context)
         when (
             qsTileAction(
                 running = running,
-                standbyEnabled = AppSettings.standbyEnabled(context),
-                prereqsReady = prereqsReady(),
+                standbyEnabled = standbyEnabled,
+                prereqsReady = prereqsReady,
             )
         ) {
             QsTileAction.STOP_ALL -> {
                 AppSettings.setStandbyEnabled(context, false)
-                startService(serviceIntent(UsbLinkForegroundService.ACTION_STOP))
+                // A refused background service start must not crash the tap;
+                // there is nothing else to fall back to here.
+                runCatching { startService(serviceIntent(UsbLinkForegroundService.ACTION_STOP)) }
+                    .onFailure { Log.e(TAG, "STOP_ALL: startService failed", it) }
             }
             QsTileAction.STANDBY_OFF -> {
                 // Flip the pref synchronously so the immediate re-render
                 // below does not read the stale value before the service runs.
+                // Also what keeps the tile honest if the start is refused
+                // (e.g. a reboot left the pref set but no service running).
                 AppSettings.setStandbyEnabled(context, false)
-                startService(serviceIntent(UsbLinkForegroundService.ACTION_STANDBY_OFF))
+                runCatching { startService(serviceIntent(UsbLinkForegroundService.ACTION_STANDBY_OFF)) }
+                    .onFailure { Log.e(TAG, "STANDBY_OFF: startService failed", it) }
             }
             QsTileAction.STANDBY_ON -> {
                 ConnectionMetrics.recordConnectTap(context)
                 AppSettings.setStandbyEnabled(context, true)
+                // This guard covers only the synchronous start; failures
+                // inside the service (e.g. the API 31/32 location-typed FGS
+                // refusal in enableStandby) are pre-existing service
+                // behavior, outside this tile's reach.
                 runCatching {
                     startForegroundService(serviceIntent(UsbLinkForegroundService.ACTION_STANDBY_ON))
                 }.onFailure {
                     // Never leave the tile claiming standby with nothing armed.
                     AppSettings.setStandbyEnabled(context, false)
+                    Log.e(TAG, "STANDBY_ON: startForegroundService failed", it)
                 }
             }
             QsTileAction.OPEN_APP -> openApp()
@@ -125,23 +181,35 @@ class QsLinkTileService : TileService() {
      * Server + Bluetooth gate the tile; the LAN itself is deliberately not
      * required here — arming standby before the hotspot is on is the point:
      * the watcher fires when the network later matches.
+     *
+     * Bluetooth is probed defensively: `adapter.isEnabled` throws
+     * SecurityException without BLUETOOTH_CONNECT (API 31+). Reporting
+     * "not ready" routes to OPEN_APP, the flow that asks for the
+     * permission.
      */
-    private fun prereqsReady(): Boolean {
-        val context = applicationContext
-        return qsTilePrereqsReady(
+    private fun prereqsReady(context: Context): Boolean =
+        qsTilePrereqsReady(
             dev.caraalink.aa.AndroidAutoServer.isRunning(),
-            AppSettings.isBluetoothEnabled(context),
+            runCatching { AppSettings.isBluetoothEnabled(context) }.getOrDefault(false),
         )
-    }
+
+    /** A transport is live when one is attached (the tap decision's "running"). */
+    private fun linkLive(): Boolean = ConnectionStateHolder.snapshot.link != CarLink.NONE
 
     private fun openApp() {
-        val intent = Intent(this, MainActivity::class.java).apply {
-            putExtra(LaunchSourceHolder.EXTRA_SOURCE, LaunchSourceHolder.SOURCE_QS_TILE)
-            // Same validated deep-link as the retry notification: Home walks
-            // the prerequisite flow first, then connects once ready.
-            putExtra(LaunchSourceHolder.EXTRA_COMMAND, LaunchSourceHolder.COMMAND_CONNECT)
+        // Same validated deep-link as the retry notification: Home walks the
+        // prerequisite flow first, then connects once ready.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startActivityAndCollapse(qsTileOpenAppPendingIntent(this))
+        } else {
+            startLegacyCollapse(qsTileOpenAppIntent(this))
         }
-        startActivity(intent)
+    }
+
+    /** API < 34 has no PendingIntent overload; lint cannot follow the guard in [openApp]. */
+    @SuppressLint("StartActivityAndCollapseDeprecated")
+    private fun startLegacyCollapse(intent: Intent) {
+        startActivityAndCollapse(intent)
     }
 
     private fun updateTileState() {
@@ -149,6 +217,9 @@ class QsLinkTileService : TileService() {
         val snapshot = ConnectionStateHolder.snapshot
         val standby = AppSettings.standbyEnabled(applicationContext)
         val visual = qsTileVisual(snapshot.phase, snapshot.link, standby)
+        // Deliberately not linkLive(): the render follows the visual state,
+        // which differs from "a transport is attached" when phase == ERROR
+        // while a link lingers.
         val running = visual == QsTileVisual.SEARCHING || visual == QsTileVisual.CONNECTED
         tile.state = if (qsTileIsActive(running, standby)) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         // Detector only matters for the connected-via-LAN subtitle.

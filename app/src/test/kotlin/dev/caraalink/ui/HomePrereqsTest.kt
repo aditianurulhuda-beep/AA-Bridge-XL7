@@ -121,6 +121,7 @@ class HomePrereqsTest {
         assertEquals(true, qsTilePrereqsReady(serverRunning = true, bluetoothEnabled = true))
         assertEquals(false, qsTilePrereqsReady(serverRunning = true, bluetoothEnabled = false))
         assertEquals(false, qsTilePrereqsReady(serverRunning = false, bluetoothEnabled = true))
+        assertEquals(false, qsTilePrereqsReady(serverRunning = false, bluetoothEnabled = false))
     }
 
     @Test

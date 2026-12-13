@@ -65,7 +65,6 @@
                 android:resource="@xml/accessory_filter" />
         </activity>
 
-
         <activity
             android:name="dev.caraalink.diagnostics.ConnectionDiagnosticsActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|fontScale"
@@ -75,7 +74,6 @@
             android:name="dev.caraalink.aa.AaPreviewActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
-
 
         <service
             android:name="dev.caraalink.service.UsbLinkForegroundService"
@@ -90,16 +88,36 @@
             </intent-filter>
         </receiver>
 
+        <!-- Quick Settings tile. Every invariant below has silently broken the
+             tile once, so QsTileManifestTest pins them:
+             - the service must *require* BIND_QUICK_SETTINGS_TILE: the QS
+               editor lists only tile services that hold it, so without it the
+               tile never shows up there while still binding when added by
+               component (looks exactly like "the tile is missing");
+             - ACTIVE_TILE must be the boolean true. Declared as
+               android:resource it arrives as an Integer, Bundle.getBoolean
+               falls back to false ("expected Boolean but value was a
+               java.lang.Integer") and the TileService.requestListeningState()
+               calls from UsbLinkForegroundService are dropped, leaving the
+               tile stale while the panel is closed;
+             - exported="true": the QS host binds across uids and the
+               signature-level BIND_QUICK_SETTINGS_TILE permission is what
+               restricts callers, so a non-exported service would break on any
+               OEM whose tile host is not the system uid.
+             The label/icon here are the tile defaults: QsLinkTileService
+             never sets them on the Tile itself. -->
         <service
             android:name="dev.caraalink.QsLinkTileService"
+            android:label="@string/app_name"
+            android:icon="@drawable/ic_car"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
-            android:exported="false">
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
             <meta-data
                 android:name="android.service.quicksettings.ACTIVE_TILE"
-                android:resource="@xml/qs_link_tile" />
+                android:value="true" />
         </service>
 
         <provider
