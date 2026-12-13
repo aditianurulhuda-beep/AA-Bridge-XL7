@@ -962,6 +962,10 @@ class UsbLinkForegroundService : Service() {
     private fun enableStandby() {
         standbyMode = true
         AppSettings.setStandbyEnabled(this, true)
+        // Arming standby is an explicit user decision (tile tap): refill the
+        // per-network attempt budget for every entry path, including the
+        // ACTION_STOP exit which never passes through disableStandby().
+        AppSettings.setStandbyFailures(this, 0)
         startForegroundWithMic(wireless = true)
         registerStandbyCallback()
         maybeTriggerStandbyConnect()
@@ -1219,12 +1223,13 @@ internal fun standbyDecision(inputs: StandbyInputs): StandbyDecision = when {
     !inputs.linkNone || !inputs.wirelessIdle -> StandbyDecision.WAIT
     !inputs.lanReady -> StandbyDecision.WAIT
     // The server-dead reminder promises standby will connect once the server
-    // is started, so it is gated on the same network/Bluetooth readiness as
-    // the trigger itself. The connect cooldown below is separate: reminder
-    // repeats are throttled by their own persisted timestamp.
+    // is started, so it is gated on the same network/Bluetooth readiness and
+    // attempt budget as the trigger itself. The connect cooldown below is
+    // separate: reminder repeats are throttled by their own persisted timestamp.
     !inputs.gatewayMatches || !inputs.bluetoothEnabled -> StandbyDecision.WAIT
+    !inputs.withinAttemptBudget -> StandbyDecision.WAIT
     !inputs.serverRunning -> StandbyDecision.SERVER_DEAD
-    !inputs.cooldownElapsed || !inputs.withinAttemptBudget -> StandbyDecision.WAIT
+    !inputs.cooldownElapsed -> StandbyDecision.WAIT
     else -> StandbyDecision.TRIGGER
 }
 
@@ -1317,8 +1322,8 @@ private class StandbyWatcher(
 
     fun maybeTrigger() {
         // A stale watcher (queued post after unregister, abnormal destroy)
-        // must never start a search once standby is off.
-        if (!AppSettings.standbyEnabled(context)) return
+        // must never start a search once standby is off or unregistered.
+        if (callback == null || !AppSettings.standbyEnabled(context)) return
         val snap = ConnectionStateHolder.snapshot
         val now = System.currentTimeMillis()
         val mode = dev.caraalink.wireless.LanNetworkModeDetector.detect(context)
@@ -1326,10 +1331,11 @@ private class StandbyWatcher(
             dev.caraalink.wireless.LanNetworkModeDetector.signature(context)
         val lastSignature = AppSettings.lastSuccessNetworkSignature(context)
         val gatewayMatches = lastSignature.isEmpty() || currentSignature == lastSignature
-        // Per-network attempt budget: failures count only against the
-        // signature they happened on, so switching networks (or a success,
-        // which resets the counter) restores the budget. This bounds the
-        // recheck loop instead of searching every ~2 minutes forever.
+        // Attempt budget for the most recent network signature: failures
+        // count only against the signature they happened on, so switching
+        // networks (or a success, which resets the counter) restores the
+        // budget. This bounds the recheck loop instead of searching every
+        // ~2 minutes forever.
         val failuresOnCurrentNetwork =
             if (AppSettings.standbyFailureSignature(context) == currentSignature) {
                 AppSettings.standbyFailures(context)

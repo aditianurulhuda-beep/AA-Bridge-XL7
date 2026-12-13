@@ -80,8 +80,8 @@ class DeveloperToolsScreenTest {
         // Drain whatever the export produced (chooser on device, nothing
         // under Robolectric's FileProvider roots) so later assertions see
         // only their own intents.
-        while (shadowApp.nextStartedActivity != null) {
-            // drain
+        repeat(MAX_DRAINED_INTENTS) {
+            shadowApp.nextStartedActivity ?: return@repeat
         }
 
         // Car Preview opens the preview activity in a new task.
@@ -122,5 +122,9 @@ class DeveloperToolsScreenTest {
         composeRule.onNodeWithText("Developer tools").performScrollTo().performClick()
 
         assertEquals(listOf(SettingsDestination.DEV_TOOLS), destinations)
+    }
+
+    private companion object {
+        const val MAX_DRAINED_INTENTS = 8
     }
 }

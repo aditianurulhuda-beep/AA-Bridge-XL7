@@ -119,6 +119,11 @@ class ConnectionMetricsTest {
         assertEquals(-1L, ConnectionMetrics.recordStreaming(app))
         assertEquals(1, ConnectionMetrics.summary(app, TransportKind.WIFI).attempts)
         assertEquals(0, ConnectionMetrics.summary(app, TransportKind.WIFI).successes)
+
+        // The pre-kill tap is gone too: a fresh journey streams with 0 taps.
+        ConnectionMetrics.recordAttemptStarted(app, TransportKind.WIFI, viaStandby = false)
+        ConnectionMetrics.recordStreaming(app)
+        assertEquals(0.0, ConnectionMetrics.summary(app, TransportKind.WIFI).avgTapsToConnected, 0.0)
     }
 
     @Test

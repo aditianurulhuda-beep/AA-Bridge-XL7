@@ -12,10 +12,11 @@ import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 
 /**
- * The three open-app PendingIntents (FGS, retry notification, boot reminder)
- * must keep distinct identities: PendingIntent equality ignores extras, so
- * sharing requestCode/action would let the system hand back an earlier
- * PendingIntent without the retry deep-link extras.
+ * The open-app PendingIntents (FGS, retry notification, boot reminder) and
+ * the FGS stop-service PendingIntent must keep distinct identities:
+ * PendingIntent equality ignores extras, so sharing requestCode/action
+ * would let the system hand back an earlier PendingIntent without the
+ * retry deep-link extras.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -64,15 +65,17 @@ class PendingIntentIdentityTest {
     }
 
     @Test
-    fun allThreeIntentsArePairwiseDistinct() {
+    fun allIntentsArePairwiseDistinct() {
         val actions = listOf(
             UsbLinkForegroundService.ACTION_OPEN_APP,
             UsbLinkForegroundService.ACTION_RETRY_CONNECT,
+            UsbLinkForegroundService.ACTION_STOP,
             ACTION_STANDBY_RESUME,
         )
         val codes = listOf(
             UsbLinkForegroundService.REQUEST_OPEN_APP,
             UsbLinkForegroundService.REQUEST_RETRY_CONNECT,
+            UsbLinkForegroundService.REQUEST_STOP,
             REQUEST_STANDBY_RESUME,
         )
         assertEquals(actions.size, actions.toSet().size)

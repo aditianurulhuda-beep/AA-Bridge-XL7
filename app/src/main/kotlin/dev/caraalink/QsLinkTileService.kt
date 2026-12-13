@@ -100,7 +100,12 @@ class QsLinkTileService : TileService() {
             QsTileAction.STANDBY_ON -> {
                 ConnectionMetrics.recordConnectTap(context)
                 AppSettings.setStandbyEnabled(context, true)
-                startForegroundService(serviceIntent(UsbLinkForegroundService.ACTION_STANDBY_ON))
+                runCatching {
+                    startForegroundService(serviceIntent(UsbLinkForegroundService.ACTION_STANDBY_ON))
+                }.onFailure {
+                    // Never leave the tile claiming standby with nothing armed.
+                    AppSettings.setStandbyEnabled(context, false)
+                }
             }
             QsTileAction.OPEN_APP -> openApp()
         }

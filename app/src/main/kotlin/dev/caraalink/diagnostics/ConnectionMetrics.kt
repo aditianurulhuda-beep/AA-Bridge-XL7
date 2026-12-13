@@ -79,7 +79,9 @@ object ConnectionMetrics {
         // attached; once it is older than any real attempt can run, clear
         // it (and its taps) instead of preserving them forever.
         val startedMs = p.getLong(KEY_PENDING_START_MS, 0L)
-        if (SystemClock.elapsedRealtime() - startedMs > STALE_ATTEMPT_MS) {
+        val ageMs = SystemClock.elapsedRealtime() - startedMs
+        // Negative age = elapsed clock reset at reboot since the attempt.
+        if (ageMs < 0 || ageMs > STALE_ATTEMPT_MS) {
             p.edit()
                 .putBoolean(KEY_PENDING_ACTIVE, false)
                 .putInt(KEY_PENDING_TAPS, 0)

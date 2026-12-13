@@ -64,6 +64,14 @@ class StandbyDecisionTest {
     }
 
     @Test
+    fun deadServerReminderIsGatedOnAttemptBudget() {
+        assertEquals(
+            StandbyDecision.WAIT,
+            decide(serverRunning = false, withinAttemptBudget = false),
+        )
+    }
+
+    @Test
     fun deadServerIsReportedEvenDuringCooldown() {
         // The reminder is throttled by its own persisted timestamp, so the
         // connect cooldown must not swallow it.

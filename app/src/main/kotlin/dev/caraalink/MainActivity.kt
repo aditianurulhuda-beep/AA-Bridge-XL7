@@ -53,13 +53,17 @@ class MainActivity : AppCompatActivity() {
      */
     private val connectCommandRequested = mutableStateOf(false)
 
-    /** When the pending connect command arrived (elapsed realtime), for Home's TTL check. */
-    private var connectCommandRequestedAtMs = 0L
+    /**
+     * When the pending connect command arrived (elapsed realtime), for
+     * Home's TTL check. Snapshot state so a second command arriving while
+     * Home's validation effect is suspended still re-keys that effect.
+     */
+    private val connectCommandRequestedAtMs = mutableStateOf(0L)
 
     private fun captureConnectCommand() {
         if (LaunchSourceHolder.consumeCommand(LaunchSourceHolder.COMMAND_CONNECT)) {
             connectCommandRequested.value = true
-            connectCommandRequestedAtMs = android.os.SystemClock.elapsedRealtime()
+            connectCommandRequestedAtMs.value = android.os.SystemClock.elapsedRealtime()
         }
     }
 
@@ -147,7 +151,7 @@ class MainActivity : AppCompatActivity() {
                             onOpenSettings = { screen = Screen.SETTINGS },
                             onPermissionsRevoked = { screen = Screen.SETUP },
                             connectRequested = connectCommandRequested.value,
-                            connectRequestedAtMs = connectCommandRequestedAtMs,
+                            connectRequestedAtMs = connectCommandRequestedAtMs.value,
                             onConnectConsumed = { connectCommandRequested.value = false },
                         )
                         Screen.SETTINGS -> SettingsScreen(
