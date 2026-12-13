@@ -32,6 +32,17 @@ fun homeState(
     else -> HomeState.READY
 }
 
+/**
+ * The state Home shows. Only an active mock session ([mockSession]) replaces
+ * the simulated head-unit link state; with none, the real [state] is shown
+ * unchanged, including the WIFI_OFF -> READY allowance (LAN also works over
+ * a phone hotspot, so WIFI_OFF must not hide the connect button). Mock mode
+ * must never fake anything else: prerequisites, tiles and hints keep
+ * reasoning about the real values.
+ */
+internal fun displayHomeState(state: HomeState, mockSession: HomeState?): HomeState =
+    mockSession ?: if (state == HomeState.WIFI_OFF) HomeState.READY else state
+
 /** The car the last search was for, so Try again doesn't silently switch to the remembered one. */
 fun carToRetry(snapshot: ConnectionSnapshot, remembered: RememberedCar?): RememberedCar? = snapshot.target ?: remembered
 

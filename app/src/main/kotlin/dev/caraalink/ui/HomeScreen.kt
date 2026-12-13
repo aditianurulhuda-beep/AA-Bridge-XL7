@@ -90,6 +90,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val SERVER_POLL_MS = 2_000L
+private const val MOCK_SEARCH_DELAY_MS = 2_000L
+private const val MOCK_CONNECT_DELAY_MS = 1_000L
 private const val SEARCH_TICK_MS = 1_000L
 private const val SEARCH_STAGE_EARLY_END_SEC = 15L
 private const val SEARCH_STAGE_MID_END_SEC = 45L
@@ -239,7 +241,7 @@ fun HomeScreen(
     // (and opens the first missing step) even if a previous flow is still set.
     var prereqFlowAttempt by remember { mutableIntStateOf(0) }
     var detectedMode by remember {
-        mutableStateOf(if (mockMode) LanNetworkMode.HOTSPOT else LanNetworkModeDetector.detect(context))
+        mutableStateOf(LanNetworkModeDetector.detect(context))
     }
     val connectionMode = when (AppSettings.connectionModeOverride(context)) {
         "usb" -> "usb"
@@ -262,24 +264,39 @@ fun HomeScreen(
             if (!AppSettings.isBluetoothEnabled(context)) add(stringResource(R.string.tile_bluetooth))
         }
     }.joinToString(", ")
-    var mockState by remember { mutableStateOf(HomeState.READY) }
-    LaunchedEffect(mockState, mockMode) {
-        if (!mockMode) return@LaunchedEffect
-        when (mockState) {
-            HomeState.SEARCHING -> { delay(2000); mockState = HomeState.CONNECTING }
-            HomeState.CONNECTING -> { delay(1000); mockState = HomeState.CONNECTED }
+    // Simulated head-unit link (debug mock mode only). While a mock session
+    // is active it alone decides SEARCHING/CONNECTING/CONNECTED; with none,
+    // Home shows the real state. Nothing else is faked: server polling, LAN
+    // detection, the tiles, the prerequisite flow and deep-link validation
+    // all keep their real values and gating, exactly as without mock mode.
+    var mockSessionState by remember { mutableStateOf<HomeState?>(null) }
+    LaunchedEffect(mockSessionState, mockMode, serverRunning) {
+        // No mock mode, or the AA server stopped: end the simulated session.
+        // The server check is real (homeState puts it first), so a mock
+        // CONNECTED must not paper over the server going away.
+        if (!mockMode || !serverRunning) {
+            mockSessionState = null
+            return@LaunchedEffect
+        }
+        when (mockSessionState) {
+            HomeState.SEARCHING -> { delay(MOCK_SEARCH_DELAY_MS); mockSessionState = HomeState.CONNECTING }
+            HomeState.CONNECTING -> { delay(MOCK_CONNECT_DELAY_MS); mockSessionState = HomeState.CONNECTED }
             else -> {}
         }
     }
-    // LAN mode works over a phone hotspot: the phone doesn't need to be
-    // connected to any Wi-Fi network, it can be the access point itself.
-    // Don't let WIFI_OFF hide the LAN button.
-    val displayState = if (mockMode) mockState else (if (state == HomeState.WIFI_OFF) HomeState.READY else state)
+    val mockSessionActive = mockMode && mockSessionState != null
+    // The single seam where mock mode diverges: starting the link to the
+    // head unit. Every caller keeps its real gating (prerequisites, fresh
+    // checks, cooldowns) and metrics recording; only this call is swapped.
+    val startConnect: () -> Unit = {
+        if (mockMode) mockSessionState = HomeState.SEARCHING else startLan(context)
+    }
+    val displayState = displayHomeState(state, mockSessionState?.takeIf { mockSessionActive })
     // Auto-start when Wi-Fi becomes available (if enabled). Cooldown 10s.
     val autoStartEnabled = AppSettings.autoStartOnHeadUnit(context)
     val scope = rememberCoroutineScope()
     var lastAutoStart by remember { mutableStateOf(0L) }
-    DisposableEffect(context, autoStartEnabled, allPrereqsReady, displayState) {
+    DisposableEffect(context, autoStartEnabled, allPrereqsReady, displayState, mockMode) {
         if (!autoStartEnabled || !allPrereqsReady || displayState != HomeState.READY) {
             onDispose { }
         } else {
@@ -299,7 +316,7 @@ fun HomeScreen(
                     val now = System.currentTimeMillis()
                     if (now - lastAutoStart < 10_000) return
                     lastAutoStart = now
-                    startLan(context)
+                    startConnect()
                 }
             }
             val req = android.net.NetworkRequest.Builder()
@@ -311,7 +328,7 @@ fun HomeScreen(
     }
 
     // Auto-start when phone hotspot turns on (experimental): wait for head unit to join, then start.
-    DisposableEffect(context, autoStartEnabled, displayState) {
+    DisposableEffect(context, autoStartEnabled, displayState, mockMode) {
         if (!autoStartEnabled || displayState != HomeState.READY) {
             onDispose { }
         } else {
@@ -322,7 +339,7 @@ fun HomeScreen(
                         scope.launch {
                             kotlinx.coroutines.delay(5000)
                             if (AppSettings.isLanReady(ctx) && displayState == HomeState.READY) {
-                                startLan(ctx)
+                                startConnect()
                             }
                         }
                     }
@@ -337,18 +354,16 @@ fun HomeScreen(
     val searchName = stringResource(R.string.nearby_your_car)
     // Poll hotspot status so the "turn on hotspot" hint can appear/disappear.
     var hotspotEnabled by remember {
-        mutableStateOf(
-            if (mockMode) true else LanNetworkModeDetector.detect(context) == LanNetworkMode.HOTSPOT,
-        )
+        mutableStateOf(LanNetworkModeDetector.detect(context) == LanNetworkMode.HOTSPOT)
     }
-    var bluetoothEnabled by remember { mutableStateOf(if (mockMode) true else AppSettings.isBluetoothEnabled(context)) }
-    var wifiEnabled by remember { mutableStateOf(if (mockMode) true else AppSettings.isWifiEnabled(context)) }
+    var bluetoothEnabled by remember { mutableStateOf(AppSettings.isBluetoothEnabled(context)) }
+    var wifiEnabled by remember { mutableStateOf(AppSettings.isWifiEnabled(context)) }
     LaunchedEffect(Unit) {
         while (true) {
-            hotspotEnabled = if (mockMode) true else LanNetworkModeDetector.detect(context) == LanNetworkMode.HOTSPOT
+            hotspotEnabled = LanNetworkModeDetector.detect(context) == LanNetworkMode.HOTSPOT
             bluetoothEnabled = AppSettings.isBluetoothEnabled(context)
             wifiEnabled = AppSettings.isWifiEnabled(context)
-            detectedMode = if (mockMode) LanNetworkMode.HOTSPOT else LanNetworkModeDetector.detect(context)
+            detectedMode = LanNetworkModeDetector.detect(context)
             delay(5_000)
         }
     }
@@ -372,7 +387,7 @@ fun HomeScreen(
     }
     LaunchedEffect(lifecycle, flowInProgress, prereqFlowAttempt) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            if (!flowInProgress || mockMode) return@repeatOnLifecycle
+            if (!flowInProgress) return@repeatOnLifecycle
             // Re-check every prereq fresh instead of trusting the polled
             // `serverRunning`/`modeReady` states: those freeze while a
             // settings screen is in front, and the 2 s IO poll races this
@@ -420,12 +435,14 @@ fun HomeScreen(
                         connectAfterPrereqs = false
                         // Re-read the live snapshot: a search auto-started
                         // meanwhile must not be torn down by a second start.
+                        // A mock session counts as busy for the same reason.
                         val live = ConnectionStateHolder.snapshot
-                        val busy = live.wireless == WirelessPhase.SEARCHING ||
+                        val busy = mockSessionState != null ||
+                            live.wireless == WirelessPhase.SEARCHING ||
                             live.wireless == WirelessPhase.CONNECTING ||
                             live.wireless == WirelessPhase.RECONNECTING ||
                             live.phase.isCarConnected()
-                        if (!busy) startLan(context)
+                        if (!busy) startConnect()
                     }
                 }
                 PrereqFlowDecision.Cancel -> {
@@ -474,22 +491,20 @@ fun HomeScreen(
     val onRingTap: (HomeState) -> Unit = { tapped ->
         when (tapped) {
             HomeState.READY -> {
-                if (mockMode) {
-                    mockState = HomeState.SEARCHING
-                } else if (
+                if (
                     modeReady && serverRunning &&
                     AppSettings.isBluetoothEnabled(context)
                 ) {
                     ConnectionMetrics.recordConnectTap(context)
-                    startLan(context)
+                    startConnect()
                 } else {
                     startPrereqFlow(true)
                 }
             }
             HomeState.SEARCHING, HomeState.CONNECTING -> {
                 Log.i("HomeScreen", "tap stop while $tapped")
-                if (mockMode) {
-                    mockState = HomeState.READY
+                if (mockSessionActive) {
+                    mockSessionState = null
                 } else {
                     ConnectionStateHolder.update {
                         it.copy(phase = ConnectionPhase.DISCONNECTED, wireless = WirelessPhase.IDLE)
@@ -498,21 +513,19 @@ fun HomeScreen(
                 }
             }
             HomeState.CONNECTED -> {
-                if (mockMode) {
-                    mockState = HomeState.READY
+                if (mockSessionActive) {
+                    mockSessionState = null
                 } else {
                     stopLink(context)
                 }
                 showTurnOffServerPrompt = true
             }
             HomeState.NOT_FOUND -> {
-                if (mockMode) {
-                    mockState = HomeState.READY
-                } else if (!allPrereqsReady) {
+                if (!allPrereqsReady) {
                     startPrereqFlow(true)
                 } else if (AppSettings.isLanReady(context)) {
                     ConnectionMetrics.recordConnectTap(context)
-                    retryLan(context)
+                    startConnect()
                 } else {
                     hotspotHint = true
                 }
@@ -530,10 +543,6 @@ fun HomeScreen(
         // the (already consumed) command could act. The block after the
         // server check contains no suspension point, so it cannot be
         // cancelled halfway.
-        if (mockMode) {
-            onConnectConsumed()
-            return@LaunchedEffect
-        }
         val freshServer = try {
             env.serverRunning()
         } catch (e: CancellationException) {
@@ -554,13 +563,14 @@ fun HomeScreen(
         // link READY when the fresh probe momentarily misses).
         val live = env.snapshot()
         val actionable = !live.phase.isCarConnected() &&
-            live.wireless !in CONNECT_BUSY_PHASES
+            live.wireless !in CONNECT_BUSY_PHASES &&
+            mockSessionState == null
         if (shouldHonorConnectCommand(ageMs) && actionable) {
             val freshReady = freshServer &&
                 LanNetworkModeDetector.detect(context) != LanNetworkMode.NONE &&
                 runCatching { AppSettings.isBluetoothEnabled(context) }.getOrDefault(false)
             if (freshReady) {
-                startLan(context)
+                startConnect()
             } else {
                 connectAfterPrereqs = true
                 startPrereqFlow(false)
@@ -624,7 +634,7 @@ fun HomeScreen(
                     ModeAndTiles(
                         ui = ModeTilesUi(
                             connectionMode == "wireless", detectedMode,
-                            ConnectivityState(serverRunning, hotspotEnabled, bluetoothEnabled, wifiEnabled, mockMode),
+                            ConnectivityState(serverRunning, hotspotEnabled, bluetoothEnabled, wifiEnabled),
                             showTurnOffServerPrompt,
                         ),
                         onDismissTurnOffPrompt = { showTurnOffServerPrompt = false },
@@ -676,7 +686,7 @@ fun HomeScreen(
                 ModeAndTiles(
                     ui = ModeTilesUi(
                         connectionMode == "wireless", detectedMode,
-                        ConnectivityState(serverRunning, hotspotEnabled, bluetoothEnabled, wifiEnabled, mockMode),
+                        ConnectivityState(serverRunning, hotspotEnabled, bluetoothEnabled, wifiEnabled),
                         showTurnOffServerPrompt,
                     ),
                     onDismissTurnOffPrompt = { showTurnOffServerPrompt = false },
@@ -856,7 +866,6 @@ private data class ConnectivityState(
     val hotspot: Boolean,
     val bluetooth: Boolean,
     val wifi: Boolean,
-    val mock: Boolean,
 )
 
 /**
@@ -941,9 +950,9 @@ private fun ModeAndTiles(
             ConnectivityTile(
                 label = stringResource(R.string.home_aa_server),
                 iconRes = R.drawable.ic_aa_server,
-                on = if (ui.connectivity.mock) true else ui.connectivity.server,
+                on = ui.connectivity.server,
                 onClick = { AndroidAutoServer.openSettings(context) },
-                warning = if (ui.connectivity.mock) false else !ui.connectivity.server,
+                warning = !ui.connectivity.server,
             )
         }
     }
@@ -1002,9 +1011,9 @@ private fun ConnectivityToggles(
         ConnectivityTile(
             label = stringResource(R.string.home_aa_server),
             iconRes = R.drawable.ic_aa_server,
-            on = if (state.mock) true else state.server,
+            on = state.server,
             onClick = { AndroidAutoServer.openSettings(context); onDismissTurnOffPrompt() },
-            warning = if (state.mock) false else (!state.server),
+            warning = !state.server,
             modifier = Modifier.testTag(UiTags.HOME_TILE_AA_SERVER),
         )
         ConnectivityTile(
