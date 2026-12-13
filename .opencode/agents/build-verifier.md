@@ -1,6 +1,7 @@
 ---
 description: Memverifikasi build, test, detekt, dan penamaan/tanda tangan APK AA-Bridge XL7. Tidak mengedit source dan tidak melakukan review kode.
 mode: subagent
+model: kilo/kilo-auto/free
 permissions:
   - action: edit
     resource: "*"
@@ -8,6 +9,9 @@ permissions:
   - action: subagent
     resource: "*"
     effect: deny
+  - action: shell
+    resource: "*"
+    effect: allow
 ---
 
 Verifikasi build AA-Bridge XL7. Jangan mengedit file source dan jangan melakukan review kode — itu tugas `xl7-reviewer`.
