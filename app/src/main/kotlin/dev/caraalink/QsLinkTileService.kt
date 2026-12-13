@@ -5,9 +5,10 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.util.Log
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
+import android.util.Log
+import android.widget.Toast
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionStateHolder
@@ -111,10 +112,44 @@ internal fun qsTileOpenAppPendingIntent(context: Context): PendingIntent =
     )
 
 /**
+ * Identity of the tile's standby-trampoline PendingIntent (see
+ * [StandbyTrampolineActivity]). Kept apart from request code 45 above:
+ * PendingIntent equality ignores extras, so sharing that record would hand
+ * back the OPEN_APP intent instead of the trampoline.
+ */
+internal const val QS_TILE_REQUEST_STANDBY_TRAMPOLINE = 46
+internal const val QS_TILE_ACTION_STANDBY_TRAMPOLINE = "dev.caraalink.action.TILE_STANDBY_TRAMPOLINE"
+
+/**
+ * Intent for the standby trampoline activity. The tile service is a Service,
+ * so — exactly like [qsTileOpenAppIntent] — the NEW_TASK flag is mandatory
+ * for `startActivityAndCollapse` not to throw.
+ */
+internal fun qsStandbyTrampolineIntent(context: Context): Intent =
+    Intent(context, StandbyTrampolineActivity::class.java)
+        .setAction(QS_TILE_ACTION_STANDBY_TRAMPOLINE)
+        .apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+
+/** API 34+ form of [qsStandbyTrampolineIntent], with its own PendingIntent identity. */
+internal fun qsStandbyTrampolinePendingIntent(context: Context): PendingIntent =
+    PendingIntent.getActivity(
+        context,
+        QS_TILE_REQUEST_STANDBY_TRAMPOLINE,
+        qsStandbyTrampolineIntent(context),
+        PendingIntent.FLAG_IMMUTABLE,
+    )
+
+/**
  * The "AA-Bridge XL7" Quick Settings tile. Tapping it toggles the link:
  * connected/searching -> stop everything; standby -> leave standby;
  * otherwise enter standby (which also tries one immediate LAN search).
  * If prerequisites are missing it opens the app to the guided flow.
+ * Entering standby first tries a direct `startForegroundService`; when the
+ * system refuses it from the background (the usual case, see the STANDBY_ON
+ * branch below) a transparent trampoline activity retries from a visible
+ * activity, and only a trampoline failure falls back to opening the app.
  */
 class QsLinkTileService : TileService() {
 
@@ -134,7 +169,7 @@ class QsLinkTileService : TileService() {
             )
         ) {
             QsTileAction.STOP_ALL -> {
-                AppSettings.setStandbyEnabled(context, false)
+                AppSettings.setStandbyEnabledCommitted(context, false)
                 // A refused background service start must not crash the tap;
                 // there is nothing else to fall back to here.
                 runCatching { startService(serviceIntent(UsbLinkForegroundService.ACTION_STOP)) }
@@ -145,24 +180,36 @@ class QsLinkTileService : TileService() {
                 // below does not read the stale value before the service runs.
                 // Also what keeps the tile honest if the start is refused
                 // (e.g. a reboot left the pref set but no service running).
-                AppSettings.setStandbyEnabled(context, false)
+                // Committed (not apply()): this is the exact write the
+                // trampoline's entry guard observes, so the ON/OFF pair must
+                // both be durable — see AppSettings.
+                AppSettings.setStandbyEnabledCommitted(context, false)
                 runCatching { startService(serviceIntent(UsbLinkForegroundService.ACTION_STANDBY_OFF)) }
                     .onFailure { Log.e(TAG, "STANDBY_OFF: startService failed", it) }
             }
             QsTileAction.STANDBY_ON -> {
                 ConnectionMetrics.recordConnectTap(context)
-                AppSettings.setStandbyEnabled(context, true)
-                // This guard covers only the synchronous start; failures
-                // inside the service (e.g. the API 31/32 location-typed FGS
-                // refusal in enableStandby) are pre-existing service
-                // behavior, outside this tile's reach.
-                runCatching {
+                // Committed (not apply()): the trampoline's entry guard reads
+                // this back, so it must survive a process death between the
+                // tap and the trampoline launch — see AppSettings.
+                AppSettings.setStandbyEnabledCommitted(context, true)
+                // The direct start is only allowed while the app has a
+                // visible activity: from the background, Android 12+ refuses
+                // it (ForegroundServiceStartNotAllowedException, observed on
+                // Android 14/MIUI where the tile tap grants no allowlist),
+                // which used to leave the tap silently doing nothing. Retry
+                // through the trampoline activity instead; it owns the
+                // rollback + open-app fallback if it also fails, so the
+                // optimistic pref set above must stay until it decides.
+                // Failures inside the service after a successful start (e.g.
+                // the API 31/32 location-typed FGS refusal in enableStandby)
+                // remain pre-existing service behaviour.
+                val started = runCatching {
                     startForegroundService(serviceIntent(UsbLinkForegroundService.ACTION_STANDBY_ON))
                 }.onFailure {
-                    // Never leave the tile claiming standby with nothing armed.
-                    AppSettings.setStandbyEnabled(context, false)
-                    Log.e(TAG, "STANDBY_ON: startForegroundService failed", it)
-                }
+                    Log.w(TAG, "STANDBY_ON: direct startForegroundService refused, using trampoline", it)
+                }.isSuccess
+                if (!started) openStandbyTrampoline()
             }
             QsTileAction.OPEN_APP -> openApp()
         }
@@ -195,6 +242,35 @@ class QsLinkTileService : TileService() {
 
     /** A transport is live when one is attached (the tap decision's "running"). */
     private fun linkLive(): Boolean = ConnectionStateHolder.snapshot.link != CarLink.NONE
+
+    /**
+     * Launch [StandbyTrampolineActivity] to retry the STANDBY_ON foreground
+     * service start from a visible activity. A launch failure rolls the
+     * standby pref back here (the trampoline cannot); a trampoline that does
+     * launch owns the rollback itself if its service start is still refused.
+     */
+    private fun openStandbyTrampoline() {
+        val launched = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startActivityAndCollapse(qsStandbyTrampolinePendingIntent(this))
+            } else {
+                startLegacyCollapse(qsStandbyTrampolineIntent(this))
+            }
+        }.onFailure {
+            Log.e(TAG, "STANDBY_ON: trampoline launch failed", it)
+        }.isSuccess
+        if (!launched) {
+            // Never leave the tile claiming standby with nothing armed, and
+            // never leave the tap looking dead: explain, then fall back to
+            // the guided flow (same toast as the trampoline's own fallback).
+            AppSettings.setStandbyEnabledCommitted(applicationContext, false)
+            runCatching {
+                Toast.makeText(applicationContext, R.string.qs_tile_standby_failed, Toast.LENGTH_LONG).show()
+            }.onFailure { Log.w(TAG, "STANDBY_ON: standby-failed toast failed", it) }
+            runCatching { openApp() }
+                .onFailure { Log.e(TAG, "STANDBY_ON: fallback open-app failed", it) }
+        }
+    }
 
     private fun openApp() {
         // Same validated deep-link as the retry notification: Home walks the

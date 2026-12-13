@@ -1,6 +1,8 @@
 package dev.caraalink
 
+import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.service.quicksettings.TileService
@@ -57,6 +59,41 @@ class QsTileManifestTest {
     @Test
     fun activeTileIsBooleanTrue() {
         assertTrue(tileService().metaData.getBoolean(TileService.META_DATA_ACTIVE_TILE, false))
+    }
+
+    private fun trampolineActivity(): ActivityInfo =
+        pm.getActivityInfo(
+            ComponentName(pmContext(), StandbyTrampolineActivity::class.java),
+            PackageManager.GET_META_DATA,
+        )
+
+    private fun pmContext() = RuntimeEnvironment.getApplication()
+
+    @Test
+    fun trampolineIsNotExportedAndStaysOutOfHistory() {
+        // It must only ever be launched by the tile via startActivityAndCollapse,
+        // and finishing it must not leave a task or a Recents entry behind.
+        val info = trampolineActivity()
+        assertTrue(info.exported.not())
+        assertTrue(info.flags and ActivityInfo.FLAG_EXCLUDE_FROM_RECENTS != 0)
+        assertTrue(info.flags and ActivityInfo.FLAG_NO_HISTORY != 0)
+    }
+
+    @Test
+    fun trampolineHasItsOwnTaskAndInvisibleTheme() {
+        // taskAffinity="" keeps it out of MainActivity's task, so finishing
+        // the trampoline cannot surface the app the QS tap meant to avoid.
+        // The translucent theme keeps the visible-activity moment invisible.
+        val info = trampolineActivity()
+        // Robolectric's manifest parser reports taskAffinity="" as null (the
+        // device parser keeps ""); both differ from the default affinity,
+        // which is the application package name and would fail this.
+        assertTrue(info.taskAffinity.isNullOrEmpty())
+        // singleTop is load-bearing: a re-delivered intent must land in
+        // onNewIntent (where the isFinishing guard dedups it), not stack a
+        // second trampoline instance in its own task.
+        assertEquals(ActivityInfo.LAUNCH_SINGLE_TOP, info.launchMode)
+        assertEquals(android.R.style.Theme_Translucent_NoTitleBar, info.themeResource)
     }
 
     @Test

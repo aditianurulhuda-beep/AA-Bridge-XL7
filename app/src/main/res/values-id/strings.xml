@@ -146,6 +146,7 @@
     <string name="qs_tile_connected_usb">Terhubung via USB</string>
     <string name="qs_tile_connected_hotspot">Terhubung via hotspot</string>
     <string name="qs_tile_connected_wifi">Terhubung via Wi-Fi</string>
+    <string name="qs_tile_standby_failed">Siaga tidak bisa dimulai — membuka AA XL7</string>
     <string name="setup_dev_once_only">Hanya sekali — tetap aktif setelah restart.</string>
     <string name="dev_tools_export_logs">Ekspor log terakhir</string>
     <string name="dev_tools_clear_logs">Hapus log</string>

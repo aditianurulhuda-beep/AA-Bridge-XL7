@@ -27,14 +27,16 @@ enum class TransportKind { USB, HOTSPOT, WIFI }
  */
 object ConnectionMetrics {
 
-    private const val PREFS = "connection_metrics"
+    // Internal (not private) so tests pin against these names instead of
+    // duplicating the literals and silently passing on a rename.
+    internal const val PREFS = "connection_metrics"
 
     private const val KEY_PENDING_ACTIVE = "pending_active"
     private const val KEY_PENDING_KIND = "pending_kind"
     private const val KEY_PENDING_FIRST = "pending_first"
     private const val KEY_PENDING_STANDBY = "pending_standby"
     private const val KEY_PENDING_START_MS = "pending_start_elapsed_ms"
-    private const val KEY_PENDING_TAPS = "pending_taps"
+    internal const val KEY_PENDING_TAPS = "pending_taps"
     private const val KEY_STANDBY_SUCCESSES = "standby_successes"
 
     /** Aggregates for one [TransportKind]. */

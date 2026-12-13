@@ -21,6 +21,8 @@ import android.util.Log
  */
 object AppSettings {
 
+    private const val TAG = "AppSettings"
+
     enum class ResolutionMode { AUTO, CUSTOM }
     enum class AaAudioRoute { BT_PREFERRED, DEVICE_ONLY, PHONE_DIRECT }
     enum class CarOrientation { AUTO, LANDSCAPE, PORTRAIT }
@@ -51,6 +53,25 @@ object AppSettings {
 
     fun setStandbyEnabled(context: Context, value: Boolean) =
         prefs(context).edit { putBoolean(PreferenceKeys.STANDBY_ENABLED, value) }
+
+    /**
+     * Synchronous-write variant for the QS tile -> trampoline hand-off: the
+     * tile writes `true` and immediately launches the trampoline activity,
+     * whose entry guard reads the pref back. With async `apply()`, a process
+     * death in between could restart the trampoline against the stale `false`
+     * on disk and silently skip the user's tap; `commit()` makes the write
+     * durable before the launch. Disk writes here are a single boolean, so
+     * the synchronous cost is negligible; other callers keep `apply()`.
+     */
+    fun setStandbyEnabledCommitted(context: Context, value: Boolean) {
+        // Platform Editor.commit() (the local edit{} helper only applies).
+        // The return value is the whole point of this variant: a failed write
+        // silently reopens the hand-off race, so make it diagnosable.
+        val committed = prefs(context).edit()
+            .putBoolean(PreferenceKeys.STANDBY_ENABLED, value)
+            .commit()
+        if (!committed) Log.w(TAG, "standby_enabled=$value write did not reach disk")
+    }
 
     /** Last standby-triggered connect attempt; persisted so the cooldown survives service restarts. */
     fun standbyLastAttemptMs(context: Context): Long =
