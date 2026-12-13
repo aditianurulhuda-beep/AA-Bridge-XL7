@@ -5,7 +5,9 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.bluetooth.BluetoothAdapter
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -20,6 +22,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.service.quicksettings.TileService
 import android.view.KeyEvent
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -31,13 +34,18 @@ import dev.aditixl7.R
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.WirelessPhase
+import dev.caraalink.QsLinkTileService
 import dev.caraalink.diagnostics.AdbHandshakeProbe
+import dev.caraalink.diagnostics.ConnectionMetrics
 import dev.caraalink.diagnostics.DiagnosticLogger
+import dev.caraalink.diagnostics.TransportKind
 import dev.caraalink.link.QdTransport
 import dev.caraalink.link.SocketTransport
 import dev.caraalink.wireless.CarHello
 import dev.caraalink.wireless.CarMatch
 import dev.caraalink.wireless.LanLink
+import dev.caraalink.wireless.LanNetworkMode
+import dev.caraalink.wireless.LanNetworkModeDetector
 import dev.caraalink.wireless.NearbyDevice
 import dev.caraalink.wireless.RememberedCar
 import dev.caraalink.wireless.WirelessLink
@@ -88,7 +96,31 @@ class UsbLinkForegroundService : Service() {
     // Background standby (QS toggle): stay alive watching for the network
     // that last carried a successful connection, then start one LAN search.
     private var standbyMode = false
-    private val standbyWatcher by lazy { StandbyWatcher(this, handler) { beginLan() } }
+    /** True while the in-flight attempt was started by the standby watcher (for metrics). */
+    private var standbyTriggeredAttempt = false
+    private val standbyWatcher by lazy {
+        StandbyWatcher(
+            this,
+            handler,
+            onTrigger = {
+                standbyTriggeredAttempt = true
+                beginLan()
+            },
+            onServerDead = { notifyRetryConnect(getString(R.string.notif_standby_server_dead)) },
+        )
+    }
+    /** Last tile-relevant snapshot combo already sent to the QS tile listener. */
+    private var lastTileVisualKey: String? = null
+
+    /**
+     * USB metrics may only consume a pending attempt after the phase has
+     * been seen non-streaming for this attempt — a cable session replacing
+     * a streaming wireless one briefly retains STREAMING, which must not
+     * be credited to the just-started USB attempt at ~0 ms. Written from
+     * snapshot listeners on arbitrary caller threads.
+     */
+    @Volatile
+    private var usbMetricsArmed = false
 
     private val wirelessLog by lazy { DiagnosticLogger(this, "wireless") }
     private val phoneLog by lazy { DiagnosticLogger(this, "phone") }
@@ -107,13 +139,40 @@ class UsbLinkForegroundService : Service() {
 
     private val stateListener: (ConnectionSnapshot) -> Unit = {
         updateNotification(it)
+        requestQsTileSync(it)
         // A reconnect that streams again refills the budget; a dead link never streams, so it still gives up.
         if (it.phase == ConnectionPhase.STREAMING && it.link == CarLink.WIRELESS && it.wireless != WirelessPhase.IDLE) {
             handler.post { onWirelessStreaming() }
         }
+        if (it.link == CarLink.CABLE && it.phase != ConnectionPhase.STREAMING) {
+            usbMetricsArmed = true
+        }
         if (it.phase == ConnectionPhase.STREAMING) {
             handler.post { transportReconnectAttempts = 0 }
             AppSettings.setCarConnectedOnce(this)
+            if (it.link == CarLink.CABLE && usbMetricsArmed) {
+                // No-ops unless a USB attempt is pending, so repeated
+                // streaming snapshots still count exactly one success.
+                ConnectionMetrics.recordStreaming(this)
+                usbMetricsArmed = false
+            }
+        }
+    }
+
+    /**
+     * Keep the Quick Settings tile in step with the link: ask the system to
+     * re-listen (which re-renders via `QsLinkTileService.onStartListening`)
+     * whenever a tile-visible part of the snapshot changes.
+     */
+    private fun requestQsTileSync(snapshot: ConnectionSnapshot) {
+        val key = "${snapshot.phase}|${snapshot.link}|${snapshot.wireless}|$standbyMode"
+        if (key == lastTileVisualKey) return
+        lastTileVisualKey = key
+        runCatching {
+            TileService.requestListeningState(
+                this,
+                ComponentName(this, QsLinkTileService::class.java),
+            )
         }
     }
 
@@ -194,7 +253,9 @@ class UsbLinkForegroundService : Service() {
         when (intent?.action) {
             ACTION_START_SNIFFER -> handleStart(intent) { accessory -> beginSniffing(accessory) }
             ACTION_START_ADB_PROBE -> handleStart(intent) { accessory -> beginAdbProbe(accessory) }
-            ACTION_START_SESSION -> handleStart(intent) { accessory -> beginSession(accessory) }
+            ACTION_START_SESSION -> handleStart(intent, recordUsbAttempt = true) { accessory ->
+                beginSession(accessory)
+            }
             ACTION_START_WIRELESS -> {
                 val address = intent.getStringExtra(EXTRA_CAR_ADDRESS)
                 val target = address?.let { RememberedCar(intent.getStringExtra(EXTRA_CAR_NAME) ?: it, it) }
@@ -216,7 +277,7 @@ class UsbLinkForegroundService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun handleStart(intent: Intent, begin: (UsbAccessory) -> Unit) {
+    private fun handleStart(intent: Intent, recordUsbAttempt: Boolean = false, begin: (UsbAccessory) -> Unit) {
         val accessory = intent.getParcelableExtra<UsbAccessory>(UsbManager.EXTRA_ACCESSORY)
         if (accessory == null) {
             Log.w(TAG, "handleStart: ${intent.action} with no EXTRA_ACCESSORY")
@@ -254,6 +315,11 @@ class UsbLinkForegroundService : Service() {
         }
         if (started) {
             acquireWakeLock()
+            if (recordUsbAttempt) {
+                usbMetricsArmed =
+                    ConnectionStateHolder.snapshot.phase != ConnectionPhase.STREAMING
+                ConnectionMetrics.recordAttemptStarted(this, TransportKind.USB, viaStandby = false)
+            }
             begin(accessory)
         }
     }
@@ -329,6 +395,10 @@ class UsbLinkForegroundService : Service() {
     }
 
     override fun onDestroy() {
+        ConnectionMetrics.recordAttemptEnded(this)
+        // Abnormal destroys skip cleanUp(): never leak the standby watcher,
+        // its receivers, or its recheck loop past the service's life.
+        unregisterStandbyCallback()
         closeWireless(disconnect = true)
         session?.stop()
         session = null
@@ -417,6 +487,7 @@ class UsbLinkForegroundService : Service() {
         if (w == WirelessPhase.SEARCHING || w == WirelessPhase.CONNECTING || w == WirelessPhase.RECONNECTING) {
             wirelessLog.log("beginLan: stopping in-flight $w before restarting scan")
             stopping = true
+            ConnectionMetrics.recordAttemptEnded(this)
             closeWireless(disconnect = true)
             wirelessReconnectAttempts = 0
         }
@@ -433,6 +504,7 @@ class UsbLinkForegroundService : Service() {
                 "no car"
             }
             wirelessLog.log("start wireless ignored: $why")
+            standbyTriggeredAttempt = false
             if (session == null) stopSelfCleanly()
             return
         }
@@ -452,14 +524,32 @@ class UsbLinkForegroundService : Service() {
             it.copy(link = CarLink.WIRELESS, wireless = WirelessPhase.SEARCHING, suggestion = null,
                 phase = ConnectionPhase.DISCONNECTED, target = targetCar)
         }
+        ConnectionMetrics.recordAttemptStarted(
+            this,
+            if (lan) lanTransportKind() else TransportKind.WIFI,
+            viaStandby = standbyTriggeredAttempt,
+        )
         startWirelessSession()
         if (lan) {
             lanLink = LanLink(this, wirelessLog, lanListener).also { it.scan() }
         } else {
             wirelessLink = WirelessLink(this, wirelessLog, wirelessListener).also { it.scan() }
         }
-        armWirelessTimeout(SEARCH_TIMEOUT_MS) { endWireless(WirelessPhase.NOT_FOUND) }
+        // scan() can fail synchronously (e.g. Wi-Fi off -> endWireless already
+        // ran): only arm the search deadline when still searching, never on
+        // top of a connect timeout a synchronous find already armed.
+        if (ConnectionStateHolder.snapshot.wireless == WirelessPhase.SEARCHING) {
+            armWirelessTimeout(SEARCH_TIMEOUT_MS) { endWireless(WirelessPhase.NOT_FOUND) }
+        }
     }
+
+    /** Hotspot vs shared Wi-Fi for metrics, from the same detector the transport uses. */
+    private fun lanTransportKind(): TransportKind =
+        if (LanNetworkModeDetector.detect(this) == LanNetworkMode.HOTSPOT) {
+            TransportKind.HOTSPOT
+        } else {
+            TransportKind.WIFI
+        }
 
     private fun startWirelessSession() {
         session?.stop()
@@ -508,6 +598,7 @@ class UsbLinkForegroundService : Service() {
                 return
             }
             wirelessLog.log("wireless group lost; end session, user can tap Connect again")
+            notifyRetryConnect(getString(R.string.notif_retry_failed))
             endWireless(WirelessPhase.IDLE)
         }
 
@@ -582,6 +673,7 @@ class UsbLinkForegroundService : Service() {
         // Tiered reconnect: cached IP missed -> fall back to a full LAN scan.
         if (tieredCachedAttempt) {
             tieredCachedAttempt = false
+            ConnectionMetrics.recordRetryAttempt(this)
             wirelessLog.log("tier2: full LAN scan")
             if (lanMode) {
                 lanLink?.close()
@@ -601,6 +693,18 @@ class UsbLinkForegroundService : Service() {
         cancelWirelessReconnect()
         wirelessReconnectAttempts = 0
         wirelessStreamed = true
+        // Metrics + the standby network signature ride the same pending
+        // attempt the search started with; recordStreaming consumes it once.
+        ConnectionMetrics.recordStreaming(this)
+        standbyTriggeredAttempt = false
+        if (lanMode) {
+            val signature = LanNetworkModeDetector.signature(this)
+            if (!signature.endsWith("|")) {
+                AppSettings.setLastSuccessNetworkSignature(this, signature)
+            }
+            // A success refills the standby attempt budget for this network.
+            AppSettings.setStandbyFailures(this, 0)
+        }
         // A LAN address is only valid for the current network; remembering it
         // would make the next drive scan Wi-Fi Direct for a stale IP.
         if (!lanMode) AppSettings.setWirelessCar(this, target)
@@ -619,6 +723,7 @@ class UsbLinkForegroundService : Service() {
         wirelessLog.log("wireless session ended: $reason")
 
         if (!wirelessStreamed) {
+            ConnectionMetrics.recordRetryAttempt(this)
             startWirelessSession()
             if (lanMode) {
                 lanLink?.close()
@@ -652,6 +757,8 @@ class UsbLinkForegroundService : Service() {
         cancelWirelessReconnect()
         val r = Runnable {
             wirelessReconnectRunnable = null
+            // Post-success reconnects are not new tap-to-connected journeys:
+            // metrics intentionally does not count them as attempts.
             // Save the attempt count because closeWireless resets it; we want to
             // keep tracking how many reconnect attempts we've made across this
             // whole reconnect window.
@@ -726,6 +833,29 @@ class UsbLinkForegroundService : Service() {
         cancelWirelessReconnect()
         wirelessLog.log("wireless ended: $phase")
         ConnectionStateHolder.update { it.copy(wireless = phase) }
+        // Terminal failure: close the metrics attempt and leave a retry
+        // notification behind (the service itself stops via stopSelfCleanly).
+        // WIFI_OFF keeps Home's own guidance; IDLE already notified or stopped by the user.
+        ConnectionMetrics.recordAttemptEnded(this)
+        standbyTriggeredAttempt = false
+        when (phase) {
+            WirelessPhase.NOT_FOUND -> notifyRetryConnect(getString(R.string.notif_retry_not_found))
+            WirelessPhase.FAILED -> notifyRetryConnect(getString(R.string.notif_retry_failed))
+            else -> Unit
+        }
+        if (standbyMode && phase in STANDBY_SURVIVAL_PHASES) {
+            // A failed standby-triggered search must not kill standby itself:
+            // tear the attempt down but stay armed for the next network event.
+            wirelessLog.log("standby survives failed attempt; staying armed")
+            session?.stop()
+            session = null
+            closeWireless(disconnect = true)
+            ConnectionStateHolder.update { it.copy(link = CarLink.NONE, wireless = WirelessPhase.IDLE) }
+            stopping = false
+            releaseWakeLock()
+            updateNotification(ConnectionStateHolder.snapshot)
+            return
+        }
         stopping = true
         stopSelfCleanly()
     }
@@ -764,16 +894,22 @@ class UsbLinkForegroundService : Service() {
 
     private fun notifyOpenToReconnect() {
         val name = wirelessTarget?.name ?: return
-        val intent = Intent(this, MainActivity::class.java).apply {
-            putExtra(LaunchSourceHolder.EXTRA_SOURCE, LaunchSourceHolder.SOURCE_NOTIFICATION_RETRY)
-            putExtra(LaunchSourceHolder.EXTRA_COMMAND, LaunchSourceHolder.COMMAND_CONNECT)
-        }
-        val open = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+        notifyRetryConnect(getString(R.string.wireless_open_to_reconnect, name))
+    }
+
+    /**
+     * The one retry notification: posted only after a failure/disconnect or
+     * a standby blocker, never persistently. Its action deep-links into the
+     * app with `COMMAND_CONNECT`; Home validates prerequisites (and walks
+     * the guided flow) before anything is started.
+     */
+    private fun notifyRetryConnect(text: String) {
+        val open = retryConnectPendingIntent(this)
         val n = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_bridge)
             .setContentTitle(getString(R.string.app_name))
             .setSubText(getString(R.string.made_by))
-            .setContentText(getString(R.string.wireless_open_to_reconnect, name))
+            .setContentText(text)
             .setContentIntent(open)
             .addAction(0, getString(R.string.notif_connect_again), open)
             .setAutoCancel(true)
@@ -801,7 +937,10 @@ class UsbLinkForegroundService : Service() {
         Log.i(TAG, "scheduleTransportReconnect: attempt $transportReconnectAttempts in ${delayMs}ms")
         val runnable = Runnable {
             transportReconnectRunnable = null
-            if (!stopping) beginSession(accessory)
+            if (!stopping) {
+                ConnectionMetrics.recordRetryAttempt(this)
+                beginSession(accessory)
+            }
         }
         transportReconnectRunnable = runnable
         handler.postDelayed(runnable, delayMs)
@@ -823,15 +962,27 @@ class UsbLinkForegroundService : Service() {
     private fun enableStandby() {
         standbyMode = true
         AppSettings.setStandbyEnabled(this, true)
+        // Arming standby is an explicit user decision (tile tap): refill the
+        // per-network attempt budget for every entry path, including the
+        // ACTION_STOP exit which never passes through disableStandby().
+        AppSettings.setStandbyFailures(this, 0)
         startForegroundWithMic(wireless = true)
         registerStandbyCallback()
         maybeTriggerStandbyConnect()
+        // No snapshot change may follow (trigger waits), so sync the tile explicitly.
+        lastTileVisualKey = null
+        requestQsTileSync(ConnectionStateHolder.snapshot)
     }
 
     private fun disableStandby() {
         standbyMode = false
         AppSettings.setStandbyEnabled(this, false)
+        // Explicitly leaving standby resets the per-network attempt budget:
+        // re-arming is a fresh user decision.
+        AppSettings.setStandbyFailures(this, 0)
         unregisterStandbyCallback()
+        lastTileVisualKey = null
+        requestQsTileSync(ConnectionStateHolder.snapshot)
     }
 
     private fun registerStandbyCallback() = standbyWatcher.register()
@@ -846,6 +997,9 @@ class UsbLinkForegroundService : Service() {
         unregisterStandbyCallback()
         standbyMode = false
         AppSettings.setStandbyEnabled(this, false)
+        // The service is gone: any pending metrics attempt is over.
+        ConnectionMetrics.recordAttemptEnded(this)
+        standbyTriggeredAttempt = false
         transportReconnectRunnable?.let { handler.removeCallbacks(it) }
         transportReconnectRunnable = null
         closeWireless(disconnect = true)
@@ -898,16 +1052,8 @@ class UsbLinkForegroundService : Service() {
     }
 
     private fun buildNotification(snapshot: ConnectionSnapshot): Notification {
-        val openAppIntent = PendingIntent.getActivity(
-            this, 0,
-            Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
-        val stopIntent = PendingIntent.getService(
-            this, 0,
-            Intent(this, UsbLinkForegroundService::class.java).setAction(ACTION_STOP),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
+        val openAppIntent = openAppPendingIntent(this)
+        val stopIntent = stopServicePendingIntent(this)
 
         // Drivers see this on every drive, so plain words; the raw error stays in the logs.
         val carName = wirelessTarget?.name ?: snapshot.carName ?: ""
@@ -960,6 +1106,48 @@ class UsbLinkForegroundService : Service() {
          */
         private val QD_RECONNECT_DELAYS_MS = longArrayOf(6_000, 6_000, 10_000, 30_000, 60_000)
         private const val OPEN_TO_RECONNECT_ID = 4
+
+        // Distinct PendingIntent identities (request code + action) per
+        // purpose: PendingIntent equality ignores extras, so sharing
+        // requestCode 0/component with the FGS or boot intents would make
+        // the system hand back a created-earlier PendingIntent without
+        // this one's deep-link extras.
+        internal const val REQUEST_OPEN_APP = 41
+        internal const val REQUEST_RETRY_CONNECT = 42
+        internal const val REQUEST_STOP = 43
+        internal const val ACTION_OPEN_APP = "dev.caraalink.action.OPEN_APP"
+        internal const val ACTION_RETRY_CONNECT = "dev.caraalink.action.RETRY_CONNECT"
+
+        /** "Connect again" deep-link: MainActivity + source/command extras. */
+        internal fun retryConnectPendingIntent(context: Context): PendingIntent {
+            val intent = Intent(context, MainActivity::class.java)
+                .setAction(ACTION_RETRY_CONNECT)
+                .apply {
+                    putExtra(LaunchSourceHolder.EXTRA_SOURCE, LaunchSourceHolder.SOURCE_NOTIFICATION_RETRY)
+                    putExtra(LaunchSourceHolder.EXTRA_COMMAND, LaunchSourceHolder.COMMAND_CONNECT)
+                }
+            return PendingIntent.getActivity(
+                context, REQUEST_RETRY_CONNECT, intent, PendingIntent.FLAG_IMMUTABLE,
+            )
+        }
+
+        /** Stop-service intent for the foreground-service notification. */
+        internal fun stopServicePendingIntent(context: Context): PendingIntent =
+            PendingIntent.getService(
+                context,
+                REQUEST_STOP,
+                Intent(context, UsbLinkForegroundService::class.java).setAction(ACTION_STOP),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+
+        /** Plain "open the app" intent for the foreground-service notification. */
+        internal fun openAppPendingIntent(context: Context): PendingIntent =
+            PendingIntent.getActivity(
+                context,
+                REQUEST_OPEN_APP,
+                Intent(context, MainActivity::class.java).setAction(ACTION_OPEN_APP),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
         internal const val SEARCH_TIMEOUT_MS = 90_000L
         private const val CONNECT_TIMEOUT_MS = 30_000L
         private const val HELLO_WAIT_MS = 3_000L
@@ -996,24 +1184,100 @@ class UsbLinkForegroundService : Service() {
         const val ACTION_START_LAN = "dev.caraalink.service.action.START_LAN"
         const val ACTION_STANDBY_ON = "dev.caraalink.service.action.STANDBY_ON"
         const val ACTION_STANDBY_OFF = "dev.caraalink.service.action.STANDBY_OFF"
+
+        /** Terminal phases a standby-armed service survives (stays armed for the next trigger). */
+        internal val STANDBY_SURVIVAL_PHASES = setOf(
+            WirelessPhase.NOT_FOUND,
+            WirelessPhase.FAILED,
+            WirelessPhase.WIFI_OFF,
+        )
         private const val STANDBY_COOLDOWN_MS = 30_000L
         const val EXTRA_CAR_ADDRESS = "car_address"
         const val EXTRA_CAR_NAME = "car_name"
     }
 }
 
+/** What a standby evaluation decided. */
+internal enum class StandbyDecision { TRIGGER, WAIT, SERVER_DEAD }
+
+/**
+ * Pure standby gate: trigger a search only when idle, off cooldown, the AA
+ * server and Bluetooth are ready, a LAN exists, and the current network
+ * matches the last successful one. A ready network with a dead server is
+ * reported separately so the service can post its retry reminder instead
+ * of silently searching (or silently doing nothing).
+ */
+/** Everything [standbyDecision] needs to know about this evaluation round. */
+internal data class StandbyInputs(
+    val linkNone: Boolean,
+    val wirelessIdle: Boolean,
+    val cooldownElapsed: Boolean,
+    val serverRunning: Boolean,
+    val bluetoothEnabled: Boolean,
+    val lanReady: Boolean,
+    val gatewayMatches: Boolean,
+    val withinAttemptBudget: Boolean,
+)
+
+internal fun standbyDecision(inputs: StandbyInputs): StandbyDecision = when {
+    !inputs.linkNone || !inputs.wirelessIdle -> StandbyDecision.WAIT
+    !inputs.lanReady -> StandbyDecision.WAIT
+    // The server-dead reminder promises standby will connect once the server
+    // is started, so it is gated on the same network/Bluetooth readiness and
+    // attempt budget as the trigger itself. The connect cooldown below is
+    // separate: reminder repeats are throttled by their own persisted timestamp.
+    !inputs.gatewayMatches || !inputs.bluetoothEnabled -> StandbyDecision.WAIT
+    !inputs.withinAttemptBudget -> StandbyDecision.WAIT
+    !inputs.serverRunning -> StandbyDecision.SERVER_DEAD
+    !inputs.cooldownElapsed -> StandbyDecision.WAIT
+    else -> StandbyDecision.TRIGGER
+}
+
 /**
  * Watches for the Wi-Fi network returning while standby is on, and starts
  * one LAN search ([onTrigger]) when the prerequisites line up. Kept out of
- * the service class so the standby logic stays in one small place.
+ * the service class so the standby logic stays in one small place. The
+ * cooldown is persisted in preferences so a service restart cannot burst
+ * searches; [onServerDead] fires (throttled) when the network is right but
+ * the Android Auto server is not running.
  */
 private class StandbyWatcher(
     private val context: Context,
     private val handler: Handler,
     private val onTrigger: () -> Unit,
+    private val onServerDead: () -> Unit,
 ) {
     private var callback: ConnectivityManager.NetworkCallback? = null
-    private var lastAttemptMs = 0L
+
+    /**
+     * Periodic re-evaluation while armed: `onAvailable` only fires on
+     * network changes, so server/Bluetooth becoming ready later (with the
+     * network already up) would otherwise never be noticed.
+     */
+    private val recheckRunnable = object : Runnable {
+        override fun run() {
+            if (callback == null) return
+            maybeTrigger()
+            handler.postDelayed(this, RECHECK_MS)
+        }
+    }
+
+    /** Hotspot AP state changes do not reliably deliver a Wi-Fi `onAvailable`. */
+    private val apStateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            handler.post { maybeTrigger() }
+        }
+    }
+
+    /** Bluetooth becoming ready likewise has no network callback. */
+    private val bluetoothStateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            val state = intent?.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)
+            if (state == BluetoothAdapter.STATE_ON) {
+                handler.post { maybeTrigger() }
+            }
+        }
+    }
 
     fun register() {
         if (callback != null) return
@@ -1028,33 +1292,92 @@ private class StandbyWatcher(
             .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
             .build()
         runCatching { cm.registerNetworkCallback(request, networkCallback) }
+        registerCompat(apStateReceiver, IntentFilter(WIFI_AP_STATE_CHANGED))
+        registerCompat(
+            bluetoothStateReceiver,
+            IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
+        )
+        handler.postDelayed(recheckRunnable, RECHECK_MS)
     }
 
     fun unregister() {
         val networkCallback = callback ?: return
         callback = null
+        handler.removeCallbacks(recheckRunnable)
         runCatching {
             context.getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(networkCallback)
+        }
+        runCatching { context.unregisterReceiver(apStateReceiver) }
+        runCatching { context.unregisterReceiver(bluetoothStateReceiver) }
+    }
+
+    private fun registerCompat(receiver: BroadcastReceiver, filter: IntentFilter) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("UnspecifiedRegisterReceiverFlag")
+            context.registerReceiver(receiver, filter)
         }
     }
 
     fun maybeTrigger() {
+        // A stale watcher (queued post after unregister, abnormal destroy)
+        // must never start a search once standby is off or unregistered.
+        if (callback == null || !AppSettings.standbyEnabled(context)) return
         val snap = ConnectionStateHolder.snapshot
         val now = System.currentTimeMillis()
-        val eligible = snap.link == CarLink.NONE &&
-            snap.wireless == WirelessPhase.IDLE &&
-            now - lastAttemptMs >= STANDBY_COOLDOWN_MS &&
-            dev.caraalink.aa.AndroidAutoServer.isRunning() &&
-            AppSettings.isBluetoothEnabled(context) &&
-            dev.caraalink.wireless.LanNetworkModeDetector.detect(context) !=
-                dev.caraalink.wireless.LanNetworkMode.NONE
-        if (eligible) {
-            lastAttemptMs = now
-            onTrigger()
+        val mode = dev.caraalink.wireless.LanNetworkModeDetector.detect(context)
+        val currentSignature =
+            dev.caraalink.wireless.LanNetworkModeDetector.signature(context)
+        val lastSignature = AppSettings.lastSuccessNetworkSignature(context)
+        val gatewayMatches = lastSignature.isEmpty() || currentSignature == lastSignature
+        // Attempt budget for the most recent network signature: failures
+        // count only against the signature they happened on, so switching
+        // networks (or a success, which resets the counter) restores the
+        // budget. This bounds the recheck loop instead of searching every
+        // ~2 minutes forever.
+        val failuresOnCurrentNetwork =
+            if (AppSettings.standbyFailureSignature(context) == currentSignature) {
+                AppSettings.standbyFailures(context)
+            } else {
+                0
+            }
+        val withinAttemptBudget = failuresOnCurrentNetwork < MAX_STANDBY_ATTEMPTS_PER_NETWORK
+        val decision = standbyDecision(
+            StandbyInputs(
+                linkNone = snap.link == CarLink.NONE,
+                wirelessIdle = snap.wireless == WirelessPhase.IDLE,
+                cooldownElapsed = now - AppSettings.standbyLastAttemptMs(context) >= STANDBY_COOLDOWN_MS,
+                serverRunning = dev.caraalink.aa.AndroidAutoServer.isRunning(),
+                bluetoothEnabled = AppSettings.isBluetoothEnabled(context),
+                lanReady = mode != dev.caraalink.wireless.LanNetworkMode.NONE,
+                gatewayMatches = gatewayMatches,
+                withinAttemptBudget = withinAttemptBudget,
+            ),
+        )
+        when (decision) {
+            StandbyDecision.TRIGGER -> {
+                AppSettings.setStandbyLastAttemptMs(context, now)
+                AppSettings.setStandbyFailures(context, failuresOnCurrentNetwork + 1)
+                AppSettings.setStandbyFailureSignature(context, currentSignature)
+                onTrigger()
+            }
+            StandbyDecision.SERVER_DEAD -> {
+                val lastNotified = AppSettings.standbyLastServerDeadNotifMs(context)
+                if (now - lastNotified >= SERVER_DEAD_NOTIF_COOLDOWN_MS) {
+                    AppSettings.setStandbyLastServerDeadNotifMs(context, now)
+                    onServerDead()
+                }
+            }
+            StandbyDecision.WAIT -> Unit
         }
     }
 
     private companion object {
         const val STANDBY_COOLDOWN_MS = 30_000L
+        const val SERVER_DEAD_NOTIF_COOLDOWN_MS = 5 * 60_000L
+        const val RECHECK_MS = 30_000L
+        const val MAX_STANDBY_ATTEMPTS_PER_NETWORK = 3
+        const val WIFI_AP_STATE_CHANGED = "android.net.wifi.WIFI_AP_STATE_CHANGED"
     }
 }

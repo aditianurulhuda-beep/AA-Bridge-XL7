@@ -3,7 +3,7 @@ package dev.caraalink.settings
 /**
  * Video / DPI tuning constants shared between [AppSettings] (prefs reads),
  * [dev.caraalink.video.CarDisplay] (virtual display DPI), and
- * [dev.caraalink.diagnostics.DeveloperToolsActivity] (preview DPI).
+ * [dev.caraalink.ui.DeveloperToolsScreen] (preview entry point).
  *
  * Formula: dpi = clamp(min(width, height) / BASE_WIDTH * REFERENCE_DPI, MIN, MAX)
  * This replicates the exact formula CarDisplay already used; keeping the

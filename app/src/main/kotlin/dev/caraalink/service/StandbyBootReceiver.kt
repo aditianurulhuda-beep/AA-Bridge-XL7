@@ -16,6 +16,22 @@ internal fun shouldPostStandbyResume(action: String?, standbyEnabled: Boolean): 
     action == Intent.ACTION_BOOT_COMPLETED && standbyEnabled
 
 /**
+ * The boot reminder's open-app PendingIntent. Its own request code and
+ * action keep it from ever being conflated with the FGS or retry
+ * PendingIntents (PendingIntent identity ignores extras).
+ */
+internal fun standbyResumePendingIntent(context: Context): PendingIntent =
+    PendingIntent.getActivity(
+        context,
+        REQUEST_STANDBY_RESUME,
+        Intent(context, MainActivity::class.java).setAction(ACTION_STANDBY_RESUME),
+        PendingIntent.FLAG_IMMUTABLE,
+    )
+
+internal const val ACTION_STANDBY_RESUME = "dev.caraalink.action.STANDBY_RESUME"
+internal const val REQUEST_STANDBY_RESUME = 44
+
+/**
  * After a reboot the standby service is gone (services cannot start from
  * boot), so this only posts a reminder: standby was on, tap to resume.
  * It never starts the service itself.
@@ -37,11 +53,7 @@ class StandbyBootReceiver : BroadcastReceiver() {
                 NotificationManager.IMPORTANCE_LOW,
             ),
         )
-        val open = PendingIntent.getActivity(
-            context, 0,
-            Intent(context, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
+        val open = standbyResumePendingIntent(context)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_bridge)
             .setContentTitle(context.getString(R.string.notif_standby_resume_title))

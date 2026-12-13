@@ -2,6 +2,8 @@ package dev.caraalink.settings
 
 import dev.aditixl7.BuildConfig
 import dev.caraalink.diagnostics.logSwallowedFailure
+import dev.caraalink.wireless.LanNetworkMode
+import dev.caraalink.wireless.LanNetworkModeDetector
 import dev.caraalink.wireless.RememberedCar
 import android.content.Context
 import android.content.Intent
@@ -50,6 +52,41 @@ object AppSettings {
 
     fun setStandbyEnabled(context: Context, value: Boolean) =
         prefs(context).edit { putBoolean(PreferenceKeys.STANDBY_ENABLED, value) }
+
+    /** Last standby-triggered connect attempt; persisted so the cooldown survives service restarts. */
+    fun standbyLastAttemptMs(context: Context): Long =
+        prefs(context).getLong(PreferenceKeys.STANDBY_LAST_ATTEMPT_MS, 0L)
+
+    fun setStandbyLastAttemptMs(context: Context, value: Long) =
+        prefs(context).edit { putLong(PreferenceKeys.STANDBY_LAST_ATTEMPT_MS, value) }
+
+    /** Last "AA server is off" standby reminder, to throttle repeats. */
+    fun standbyLastServerDeadNotifMs(context: Context): Long =
+        prefs(context).getLong(PreferenceKeys.STANDBY_LAST_SERVER_DEAD_NOTIF_MS, 0L)
+
+    fun setStandbyLastServerDeadNotifMs(context: Context, value: Long) =
+        prefs(context).edit { putLong(PreferenceKeys.STANDBY_LAST_SERVER_DEAD_NOTIF_MS, value) }
+
+    /** Consecutive standby-triggered attempts that did not stream, for [standbyFailureSignature]. */
+    fun standbyFailures(context: Context): Int =
+        prefs(context).getInt(PreferenceKeys.STANDBY_FAILURES, 0)
+
+    fun setStandbyFailures(context: Context, value: Int) =
+        prefs(context).edit { putInt(PreferenceKeys.STANDBY_FAILURES, value) }
+
+    /** Network signature the standby failure count belongs to; a different network resets the budget. */
+    fun standbyFailureSignature(context: Context): String =
+        prefs(context).getString(PreferenceKeys.STANDBY_FAILURE_SIGNATURE, null).orEmpty()
+
+    fun setStandbyFailureSignature(context: Context, value: String) =
+        prefs(context).edit { putString(PreferenceKeys.STANDBY_FAILURE_SIGNATURE, value) }
+
+    /** Signature (mode + gateway/subnet) of the network that last carried a successful LAN connection. */
+    fun lastSuccessNetworkSignature(context: Context): String =
+        prefs(context).getString(PreferenceKeys.LAST_SUCCESS_NETWORK_SIGNATURE, null).orEmpty()
+
+    fun setLastSuccessNetworkSignature(context: Context, value: String) =
+        prefs(context).edit { putString(PreferenceKeys.LAST_SUCCESS_NETWORK_SIGNATURE, value) }
 
     fun lastConnectedGateway(context: Context): String =
         prefs(context).getString(PreferenceKeys.LAST_CONNECTED_GATEWAY, "") ?: ""
@@ -275,60 +312,6 @@ object AppSettings {
 
     fun setChangelogLastSeenVersion(context: Context, value: String) =
         prefs(context).edit { putString(PreferenceKeys.CHANGELOG_LAST_SEEN_VERSION, value) }
-    /** True when the phone is acting as a Wi-Fi hotspot / access point. */
-    @Suppress("DEPRECATION")
-    fun isHotspotEnabled(context: Context): Boolean {
-        val wifi = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-        // Try the known hidden APIs first; OEMs rename/remove them, so fall
-        // through to interface-based detection instead of returning false.
-        if (wifi != null) {
-            val reflected = tryReflectionHotspot(wifi)
-            if (reflected != null) return reflected
-            Log.w("AppSettings", "isHotspotEnabled: no usable reflection method")
-        }
-        // Fallback: a phone hotspot exposes an ap*/wlan interface with an IP
-        // even when the WifiManager hidden API is unavailable (MIUI/Android 14+).
-        return detectHotspotViaInterfaces(context)
-    }
-
-    /** Attempts hidden WifiManager reflection; returns null if no usable method. */
-    private fun tryReflectionHotspot(wifi: WifiManager): Boolean? {
-        for (name in listOf("isSoftApEnabled", "isWifiApEnabled", "getWifiApState")) {
-            runCatching {
-                val method = wifi.javaClass.getMethod(name)
-                method.isAccessible = true
-                val result = method.invoke(wifi)
-                val enabled = when (result) {
-                    is Boolean -> result
-                    is Int -> result != 0   // WIFI_AP_STATE_DISABLED == 11? treat non-disabled as on
-                    else -> null
-                }
-                if (enabled != null) return enabled
-            }
-        }
-        return null
-    }
-
-    /** Interface-based hotspot detection (MIUI/Android 14+ fallback). */
-    private fun detectHotspotViaInterfaces(context: Context): Boolean =
-        runCatching {
-            java.net.NetworkInterface.getNetworkInterfaces().toList()
-                .any { iface ->
-                    (iface.name.startsWith("ap") || iface.name.startsWith("wlan")) &&
-                        iface.inetAddresses.toList().any { !it.isLoopbackAddress && it is java.net.Inet4Address }
-                } && runCatching {
-                    val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
-                    val active = cm?.activeNetwork
-                    val wifiTransport = active?.let {
-                        cm.getNetworkCapabilities(it)
-                            ?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)
-                    } ?: false
-                    // hotspot mode: Wi-Fi interface present but Wi-Fi is not the active transport
-                    !wifiTransport
-                }.getOrDefault(true)
-        }.logSwallowedFailure(context, "app-settings")
-        .getOrDefault(false)
-
     /** Persisted connection mode override: "auto", "usb", or "wireless". */
     fun connectionModeOverride(context: Context): String =
         prefs(context).getString("connection_mode_override", "auto") ?: "auto"
@@ -351,8 +334,13 @@ object AppSettings {
             .getOrDefault(false)
     }
 
-    /** True when either Wi-Fi is on or the phone is acting as a hotspot. Either is enough for LAN mode. */
-    fun isLanReady(context: Context): Boolean = isWifiEnabled(context) || isHotspotEnabled(context)
+    /**
+     * True when a LAN path exists: joined to Wi-Fi or hosting a hotspot.
+     * Delegates to [LanNetworkModeDetector] so the UI and the transport
+     * always agree on what "ready" means (single source of truth).
+     */
+    fun isLanReady(context: Context): Boolean =
+        LanNetworkModeDetector.detect(context) != LanNetworkMode.NONE
 
     /** Debug-only mock mode: simulate connection without a head unit. */
     fun mockMode(context: Context): Boolean =

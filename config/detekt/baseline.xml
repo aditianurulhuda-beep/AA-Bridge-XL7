@@ -13,7 +13,7 @@
     <ID>CyclomaticComplexMethod:AdbTransport.kt$AdbTransport$private fun handlePacket(cmd: Int, arg0: Int, arg1: Int, payload: ByteArray)</ID>
     <ID>CyclomaticComplexMethod:AdbTransport.kt$AdbTransport$private fun readLoop()</ID>
     <ID>CyclomaticComplexMethod:CarSession.kt$CarSession$private fun onEncodedFrame(buf: java.nio.ByteBuffer, offset: Int, size: Int, isConfig: Boolean, isKey: Boolean)</ID>
-    <ID>CyclomaticComplexMethod:HomeScreen.kt$@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class) @Composable fun HomeScreen(onOpenSettings: () -&gt; Unit, onPermissionsRevoked: () -&gt; Unit = {})</ID>
+    <ID>CyclomaticComplexMethod:HomeScreen.kt$@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class) @Composable fun HomeScreen( onOpenSettings: () -&gt; Unit, onPermissionsRevoked: () -&gt; Unit = {}, connectRequested: Boolean = false, connectRequestedAtMs: Long = 0L, onConnectConsumed: () -&gt; Unit = {}, )</ID>
     <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$private fun maybeStartAaTls(intent: Intent?)</ID>
     <ID>CyclomaticComplexMethod:MirrorChannels.kt$MirrorControlChannel$private fun handle(stream: MirrorStream, type: Int, body: ByteArray)</ID>
@@ -25,7 +25,7 @@
     <ID>LongMethod:AaServiceDiscovery.kt$AaServiceDiscovery$fun build(config: Config = Config()): ByteArray</ID>
     <ID>LongMethod:AaSessionProbe.kt$AaSessionProbe$private fun attemptOnce(): Boolean</ID>
     <ID>LongMethod:DashParts.kt$@Composable fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier = Modifier, onClick: (() -&gt; Unit)? = null)</ID>
-    <ID>LongMethod:HomeScreen.kt$@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class) @Composable fun HomeScreen(onOpenSettings: () -&gt; Unit, onPermissionsRevoked: () -&gt; Unit = {})</ID>
+    <ID>LongMethod:HomeScreen.kt$@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class) @Composable fun HomeScreen( onOpenSettings: () -&gt; Unit, onPermissionsRevoked: () -&gt; Unit = {}, connectRequested: Boolean = false, connectRequestedAtMs: Long = 0L, onConnectConsumed: () -&gt; Unit = {}, )</ID>
     <ID>LongMethod:MainActivity.kt$MainActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:SetupScreen.kt$@Composable fun SetupScreen(onDone: () -&gt; Unit, activity: android.app.Activity)</ID>
     <ID>LongParameterList:AaCarPresentation.kt$AaCarPresentation$( context: Context, display: Display, private val videoWidth: Int, private val videoHeight: Int, /** * What we told AA to pad the frame with (see AaServiceDiscovery's * autoMargin()) -- confirmed from mrmees/open-android-auto's own docs * (docs/video-resolution.md, GPL-3.0, facts only): the phone renders * its UI into a CENTERED sub-region of the frame and fills the margin * itself with black, and the head unit is expected to crop that black * out, not just scale the whole (content+black) frame to fit. We were * doing the latter -- scaling the full frame shrinks the actual * content more than necessary, which is the "could be sized bigger" * extra black space reported live. Zero when autoCrop/margins aren't * in use (e.g. FILL mode, which sends no margin at all). */ private val widthMargin: Int = 0, private val heightMargin: Int = 0, private val onSurface: (Surface?) -&gt; Unit, private val onTouch: (pointers: List&lt;Triple&lt;Int, Int, Int&gt;&gt;, actionIndex: Int, action: Int) -&gt; Unit, )</ID>
@@ -264,16 +264,6 @@
     <ID>MagicNumber:DashParts.kt$360f</ID>
     <ID>MagicNumber:DashParts.kt$400</ID>
     <ID>MagicNumber:DashParts.kt$900</ID>
-    <ID>MagicNumber:DeveloperToolsActivity.kt$DeveloperToolsActivity$1000</ID>
-    <ID>MagicNumber:DeveloperToolsActivity.kt$DeveloperToolsActivity$14f</ID>
-    <ID>MagicNumber:DeveloperToolsActivity.kt$DeveloperToolsActivity$15f</ID>
-    <ID>MagicNumber:DeveloperToolsActivity.kt$DeveloperToolsActivity$16</ID>
-    <ID>MagicNumber:DeveloperToolsActivity.kt$DeveloperToolsActivity$20</ID>
-    <ID>MagicNumber:DeveloperToolsActivity.kt$DeveloperToolsActivity$24</ID>
-    <ID>MagicNumber:DeveloperToolsActivity.kt$DeveloperToolsActivity$26f</ID>
-    <ID>MagicNumber:DeveloperToolsActivity.kt$DeveloperToolsActivity$52</ID>
-    <ID>MagicNumber:DeveloperToolsActivity.kt$DeveloperToolsActivity$6</ID>
-    <ID>MagicNumber:DeveloperToolsActivity.kt$DeveloperToolsActivity$8</ID>
     <ID>MagicNumber:HomeScreen.kt$0xFF</ID>
     <ID>MagicNumber:HomeScreen.kt$0xFF000000</ID>
     <ID>MagicNumber:HomeScreen.kt$0xFF9A9388</ID>

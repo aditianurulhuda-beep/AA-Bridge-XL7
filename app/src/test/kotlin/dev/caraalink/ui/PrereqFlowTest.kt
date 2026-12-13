@@ -182,4 +182,12 @@ class PrereqFlowTest {
             ),
         )
     }
+
+    @Test
+    fun connectCommandHonorsFreshAgesOnly() {
+        assertEquals(true, shouldHonorConnectCommand(0L))
+        assertEquals(true, shouldHonorConnectCommand(CONNECT_COMMAND_TTL_MS))
+        assertEquals(false, shouldHonorConnectCommand(CONNECT_COMMAND_TTL_MS + 1))
+        assertEquals(false, shouldHonorConnectCommand(-1L))
+    }
 }

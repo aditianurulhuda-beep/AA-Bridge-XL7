@@ -26,6 +26,26 @@ class LaunchSourceTest {
     }
 
     @Test
+    fun recentsRelaunchIsManualEvenWithQuickLaunchExtras() {
+        assertEquals(LaunchSource.MANUAL, LaunchSourceHolder.resolve(Intent.ACTION_MAIN, fromHistory = true, sourceExtra = LaunchSourceHolder.SOURCE_QS_TILE))
+        assertEquals(LaunchSource.MANUAL, LaunchSourceHolder.resolve(null, fromHistory = true, sourceExtra = LaunchSourceHolder.SOURCE_NOTIFICATION_RETRY))
+    }
+
+    @Test
+    fun connectCommandIsConsumedExactlyOnce() {
+        LaunchSourceHolder.pendingCommand = LaunchSourceHolder.COMMAND_CONNECT
+        assertTrue(LaunchSourceHolder.consumeCommand(LaunchSourceHolder.COMMAND_CONNECT))
+        assertFalse(LaunchSourceHolder.consumeCommand(LaunchSourceHolder.COMMAND_CONNECT))
+    }
+
+    @Test
+    fun otherPendingCommandIsNotConsumedAsConnect() {
+        LaunchSourceHolder.pendingCommand = "something_else"
+        assertFalse(LaunchSourceHolder.consumeCommand(LaunchSourceHolder.COMMAND_CONNECT))
+        assertEquals(null, LaunchSourceHolder.pendingCommand)
+    }
+
+    @Test
     fun plainLauncherIntentIsManualAndNotAutoClose() {
         assertEquals(LaunchSource.MANUAL, LaunchSourceHolder.resolve(Intent.ACTION_MAIN, fromHistory = false, sourceExtra = null))
         LaunchSourceHolder.current = LaunchSource.MANUAL

@@ -21,6 +21,11 @@ object PreferenceKeys {
     const val STANDBY_ENABLED = "standby_enabled"
     const val CAR_DISPLAY_NAME = "car_display_name"
     const val LAST_CONNECTED_GATEWAY = "last_connected_gateway"
+    const val STANDBY_LAST_ATTEMPT_MS = "standby_last_attempt_ms"
+    const val STANDBY_LAST_SERVER_DEAD_NOTIF_MS = "standby_last_server_dead_notif_ms"
+    const val STANDBY_FAILURES = "standby_failures"
+    const val STANDBY_FAILURE_SIGNATURE = "standby_failure_signature"
+    const val LAST_SUCCESS_NETWORK_SIGNATURE = "last_success_network_signature"
 
     // ---- Video ----
     const val VIDEO_RESOLUTION_MODE = "video_resolution_mode"

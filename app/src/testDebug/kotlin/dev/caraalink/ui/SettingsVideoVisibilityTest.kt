@@ -39,7 +39,7 @@ class SettingsVideoVisibilityTest {
             AaBridgeTheme {
                 SettingsScreen(
                     activity = Robolectric.buildActivity(Activity::class.java).create().get(),
-                    onBack = {}, onHelp = {}, onAbout = {}, onLanguageChange = {}
+                    onBack = {}, onNavigateDestination = {}, onLanguageChange = {}
                 )
             }
         }

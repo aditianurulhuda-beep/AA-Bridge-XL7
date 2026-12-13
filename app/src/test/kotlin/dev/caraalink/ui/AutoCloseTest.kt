@@ -17,6 +17,14 @@ class AutoCloseTest {
     }
 
     @Test
+    fun autoCloseFiresOnlyOnTheConnectTransition() {
+        assertTrue(isConnectTransition(wasConnected = false, nowConnected = true))
+        assertFalse(isConnectTransition(wasConnected = true, nowConnected = true))
+        assertFalse(isConnectTransition(wasConnected = false, nowConnected = false))
+        assertFalse(isConnectTransition(wasConnected = true, nowConnected = false))
+    }
+
+    @Test
     fun autoCloseWaitsOneSecond() {
         assertEquals(1_000L, AUTO_CLOSE_DELAY_MS)
     }
