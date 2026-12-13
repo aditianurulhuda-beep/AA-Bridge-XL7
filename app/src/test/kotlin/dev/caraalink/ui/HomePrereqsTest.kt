@@ -101,6 +101,29 @@ class HomePrereqsTest {
     }
 
     @Test
+    fun homeReadyForCableNeedsOnlyTheServer() {
+        assertEquals(true, homePrereqsReady(serverRunning = true, modeReady = false, bluetoothEnabled = false, usbMode = true))
+        assertEquals(false, homePrereqsReady(serverRunning = false, modeReady = true, bluetoothEnabled = true, usbMode = true))
+    }
+
+    @Test
+    fun homeReadyForWirelessNeedsServerNetworkAndBluetooth() {
+        assertEquals(true, homePrereqsReady(serverRunning = true, modeReady = true, bluetoothEnabled = true, usbMode = false))
+        assertEquals(false, homePrereqsReady(serverRunning = true, modeReady = false, bluetoothEnabled = true, usbMode = false))
+        assertEquals(false, homePrereqsReady(serverRunning = true, modeReady = true, bluetoothEnabled = false, usbMode = false))
+        assertEquals(false, homePrereqsReady(serverRunning = false, modeReady = true, bluetoothEnabled = true, usbMode = false))
+    }
+
+    @Test
+    fun qsTileReadyIsServerPlusBluetoothOnly() {
+        // No network input at all: arming standby before the hotspot is
+        // on is the point, the watcher fires when the network matches.
+        assertEquals(true, qsTilePrereqsReady(serverRunning = true, bluetoothEnabled = true))
+        assertEquals(false, qsTilePrereqsReady(serverRunning = true, bluetoothEnabled = false))
+        assertEquals(false, qsTilePrereqsReady(serverRunning = false, bluetoothEnabled = true))
+    }
+
+    @Test
     fun linkedStatesFollowTheHomeState() {
         assertEquals(R.string.hint_searching, workflowHint(HomeState.SEARCHING, prereqs(), conn()))
         assertEquals(R.string.hint_searching, workflowHint(HomeState.CONNECTING, prereqs(), conn()))

@@ -1205,15 +1205,17 @@ internal data class StandbyInputs(
     val withinAttemptBudget: Boolean,
 )
 
+/** The standby watcher's network gate: every input except the server and cooldown gates. */
+internal fun standbyNetworkReady(inputs: StandbyInputs): Boolean =
+    inputs.linkNone && inputs.wirelessIdle && inputs.bluetoothEnabled &&
+        inputs.lanReady && inputs.gatewayMatches && inputs.withinAttemptBudget
+
 internal fun standbyDecision(inputs: StandbyInputs): StandbyDecision = when {
-    !inputs.linkNone || !inputs.wirelessIdle -> StandbyDecision.WAIT
-    !inputs.lanReady -> StandbyDecision.WAIT
     // The server-dead reminder promises standby will connect once the server
     // is started, so it is gated on the same network/Bluetooth readiness and
     // attempt budget as the trigger itself. The connect cooldown below is
     // separate: reminder repeats are throttled by their own persisted timestamp.
-    !inputs.gatewayMatches || !inputs.bluetoothEnabled -> StandbyDecision.WAIT
-    !inputs.withinAttemptBudget -> StandbyDecision.WAIT
+    !standbyNetworkReady(inputs) -> StandbyDecision.WAIT
     !inputs.serverRunning -> StandbyDecision.SERVER_DEAD
     !inputs.cooldownElapsed -> StandbyDecision.WAIT
     else -> StandbyDecision.TRIGGER

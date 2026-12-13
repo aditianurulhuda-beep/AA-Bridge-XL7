@@ -733,7 +733,7 @@ class CarSession(
         private const val AA_WATCHDOG_STARTUP_MS = 60_000L
         private const val AA_WATCHDOG_STALL_MAX_MS = 60_000L
         private const val AA_VIDEO_STALL_MS = 90_000L
-        private const val SERVER_POLL_MS = 2_000L
+        internal const val SERVER_POLL_MS = 2_000L
         private const val NOT_RESPONDING_RETRY_MS = 5_000L
 
         private const val LOST_SERVER_MS = 30_000L

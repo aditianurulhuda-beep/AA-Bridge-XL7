@@ -67,7 +67,7 @@ object LanNetworkModeDetector {
         val dhcpGateway = runCatching {
             val gateway = context.getSystemService(android.net.wifi.WifiManager::class.java)
                 ?.dhcpInfo?.gateway
-            if (gateway == null || gateway == 0) null else gatewayIntToIpv4(gateway)
+            if (gateway == null || gateway == 0) null else WifiGateway.format(gateway)
         }.getOrNull()
         return validGateway(dhcpGateway)
     }
@@ -75,17 +75,7 @@ object LanNetworkModeDetector {
     internal fun validGateway(ip: String?): String? =
         ip?.trim()?.takeIf { it.isNotBlank() && it != UNSPECIFIED_IPV4 }
 
-    private fun gatewayIntToIpv4(gateway: Int): String =
-        "${gateway and IPV4_BYTE_MASK}." +
-            "${(gateway shr IPV4_SHIFT_SECOND) and IPV4_BYTE_MASK}." +
-            "${(gateway shr IPV4_SHIFT_THIRD) and IPV4_BYTE_MASK}." +
-            "${(gateway shr IPV4_SHIFT_FOURTH) and IPV4_BYTE_MASK}"
-
     private const val UNSPECIFIED_IPV4 = "0.0.0.0"
-    private const val IPV4_BYTE_MASK = 0xFF
-    private const val IPV4_SHIFT_SECOND = 8
-    private const val IPV4_SHIFT_THIRD = 16
-    private const val IPV4_SHIFT_FOURTH = 24
 
     internal fun resolve(wlanAddressPresent: Boolean, wifiActive: Boolean): LanNetworkMode = when {
         wifiActive -> LanNetworkMode.WIFI

@@ -85,6 +85,38 @@ fun prereqFlowDecision(
     return if (missing == null) PrereqFlowDecision.Finish else PrereqFlowDecision.Open(missing)
 }
 
+/**
+ * "Ready" means three slightly different things at the three entry
+ * points; these named variants preserve each one's historical semantics
+ * in one place instead of three inline copies drifting apart:
+ *
+ * - [homePrereqsReady]: the guided Home flow. A cable (USB) run needs
+ *   only the AA server; a wireless run also needs a LAN and Bluetooth.
+ * - [qsTilePrereqsReady]: the QS tile may arm standby. Server +
+ *   Bluetooth only -- the LAN is deliberately NOT required (arming
+ *   standby before the hotspot is on is the point; the watcher fires
+ *   when the network later matches). Deciding otherwise is a product
+ *   call, not a refactor call.
+ * - standby's network gate: `standbyNetworkReady(StandbyInputs)` next
+ *   to `standbyDecision` in the service, because it shares that input
+ *   snapshot (idle link, LAN present, same network as last success,
+ *   Bluetooth on, attempt budget not spent; server/cooldown are the
+ *   decision function's own remaining gates).
+ */
+fun homePrereqsReady(
+    serverRunning: Boolean,
+    modeReady: Boolean,
+    bluetoothEnabled: Boolean,
+    usbMode: Boolean,
+): Boolean = if (usbMode) {
+    serverRunning
+} else {
+    serverRunning && modeReady && bluetoothEnabled
+}
+
+fun qsTilePrereqsReady(serverRunning: Boolean, bluetoothEnabled: Boolean): Boolean =
+    serverRunning && bluetoothEnabled
+
 /** The single next action the driver should take, as a hint string. */
 fun workflowHint(
     state: HomeState,

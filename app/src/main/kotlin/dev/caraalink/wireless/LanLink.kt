@@ -16,8 +16,6 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.Socket
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -232,10 +230,10 @@ class LanLink(
             }.filter { it !in skip }
         }
 
-        /** Android's Wi-Fi IP/gateway ints are little-endian. */
+        /** Android's Wi-Fi IP/gateway ints are little-endian (see [WifiGateway.format]). */
         private fun fromInt(value: Int): Inet4Address? {
             if (value == 0) return null
-            val bytes = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(value).array()
+            val bytes = WifiGateway.format(value).split('.').map { it.toInt().toByte() }.toByteArray()
             return InetAddress.getByAddress(bytes) as? Inet4Address
         }
     }

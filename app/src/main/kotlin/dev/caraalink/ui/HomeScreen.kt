@@ -53,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
@@ -76,12 +77,14 @@ import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.ConnectionStateHolder
 import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.WirelessPhase
+import dev.caraalink.link.CarSession
 import dev.caraalink.diagnostics.ConnectionMetrics
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.theme.Dash
 import dev.caraalink.wireless.LanNetworkMode
+import dev.caraalink.wireless.WifiGateway
 import dev.caraalink.wireless.LanNetworkModeDetector
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -89,8 +92,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val SERVER_POLL_MS = 2_000L
 private const val SEARCH_TICK_MS = 1_000L
+private const val CONNECTIVITY_POLL_MS = 5_000L
 private const val SEARCH_STAGE_EARLY_END_SEC = 15L
 private const val SEARCH_STAGE_MID_END_SEC = 45L
 private const val SECONDS_PER_MINUTE = 60L
@@ -114,27 +117,43 @@ internal fun searchStageRes(elapsedSec: Long): Int = when {
     else -> dev.aditixl7.R.string.home_search_stage_late
 }
 
+/**
+ * Runs [block] now and then every [intervalMs] while the screen is
+ * RESUMED (and [active]). Replaces the hand-rolled `while (true) { work;
+ * delay }` polling loops on Home/Setup; decisions stay in the caller.
+ */
+@Composable
+internal fun rememberPolling(intervalMs: Long, active: Boolean = true, block: suspend () -> Unit) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(intervalMs, active) {
+        if (!active) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                block()
+                delay(intervalMs)
+            }
+        }
+    }
+}
+
 /** True while the screen is resumed: polls the head unit server every 2 s. */
 @Composable
 fun rememberServerRunning(): Boolean {
     var running by remember { mutableStateOf(false) }
     val env = linkEnvironment()
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(lifecycle, env) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            while (true) {
-                try {
-                    running = env.serverRunning()
-                } catch (e: Throwable) {
-                    Log.w("HomeScreen", "server check failed", e)
-                    running = false
-                }
-                delay(SERVER_POLL_MS)
-            }
+    rememberPolling(CarSession.SERVER_POLL_MS) {
+        try {
+            running = env.serverRunning()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Log.w("HomeScreen", "server check failed", e)
+            running = false
         }
     }
     return running
 }
+
 
 @Composable
 private fun rememberConnection(): ConnectionSnapshot {
@@ -146,6 +165,298 @@ private fun rememberConnection(): ConnectionSnapshot {
         onDispose { dispose() }
     }
     return snapshot
+}
+
+/** Radio/mode inputs polled for the Home tiles and hints. */
+private data class PolledHomeInputs(
+    val hotspotEnabled: Boolean,
+    val bluetoothEnabled: Boolean,
+    val wifiEnabled: Boolean,
+    val detectedMode: LanNetworkMode,
+)
+
+/** Polls hotspot/Bluetooth/Wi-Fi/mode every 5 s while Home is resumed. */
+@Composable
+private fun rememberConnectivityState(mockMode: Boolean): PolledHomeInputs {
+    val context = LocalContext.current
+    var hotspotEnabled by remember {
+        mutableStateOf(
+            if (mockMode) true else LanNetworkModeDetector.detect(context) == LanNetworkMode.HOTSPOT,
+        )
+    }
+    var bluetoothEnabled by remember {
+        mutableStateOf(if (mockMode) true else AppSettings.isBluetoothEnabled(context))
+    }
+    var wifiEnabled by remember {
+        mutableStateOf(if (mockMode) true else AppSettings.isWifiEnabled(context))
+    }
+    var detectedMode by remember {
+        mutableStateOf(if (mockMode) LanNetworkMode.HOTSPOT else LanNetworkModeDetector.detect(context))
+    }
+    // Refresh the same inputs on every poll tick so the hint can appear/disappear.
+    rememberPolling(CONNECTIVITY_POLL_MS) {
+        hotspotEnabled = if (mockMode) true else LanNetworkModeDetector.detect(context) == LanNetworkMode.HOTSPOT
+        bluetoothEnabled = AppSettings.isBluetoothEnabled(context)
+        wifiEnabled = AppSettings.isWifiEnabled(context)
+        detectedMode = if (mockMode) LanNetworkMode.HOTSPOT else LanNetworkModeDetector.detect(context)
+    }
+    return PolledHomeInputs(hotspotEnabled, bluetoothEnabled, wifiEnabled, detectedMode)
+}
+
+/** Auto-starts when Wi-Fi becomes available, if enabled and ready. Cooldown 10s. */
+@Composable
+private fun rememberAutoStartOnNetwork(enabled: Boolean, ready: Boolean, displayState: HomeState, onStart: () -> Unit) {
+    val context = LocalContext.current
+    var lastAutoStart by remember { mutableStateOf(0L) }
+    DisposableEffect(context, enabled, ready, displayState) {
+        if (!enabled || !ready || displayState != HomeState.READY) {
+            onDispose { }
+        } else {
+            val cm = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE)
+                as android.net.ConnectivityManager
+            val callback = object : android.net.ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: android.net.Network) {
+                    // Only auto-start when the head unit is on the same network as last time
+                    // (hotspot or the same Wi-Fi router), to avoid triggering on unrelated Wi-Fi.
+                    val lastGw = AppSettings.lastConnectedGateway(context)
+                    val wm = context.getSystemService(android.content.Context.WIFI_SERVICE)
+                        as? android.net.wifi.WifiManager
+                    val currentGw = wm?.dhcpInfo?.gateway?.let { WifiGateway.format(it) }.orEmpty()
+                    if (lastGw.isNotEmpty() && currentGw.isNotEmpty() && lastGw != currentGw) return
+                    val now = System.currentTimeMillis()
+                    if (now - lastAutoStart < 10_000) return
+                    lastAutoStart = now
+                    onStart()
+                }
+            }
+            val req = android.net.NetworkRequest.Builder()
+                .addTransportType(android.net.NetworkCapabilities.TRANSPORT_WIFI)
+                .build()
+            cm.registerNetworkCallback(req, callback)
+            onDispose { cm.unregisterNetworkCallback(callback) }
+        }
+    }
+}
+
+/** Auto-starts when the phone hotspot turns on (experimental): waits for the head unit to join, then starts. */
+@Composable
+private fun rememberAutoStartOnHotspotTurnedOn(enabled: Boolean, displayState: HomeState, onStart: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    DisposableEffect(context, enabled, displayState) {
+        if (!enabled || displayState != HomeState.READY) {
+            onDispose { }
+        } else {
+            val receiver = object : android.content.BroadcastReceiver() {
+                override fun onReceive(ctx: android.content.Context, intent: android.content.Intent) {
+                    val state = intent.getIntExtra(android.net.wifi.WifiManager.EXTRA_WIFI_STATE, -1)
+                    if (state == 13) { // WIFI_AP_STATE_ENABLED
+                        scope.launch {
+                            kotlinx.coroutines.delay(5000)
+                            if (AppSettings.isLanReady(ctx) && displayState == HomeState.READY) {
+                                onStart()
+                            }
+                        }
+                    }
+                }
+            }
+            val filter = android.content.IntentFilter("android.net.wifi.WIFI_AP_STATE_CHANGED")
+            context.registerReceiver(receiver, filter)
+            onDispose { runCatching { context.unregisterReceiver(receiver) } }
+        }
+    }
+}
+
+/**
+ * Guided prerequisite-flow state. Starting only arms it: the RESUMED
+ * effect in [rememberPrereqFlow] is the single place that opens a
+ * prereq's settings, so a tap can never open one twice (tap handler +
+ * effect) or leave the flow awaiting a step nobody opened.
+ */
+private class PrereqFlowState {
+    var inProgress by mutableStateOf(false)
+    var awaitedStep by mutableStateOf<PrereqStep?>(null)
+    var connectAfterPrereqs by mutableStateOf(false)
+    var attempt by mutableIntStateOf(0)
+
+    /**
+     * Arms the flow. Ring taps count toward tap-to-connected; deep-link
+     * arrivals do not (their tap happened outside the app, by definition
+     * of the metric).
+     */
+    fun start(recordTap: Boolean, context: Context) {
+        if (recordTap) ConnectionMetrics.recordConnectTap(context)
+        inProgress = true
+        awaitedStep = null
+        attempt++
+    }
+
+    /** One RESUMED evaluation of the flow, from fresh prereq reads. */
+    suspend fun evaluateOnce(
+        context: Context,
+        env: LinkEnvironment,
+        mockMode: Boolean,
+        onFinishWithHotspotHint: () -> Unit,
+    ) {
+        if (!inProgress || mockMode) return
+        val fresh = readFreshPrereqs(context, env)
+        val decision = prereqFlowDecision(
+            awaitedStep = awaitedStep,
+            serverRunning = fresh.serverRunning,
+            modeReady = fresh.modeReady,
+            bluetoothEnabled = fresh.bluetoothEnabled,
+        )
+        applyDecision(decision, context, env, onFinishWithHotspotHint)
+    }
+
+    private data class FreshPrereqs(
+        val serverRunning: Boolean,
+        val modeReady: Boolean,
+        val bluetoothEnabled: Boolean,
+    )
+
+    // Catching Throwable here is deliberate (as in the original inline
+    // read): a failed fresh probe must degrade to "not ready", never crash.
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun readFreshPrereqs(context: Context, env: LinkEnvironment): FreshPrereqs {
+        // Re-check every prereq fresh instead of trusting the polled
+        // `serverRunning`/`modeReady` states: those freeze while a
+        // settings screen is in front, and the 2 s IO poll races this
+        // block on return. Reading the stale `false` here reopened the
+        // AA settings the user had just started the server in and come
+        // back from, so Back could never land on Home. The decision
+        // also ends the flow when the awaited step is still missing,
+        // instead of reopening the same screen on every resume.
+        val freshServerRunning = try {
+            env.serverRunning()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Log.w("HomeScreen", "server check failed", e)
+            false
+        }
+        val freshModeReady = runCatching {
+            LanNetworkModeDetector.detect(context) != LanNetworkMode.NONE
+        }.getOrDefault(false)
+        val freshBluetooth = runCatching {
+            AppSettings.isBluetoothEnabled(context)
+        }.getOrDefault(false)
+        return FreshPrereqs(freshServerRunning, freshModeReady, freshBluetooth)
+    }
+
+    private fun applyDecision(
+        decision: PrereqFlowDecision,
+        context: Context,
+        env: LinkEnvironment,
+        onFinishWithHotspotHint: () -> Unit,
+    ) {
+        when (decision) {
+            is PrereqFlowDecision.Open -> {
+                val opened = runCatching { openPrereqSettings(decision.step, context) }
+                    .onFailure { Log.w("HomeScreen", "open prereq settings failed", it) }
+                    .getOrDefault(false)
+                if (opened) {
+                    awaitedStep = decision.step
+                } else {
+                    inProgress = false
+                    awaitedStep = null
+                    connectAfterPrereqs = false
+                }
+            }
+            PrereqFlowDecision.Finish -> {
+                inProgress = false
+                awaitedStep = null
+                if (connectAfterPrereqs) {
+                    connectAfterPrereqs = false
+                    // Re-read the live snapshot: a search auto-started
+                    // meanwhile must not be torn down by a second start.
+                    val live = env.snapshot()
+                    val busy = live.wireless == WirelessPhase.SEARCHING ||
+                        live.wireless == WirelessPhase.CONNECTING ||
+                        live.wireless == WirelessPhase.RECONNECTING ||
+                        live.phase.isCarConnected()
+                    if (!busy) startLan(context)
+                }
+            }
+            PrereqFlowDecision.Cancel -> {
+                inProgress = false
+                awaitedStep = null
+                connectAfterPrereqs = false
+            }
+            PrereqFlowDecision.FinishWithHotspotHint -> {
+                inProgress = false
+                awaitedStep = null
+                connectAfterPrereqs = false
+                onFinishWithHotspotHint()
+            }
+        }
+    }
+
+
+}
+
+/** Runs [PrereqFlowState.evaluateOnce] on every RESUMED entry while the flow is armed. */
+@Composable
+private fun rememberPrereqFlow(
+    mockMode: Boolean,
+    onFinishWithHotspotHint: () -> Unit,
+): PrereqFlowState {
+    val context = LocalContext.current
+    val env = linkEnvironment()
+    val flow = remember { PrereqFlowState() }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, flow.inProgress, flow.attempt) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            flow.evaluateOnce(context, env, mockMode, onFinishWithHotspotHint)
+        }
+    }
+    return flow
+}
+
+/** The amber workflow hint, shared by both orientations' controls column. */
+@Composable
+private fun HomeHintText(hintRes: Int) {
+    Text(
+        stringResource(hintRes),
+        style = MaterialTheme.typography.bodySmall,
+        color = Dash.Amber,
+        textAlign = TextAlign.Center,
+    )
+}
+
+/**
+ * Mode/tiles + hint + actions + log link, shared by portrait and
+ * landscape. Only the hint/actions order and portrait spacers differ:
+ * landscape (SpaceEvenly column) has always shown actions above the
+ * hint, portrait hint above actions.
+ */
+@Composable
+private fun HomeControls(
+    ui: ModeTilesUi,
+    state: HomeState,
+    hintRes: Int?,
+    onDismissTurnOffPrompt: () -> Unit,
+    portrait: Boolean,
+) {
+    ModeAndTiles(ui, onDismissTurnOffPrompt)
+    if (portrait) {
+        if (hintRes != null) {
+            Spacer(Modifier.height(8.dp))
+            HomeHintText(hintRes)
+        }
+        Spacer(Modifier.height(16.dp))
+        HomeActions(state)
+    } else {
+        HomeActions(state)
+        if (hintRes != null) {
+            HomeHintText(hintRes)
+        }
+    }
+    // Debug builds keep the log export on the home screen for testers.
+    // Release builds tuck it away in Settings, About instead.
+    if (BuildConfig.DEBUG) {
+        SendLogsLink()
+    }
 }
 
 /** The wordmark on screens without the settings gear. */
@@ -233,28 +544,21 @@ fun HomeScreen(
     val carConnected = connection.phase.isCarConnected()
     val state = homeState(serverRunning, carConnected, connection.wireless)
     val mockMode = dev.caraalink.settings.AppSettings.mockMode(context)
-    // Tracks whether the user is in the prerequisite setup flow started from the ring.
-    var flowInProgress by remember { mutableStateOf(false) }
-    // A deep-link CONNECT that arrived before prereqs were ready: connect as
-    // soon as the guided flow finishes instead of starting blindly.
-    var connectAfterPrereqs by remember { mutableStateOf(false) }
     var showTurnOffServerPrompt by remember { mutableStateOf(false) }
-    // The step whose settings the flow last sent the user to; null between steps.
-    var awaitedPrereqStep by remember { mutableStateOf<PrereqStep?>(null) }
-    // Bumped on every ring tap that starts the flow, so its effect re-runs
-    // (and opens the first missing step) even if a previous flow is still set.
-    var prereqFlowAttempt by remember { mutableIntStateOf(0) }
-    var detectedMode by remember {
-        mutableStateOf(if (mockMode) LanNetworkMode.HOTSPOT else LanNetworkModeDetector.detect(context))
-    }
+    val connectivity = rememberConnectivityState(mockMode)
+    val detectedMode = connectivity.detectedMode
+    val hotspotEnabled = connectivity.hotspotEnabled
+    val bluetoothEnabled = connectivity.bluetoothEnabled
+    val wifiEnabled = connectivity.wifiEnabled
     val connectionMode = resolveConnectionMode(AppSettings.connectionModeOverride(context), connection.link)
     val modeReady = detectedMode != LanNetworkMode.NONE
     val usbMode = connectionMode == AppSettings.ConnectionMode.USB
-    val allPrereqsReady = if (usbMode) {
-        serverRunning
-    } else {
-        serverRunning && modeReady && AppSettings.isBluetoothEnabled(context)
-    }
+    val allPrereqsReady = homePrereqsReady(
+        serverRunning = serverRunning,
+        modeReady = modeReady,
+        bluetoothEnabled = AppSettings.isBluetoothEnabled(context),
+        usbMode = usbMode,
+    )
     val missingPrereqs = buildList {
         if (!serverRunning) add(stringResource(R.string.home_aa_server))
         if (!usbMode) {
@@ -277,83 +581,22 @@ fun HomeScreen(
     // connected to any Wi-Fi network, it can be the access point itself.
     // Don't let WIFI_OFF hide the LAN button.
     val displayState = if (mockMode) mockState else (if (state == HomeState.WIFI_OFF) HomeState.READY else state)
-    // Auto-start when Wi-Fi becomes available (if enabled). Cooldown 10s.
-    val autoStartEnabled = AppSettings.autoStartOnHeadUnit(context)
-    val scope = rememberCoroutineScope()
-    var lastAutoStart by remember { mutableStateOf(0L) }
-    DisposableEffect(context, autoStartEnabled, allPrereqsReady, displayState) {
-        if (!autoStartEnabled || !allPrereqsReady || displayState != HomeState.READY) {
-            onDispose { }
-        } else {
-            val cm = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE)
-                as android.net.ConnectivityManager
-            val callback = object : android.net.ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(network: android.net.Network) {
-                    // Only auto-start when the head unit is on the same network as last time
-                    // (hotspot or the same Wi-Fi router), to avoid triggering on unrelated Wi-Fi.
-                    val lastGw = AppSettings.lastConnectedGateway(context)
-                    val wm = context.getSystemService(android.content.Context.WIFI_SERVICE)
-                        as? android.net.wifi.WifiManager
-                    val currentGw = wm?.dhcpInfo?.gateway?.let { g ->
-                        "${g and 0xFF}.${(g shr 8) and 0xFF}.${(g shr 16) and 0xFF}.${(g shr 24) and 0xFF}"
-                    } ?: ""
-                    if (lastGw.isNotEmpty() && currentGw.isNotEmpty() && lastGw != currentGw) return
-                    val now = System.currentTimeMillis()
-                    if (now - lastAutoStart < 10_000) return
-                    lastAutoStart = now
-                    startLan(context)
-                }
-            }
-            val req = android.net.NetworkRequest.Builder()
-                .addTransportType(android.net.NetworkCapabilities.TRANSPORT_WIFI)
-                .build()
-            cm.registerNetworkCallback(req, callback)
-            onDispose { cm.unregisterNetworkCallback(callback) }
-        }
-    }
+    // Auto-start when Wi-Fi becomes available or the hotspot turns on
+    // (if enabled); each hook gates on the ready state itself.
+    rememberAutoStartOnNetwork(
+        enabled = AppSettings.autoStartOnHeadUnit(context),
+        ready = allPrereqsReady,
+        displayState = displayState,
+    ) { startLan(context) }
+    rememberAutoStartOnHotspotTurnedOn(
+        enabled = AppSettings.autoStartOnHeadUnit(context),
+        displayState = displayState,
+    ) { startLan(context) }
 
-    // Auto-start when phone hotspot turns on (experimental): wait for head unit to join, then start.
-    DisposableEffect(context, autoStartEnabled, displayState) {
-        if (!autoStartEnabled || displayState != HomeState.READY) {
-            onDispose { }
-        } else {
-            val receiver = object : android.content.BroadcastReceiver() {
-                override fun onReceive(ctx: android.content.Context, intent: android.content.Intent) {
-                    val state = intent.getIntExtra(android.net.wifi.WifiManager.EXTRA_WIFI_STATE, -1)
-                    if (state == 13) { // WIFI_AP_STATE_ENABLED
-                        scope.launch {
-                            kotlinx.coroutines.delay(5000)
-                            if (AppSettings.isLanReady(ctx) && displayState == HomeState.READY) {
-                                startLan(ctx)
-                            }
-                        }
-                    }
-                }
-            }
-            val filter = android.content.IntentFilter("android.net.wifi.WIFI_AP_STATE_CHANGED")
-            context.registerReceiver(receiver, filter)
-            onDispose { runCatching { context.unregisterReceiver(receiver) } }
-        }
-    }
 
     val searchName = stringResource(R.string.nearby_your_car)
-    // Poll hotspot status so the "turn on hotspot" hint can appear/disappear.
-    var hotspotEnabled by remember {
-        mutableStateOf(
-            if (mockMode) true else LanNetworkModeDetector.detect(context) == LanNetworkMode.HOTSPOT,
-        )
-    }
-    var bluetoothEnabled by remember { mutableStateOf(if (mockMode) true else AppSettings.isBluetoothEnabled(context)) }
-    var wifiEnabled by remember { mutableStateOf(if (mockMode) true else AppSettings.isWifiEnabled(context)) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            hotspotEnabled = if (mockMode) true else LanNetworkModeDetector.detect(context) == LanNetworkMode.HOTSPOT
-            bluetoothEnabled = AppSettings.isBluetoothEnabled(context)
-            wifiEnabled = AppSettings.isWifiEnabled(context)
-            detectedMode = if (mockMode) LanNetworkMode.HOTSPOT else LanNetworkModeDetector.detect(context)
-            delay(5_000)
-        }
-    }
+
+
 
     val alert = displayState == HomeState.NOT_FOUND ||
         displayState == HomeState.WIFI_OFF
@@ -362,8 +605,8 @@ fun HomeScreen(
     var hotspotHint by remember { mutableStateOf(false) }
 
     // Auto-continue prerequisite setup when returning from system settings.
-    // Only active while flowInProgress is true; auto-starts only a pending
-    // deep-link connect (connectAfterPrereqs) once every prereq holds.
+    // Only active while the flow is armed; auto-starts only a pending
+    // deep-link connect once every prereq holds.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -372,82 +615,16 @@ fun HomeScreen(
             }
         }
     }
-    LaunchedEffect(lifecycle, flowInProgress, prereqFlowAttempt) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            if (!flowInProgress || mockMode) return@repeatOnLifecycle
-            // Re-check every prereq fresh instead of trusting the polled
-            // `serverRunning`/`modeReady` states: those freeze while a
-            // settings screen is in front, and the 2 s IO poll races this
-            // block on return. Reading the stale `false` here reopened the
-            // AA settings the user had just started the server in and come
-            // back from, so Back could never land on Home. The decision
-            // also ends the flow when the awaited step is still missing,
-            // instead of reopening the same screen on every resume.
-            val freshServerRunning = try {
-                env.serverRunning()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                Log.w("HomeScreen", "server check failed", e)
-                false
-            }
-            val freshModeReady = runCatching {
-                LanNetworkModeDetector.detect(context) != LanNetworkMode.NONE
-            }.getOrDefault(false)
-            val freshBluetooth = runCatching {
-                AppSettings.isBluetoothEnabled(context)
-            }.getOrDefault(false)
-            when (val decision = prereqFlowDecision(
-                awaitedStep = awaitedPrereqStep,
-                serverRunning = freshServerRunning,
-                modeReady = freshModeReady,
-                bluetoothEnabled = freshBluetooth,
-            )) {
-                is PrereqFlowDecision.Open -> {
-                    val opened = runCatching { openPrereqSettings(decision.step, context) }
-                        .onFailure { Log.w("HomeScreen", "open prereq settings failed", it) }
-                        .getOrDefault(false)
-                    if (opened) {
-                        awaitedPrereqStep = decision.step
-                    } else {
-                        flowInProgress = false
-                        awaitedPrereqStep = null
-                        connectAfterPrereqs = false
-                    }
-                }
-                PrereqFlowDecision.Finish -> {
-                    flowInProgress = false
-                    awaitedPrereqStep = null
-                    if (connectAfterPrereqs) {
-                        connectAfterPrereqs = false
-                        // Re-read the live snapshot: a search auto-started
-                        // meanwhile must not be torn down by a second start.
-                        val live = ConnectionStateHolder.snapshot
-                        val busy = live.wireless == WirelessPhase.SEARCHING ||
-                            live.wireless == WirelessPhase.CONNECTING ||
-                            live.wireless == WirelessPhase.RECONNECTING ||
-                            live.phase.isCarConnected()
-                        if (!busy) startLan(context)
-                    }
-                }
-                PrereqFlowDecision.Cancel -> {
-                    flowInProgress = false
-                    awaitedPrereqStep = null
-                    connectAfterPrereqs = false
-                }
-                PrereqFlowDecision.FinishWithHotspotHint -> {
-                    flowInProgress = false
-                    awaitedPrereqStep = null
-                    connectAfterPrereqs = false
-                    hotspotHint = true
-                }
-            }
-        }
-    }
+    val prereqFlow = rememberPrereqFlow(mockMode) { hotspotHint = true }
+
 
     // Auto-dismiss inline hint once the link is (re)connected or hotspot turns on.
-    if (displayState == HomeState.CONNECTED || hotspotEnabled) {
-        hotspotHint = false
+    // In an effect, not during composition: writing state while composing
+    // re-triggers the very composition it clears state for.
+    LaunchedEffect(displayState, hotspotEnabled) {
+        if (displayState == HomeState.CONNECTED || hotspotEnabled) {
+            hotspotHint = false
+        }
     }
     // Remember the network gateway on successful connection, for auto-start gating.
     LaunchedEffect(displayState) {
@@ -456,23 +633,11 @@ fun HomeScreen(
                 as? android.net.wifi.WifiManager
             val g = wm?.dhcpInfo?.gateway ?: 0
             if (g != 0) {
-                val ip = "${g and 0xFF}.${(g shr 8) and 0xFF}.${(g shr 16) and 0xFF}.${(g shr 24) and 0xFF}"
-                AppSettings.setLastConnectedGateway(context, ip)
+                AppSettings.setLastConnectedGateway(context, WifiGateway.format(g))
             }
         }
     }
 
-    // Starting the flow only arms it: the RESUMED effect above is the single
-    // place that opens a prereq's settings, so a tap can never open one twice
-    // (tap handler + effect) or leave the flow awaiting a step nobody opened.
-    val startPrereqFlow: (recordTap: Boolean) -> Unit = { recordTap ->
-        // Ring taps count toward tap-to-connected; deep-link arrivals do not
-        // (their tap happened outside the app, by definition of the metric).
-        if (recordTap) ConnectionMetrics.recordConnectTap(context)
-        flowInProgress = true
-        awaitedPrereqStep = null
-        prereqFlowAttempt++
-    }
     val onRingTap: (HomeState) -> Unit = { tapped ->
         when (tapped) {
             HomeState.READY -> {
@@ -485,7 +650,7 @@ fun HomeScreen(
                     ConnectionMetrics.recordConnectTap(context)
                     startLan(context)
                 } else {
-                    startPrereqFlow(true)
+                    prereqFlow.start(true, context)
                 }
             }
             HomeState.SEARCHING, HomeState.CONNECTING -> {
@@ -511,7 +676,7 @@ fun HomeScreen(
                 if (mockMode) {
                     mockState = HomeState.READY
                 } else if (!allPrereqsReady) {
-                    startPrereqFlow(true)
+                    prereqFlow.start(true, context)
                 } else if (AppSettings.isLanReady(context)) {
                     ConnectionMetrics.recordConnectTap(context)
                     startLan(context)
@@ -564,8 +729,8 @@ fun HomeScreen(
             if (freshReady) {
                 startLan(context)
             } else {
-                connectAfterPrereqs = true
-                startPrereqFlow(false)
+                prereqFlow.connectAfterPrereqs = true
+                prereqFlow.start(false, context)
             }
         }
         onConnectConsumed()
@@ -602,6 +767,13 @@ fun HomeScreen(
         null
     }
 
+    val modeTilesUi = ModeTilesUi(
+        connectionMode == AppSettings.ConnectionMode.WIRELESS,
+        detectedMode,
+        ConnectivityState(serverRunning, hotspotEnabled, bluetoothEnabled, wifiEnabled, mockMode),
+        showTurnOffServerPrompt,
+    )
+
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Column(
         Modifier
@@ -628,24 +800,13 @@ fun HomeScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.SpaceEvenly,
                 ) {
-                    ModeAndTiles(
-                        ui = ModeTilesUi(
-                            connectionMode == AppSettings.ConnectionMode.WIRELESS, detectedMode,
-                            ConnectivityState(serverRunning, hotspotEnabled, bluetoothEnabled, wifiEnabled, mockMode),
-                            showTurnOffServerPrompt,
-                        ),
+                    HomeControls(
+                        ui = modeTilesUi,
+                        state = displayState,
+                        hintRes = hintRes,
                         onDismissTurnOffPrompt = { showTurnOffServerPrompt = false },
+                        portrait = false,
                     )
-                    HomeActions(displayState)
-                    if (hintRes != null) {
-                        Text(
-                            stringResource(hintRes),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Dash.Amber,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                    if (BuildConfig.DEBUG) { SendLogsLink() }
                 }
                 Column(
                     Modifier.weight(1f),
@@ -680,80 +841,63 @@ fun HomeScreen(
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                ModeAndTiles(
-                    ui = ModeTilesUi(
-                        connectionMode == AppSettings.ConnectionMode.WIRELESS, detectedMode,
-                        ConnectivityState(serverRunning, hotspotEnabled, bluetoothEnabled, wifiEnabled, mockMode),
-                        showTurnOffServerPrompt,
-                    ),
+                HomeControls(
+                    ui = modeTilesUi,
+                    state = displayState,
+                    hintRes = hintRes,
                     onDismissTurnOffPrompt = { showTurnOffServerPrompt = false },
+                    portrait = true,
                 )
-                if (hintRes != null) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        stringResource(hintRes),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Dash.Amber,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-                Spacer(Modifier.height(16.dp))
-                HomeActions(displayState)
-                // Debug builds keep the log export on the home screen for testers.
-                // Release builds tuck it away in Settings, About instead.
-                if (BuildConfig.DEBUG) {
-                    SendLogsLink()
-                }
+
+
+
             }
         }
     }
 }
 
+private data class StateRingSpec(
+    val mode: RingMode,
+    val icon: Painter,
+    val labelRes: Int,
+    val clickable: Boolean,
+)
+
 /** The start/stop ring for [state]; tapping it reports through [onTap] (handled once by the parent). */
 @Composable
 private fun StateRing(state: HomeState, ready: Boolean, onTap: (HomeState) -> Unit) {
     val car = painterResource(R.drawable.ic_start_stop)
-    val ring = Modifier.testTag(UiTags.HOME_RING)
-    when (state) {
-        HomeState.READY -> StatusRing(
+    val spec = when (state) {
+        HomeState.READY -> StateRingSpec(
             RingMode.IDLE, car,
-            stringResource(if (ready) R.string.ring_ready else R.string.ring_ready_setup),
-            modifier = ring,
-            onClick = { onTap(state) },
+            if (ready) R.string.ring_ready else R.string.ring_ready_setup,
+            clickable = true,
         )
-        HomeState.SEARCHING -> StatusRing(
-            RingMode.SEARCHING, car,
-            stringResource(R.string.ring_searching),
-            modifier = ring,
-            onClick = { onTap(state) },
-        )
-        HomeState.CONNECTING -> StatusRing(
-            RingMode.CONNECTING, car,
-            stringResource(R.string.ring_connecting),
-            modifier = ring,
-            onClick = { onTap(state) },
-        )
-        HomeState.CONNECTED -> StatusRing(
-            RingMode.FULL, car,
-            stringResource(R.string.ring_connected),
-            modifier = ring,
-            onClick = { onTap(state) },
-        )
-        HomeState.NOT_FOUND -> StatusRing(
+        HomeState.SEARCHING -> StateRingSpec(RingMode.SEARCHING, car, R.string.ring_searching, clickable = true)
+        HomeState.CONNECTING -> StateRingSpec(RingMode.CONNECTING, car, R.string.ring_connecting, clickable = true)
+        HomeState.CONNECTED -> StateRingSpec(RingMode.FULL, car, R.string.ring_connected, clickable = true)
+        HomeState.NOT_FOUND -> StateRingSpec(
             RingMode.ALERT,
             rememberVectorPainter(Icons.Rounded.Refresh),
-            stringResource(R.string.ring_not_found),
-            modifier = ring,
-            onClick = { onTap(state) },
+            R.string.ring_not_found,
+            clickable = true,
         )
-        HomeState.WIFI_OFF -> StatusRing(
+        HomeState.WIFI_OFF -> StateRingSpec(
             RingMode.ALERT,
             rememberVectorPainter(Icons.Rounded.Warning),
-            stringResource(R.string.ring_wifi_off),
-            modifier = ring,
+            R.string.ring_wifi_off,
+            clickable = false,
         )
     }
+    StatusRing(
+        spec.mode,
+        spec.icon,
+        stringResource(spec.labelRes),
+        modifier = Modifier.testTag(UiTags.HOME_RING),
+        onClick = if (spec.clickable) ({ onTap(state) }) else null,
+    )
 }
+
 
 /**
  * Elapsed seconds since the current SEARCHING/CONNECTING run began,
@@ -763,20 +907,20 @@ private fun StateRing(state: HomeState, ready: Boolean, onTap: (HomeState) -> Un
 private fun rememberSearchElapsedSec(state: HomeState): Long {
     var startMs by remember { mutableLongStateOf(0L) }
     var elapsedSec by remember { mutableLongStateOf(0L) }
+    val searching = state == HomeState.SEARCHING || state == HomeState.CONNECTING
     LaunchedEffect(state) {
-        if (state == HomeState.SEARCHING || state == HomeState.CONNECTING) {
-            if (startMs == 0L) startMs = System.currentTimeMillis()
-            while (true) {
-                elapsedSec = (System.currentTimeMillis() - startMs) / SEARCH_TICK_MS
-                delay(SEARCH_TICK_MS)
-            }
-        } else {
+        if (!searching) {
             startMs = 0L
             elapsedSec = 0L
         }
     }
+    rememberPolling(SEARCH_TICK_MS, active = searching) {
+        if (startMs == 0L) startMs = System.currentTimeMillis()
+        elapsedSec = (System.currentTimeMillis() - startMs) / SEARCH_TICK_MS
+    }
     return elapsedSec
 }
+
 
 /** Running elapsed timer plus the staged instruction while searching/connecting. */
 @Composable
@@ -963,11 +1107,9 @@ private fun HomeActions(
 ) {
     val context = LocalContext.current
     when (state) {
-        HomeState.READY -> {
-            // (toggles moved to always-visible ConnectivityToggles above)
-        }
-        HomeState.SEARCHING, HomeState.CONNECTING -> {}
-        HomeState.CONNECTED -> {} // Disconnect handled by tapping the status ring.
+        // READY/SEARCHING/CONNECTING render nothing here (the toggles are
+        // always-visible above); CONNECTED disconnects via the ring tap.
+        HomeState.READY, HomeState.SEARCHING, HomeState.CONNECTING, HomeState.CONNECTED -> Unit
         HomeState.NOT_FOUND -> {
             Spacer(Modifier.height(8.dp))
             Text(
