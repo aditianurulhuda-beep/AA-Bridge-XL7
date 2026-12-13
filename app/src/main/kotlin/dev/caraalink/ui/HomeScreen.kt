@@ -1079,7 +1079,7 @@ private data class ConnectivityState(
 
 /**
  * Detected LAN mode as plain information, not a button: no surface, border or
- * click handling. A card would read as pressable next to the real tiles below,
+ * click handling. A card would read as pressable next to the real tiles above,
  * so this is intentionally just an icon + text line.
  */
 @Composable
@@ -1134,15 +1134,13 @@ private fun ModeStatusLabels(mode: LanNetworkMode) {
     }
 }
 
-/** Detected-mode status plus connectivity tiles (wireless), or the lone AA server tile (USB). */
+/** Connectivity tiles plus the detected-mode status (wireless), or the lone AA server tile (USB). */
 @Composable
 private fun ModeAndTiles(
     ui: ModeTilesUi,
 ) {
     val context = LocalContext.current
     if (ui.wireless) {
-        ModeStatusBox(ui.mode)
-        Spacer(Modifier.height(12.dp))
         ConnectivityToggles(ui.connectivity, ui.mode, context, ui.onDismissTurnOffPrompt)
         if (ui.showTurnOffPrompt) {
             Spacer(Modifier.height(6.dp))
@@ -1153,6 +1151,8 @@ private fun ModeAndTiles(
                 textAlign = TextAlign.Center,
             )
         }
+        Spacer(Modifier.height(12.dp))
+        ModeStatusBox(ui.mode)
     } else {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             ConnectivityTile(
