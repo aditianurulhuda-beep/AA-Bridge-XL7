@@ -1,7 +1,35 @@
 # Refactor Plan
 
-Status: proposal (no code changes yet). Baseline: `main` at v1.5.0
-(`0e023bd`). Scope: `:app` only (single module), ~14.5k lines of main Kotlin.
+Status: implemented on branch `refactor/plan-p0-p3` (P0–P3 + Tests plan,
+one commit per slice; pending PR review and on-device validation for
+the P2 hardware paths). Baseline: `main` at v1.5.0 (`0e023bd`) plus
+PR #11. Scope: `:app` only (single module).
+
+Completion notes / accepted deviations:
+
+- P1.2 optional step 2 (splitting system probes out of `AppSettings`)
+  deferred per the plan itself.
+- P1.3 prereq unification preserves each entry point's historical
+  semantics (`homePrereqsReady`, `qsTilePrereqsReady`,
+  `standbyNetworkReady`); whether the QS tile should also require a
+  network remains a product decision, unchanged.
+- P3 build: `androidComponents.onVariants` migration deferred — the
+  pinned AGP 8.5.2 `VariantOutput` API has no `outputFileName`
+  (verified against the gradle-api jar), so the byte-identical
+  `AA-Bridge-<8-char-sha>.apk` name cannot be kept that way yet;
+  noted in `app/build.gradle.kts`. Version catalog considered and
+  not adopted (single module; churn > benefit). Detekt
+  `ImportOrdering` not enabled (optional in the plan); FQN cleanup
+  applied to files touched by this refactor only.
+- P3 `ss/` screenshots moved to `docs/screenshots/`;
+  `scripts/release.sh` documented as the release-train exception to
+  PR-only and gained dirty-tree/main/existing-tag guards.
+- Detekt baselines regenerated together at each structural move
+  (P0 standalone chore commit, then with P1.5/P2.2/P2.3/P2.4/P3),
+  following the repo mechanism for signature-bound debt.
+- P2 slices are unit/Robolectric-verified only; AA audio/video,
+  USB/LAN transport behaviour still needs on-device validation
+  against a real XL7 head unit before merge.
 
 ## Goals
 
