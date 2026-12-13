@@ -75,6 +75,9 @@ class AppStateTest {
         assertFalse(serverStoppedDuringSession(wasRunning = false, isRunning = true))
         // Stale false before any true observation must not end a fresh session.
         assertFalse(serverStoppedDuringSession(wasRunning = false, isRunning = false))
+        // Null = poll not landed yet: never ends a session, seen-running or not.
+        assertFalse(serverStoppedDuringSession(wasRunning = true, isRunning = null))
+        assertFalse(serverStoppedDuringSession(wasRunning = false, isRunning = null))
     }
 
     @Test

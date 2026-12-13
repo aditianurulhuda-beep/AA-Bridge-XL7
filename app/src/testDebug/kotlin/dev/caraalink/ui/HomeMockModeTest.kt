@@ -52,6 +52,7 @@ class HomeMockModeTest {
     fun clearState() {
         AppSettings.setMockMode(app, false)
         MockLinkSessionHolder.state = null
+        MockLinkSessionHolder.sawServerRunning = false
         LinkEnvironmentTestOverride.current = null
     }
 

@@ -53,9 +53,13 @@ internal fun nextMockSessionState(current: HomeState?): HomeState? = when (curre
     else -> null
 }
 
-/** True only on a falling edge: the server was seen running, now it is not. */
-internal fun serverStoppedDuringSession(wasRunning: Boolean, isRunning: Boolean): Boolean =
-    wasRunning && !isRunning
+/**
+ * True only on a falling edge: the server was seen running, now it is known
+ * not to be. A null [isRunning] means the poll has not landed yet, so it
+ * never ends a session.
+ */
+internal fun serverStoppedDuringSession(wasRunning: Boolean, isRunning: Boolean?): Boolean =
+    wasRunning && isRunning == false
 
 /**
  * Process-wide mock session, like the real link persisting in its service:
@@ -64,6 +68,12 @@ internal fun serverStoppedDuringSession(wasRunning: Boolean, isRunning: Boolean)
  */
 internal object MockLinkSessionHolder {
     var state: HomeState? by mutableStateOf(null)
+
+    /**
+     * Whether the server poll was observed true during the current session;
+     * hoisted so it survives Home disposal like [state].
+     */
+    var sawServerRunning: Boolean = false
 }
 
 /** The car the last search was for, so Try again doesn't silently switch to the remembered one. */

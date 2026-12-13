@@ -118,10 +118,10 @@ internal fun searchStageRes(elapsedSec: Long): Int = when {
     else -> dev.aditixl7.R.string.home_search_stage_late
 }
 
-/** True while the screen is resumed: polls the head unit server every 2 s. */
+/** Tri-state server poll while resumed: null until the first poll lands (unknown is not known-off). */
 @Composable
-fun rememberServerRunning(): Boolean {
-    var running by remember { mutableStateOf(false) }
+fun rememberServerRunning(): Boolean? {
+    var running by remember { mutableStateOf<Boolean?>(null) }
     val env = linkEnvironment()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle, env) {
@@ -222,7 +222,8 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
     val env = linkEnvironment()
-    val serverRunning = rememberServerRunning()
+    val serverRunningState = rememberServerRunning()
+    val serverRunning: Boolean = serverRunningState == true
     val connection = rememberConnection()
     val carConnected = connection.phase.isCarConnected()
     val state = homeState(serverRunning, carConnected, connection.wireless)
@@ -270,7 +271,6 @@ fun HomeScreen(
     // The session lives in MockLinkSessionHolder so it survives navigating
     // away from Home, like the real link persists in its service.
     val mockSessionState = MockLinkSessionHolder.state
-    var sawServerRunningDuringSession by remember { mutableStateOf(false) }
     LaunchedEffect(mockSessionState, mockMode) {
         if (!mockMode) {
             MockLinkSessionHolder.state = null
@@ -286,17 +286,18 @@ fun HomeScreen(
     }
     // End the session only on a falling edge of the polled server: a stale
     // false before any true observation (fresh-probe starts lag the poll)
-    // must not kill a just-started session.
-    LaunchedEffect(mockSessionState, serverRunning) {
+    // must not kill a just-started session. The seen-running flag lives in
+    // the holder and the poll is tri-state, so stopping the server while
+    // away from Home still fires on return (unknown neither seeds nor fires).
+    LaunchedEffect(mockSessionState, serverRunningState) {
         if (mockSessionState == null) {
-            sawServerRunningDuringSession = false
+            MockLinkSessionHolder.sawServerRunning = false
             return@LaunchedEffect
         }
-        if (serverRunning) {
-            sawServerRunningDuringSession = true
-        } else if (serverStoppedDuringSession(sawServerRunningDuringSession, serverRunning)) {
+        if (serverRunningState == true) {
+            MockLinkSessionHolder.sawServerRunning = true
+        } else if (serverStoppedDuringSession(MockLinkSessionHolder.sawServerRunning, serverRunningState)) {
             MockLinkSessionHolder.state = null
-            sawServerRunningDuringSession = false
         }
     }
     val mockSessionActive = mockMode && mockSessionState != null
@@ -306,7 +307,14 @@ fun HomeScreen(
     // Remembered so its instance stays stable for rememberUpdatedState below
     // (a fresh lambda per recomposition would loop via the SideEffect write).
     val startConnect: () -> Unit = remember(context, mockMode) {
-        { if (mockMode) MockLinkSessionHolder.state = HomeState.SEARCHING else startLan(context) }
+        {
+            if (mockMode) {
+                MockLinkSessionHolder.sawServerRunning = false
+                MockLinkSessionHolder.state = HomeState.SEARCHING
+            } else {
+                startLan(context)
+            }
+        }
     }
     val displayState = displayHomeState(state, mockSessionState?.takeIf { mockSessionActive })
     val currentStartConnect by rememberUpdatedState(startConnect)
