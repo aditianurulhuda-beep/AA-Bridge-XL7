@@ -140,6 +140,26 @@ object AaServiceDiscovery {
         val phoneMediaAudio: Boolean = false,
     )
 
+    /** Everything [resolveConfig] needs from Settings, read once by [configFromSettings]. */
+    data class SettingsSnapshot(
+        val resolutionMode: AppSettings.ResolutionMode = AppSettings.ResolutionMode.AUTO,
+        val customResolution: Pair<Int, Int>? = null,
+        val carOrientation: AppSettings.CarOrientation = AppSettings.CarOrientation.AUTO,
+        val downscale720p: Boolean = false,
+        val frameRateSetting: Int = 30,
+        val dpiAuto: Boolean = true,
+        val manualDpi: Int = 160,
+        val autoCrop: Boolean = true,
+        val fillMode: AppSettings.AaFillMode = AppSettings.AaFillMode.FIT,
+        val phoneMediaAudio: Boolean = false,
+    )
+
+    /** The car's reported panel size; [isPortrait] is null until a car has been seen. */
+    data class CarSize(val width: Int, val height: Int, val isPortrait: Boolean?)
+
+    /** The phone's own screen metrics, for the on-phone preview path. */
+    data class PhoneMetrics(val widthPixels: Int, val heightPixels: Int, val densityDpi: Int)
+
     /**
      * Builds [Config] from Settings > Video. AA only ever offers the 9 fixed
      * [AaResolution] values (see the class doc) -- there is no way to
@@ -164,63 +184,20 @@ object AaServiceDiscovery {
      * relative to the phone. Declaring the phone's own real density instead
      * makes the preview look like a normal-sized app on it.
      */
-    fun configFromSettings(context: Context, preview: Boolean = false): Config {
-        // Car orientation/resolution settings (and CarScreenInfo, which only
-        // ever reflects the last REAL car connected) describe the car's own
-        // panel, not whatever phone happens to be running the preview --
-        // using them here produced a landscape 1920x1080 feed on a portrait
-        // phone screen, confirmed from a real log. Preview always matches
-        // the phone's own current screen shape and size instead.
-        // A Custom resolution is still the owner's explicit choice -- preview
-        // should honour it like the real car does, not silently override it
-        // with phone-matched auto-sizing. Preview only takes over orientation
-        // and sizing when the owner hasn't set a specific custom target.
-        val isCustom = AppSettings.resolutionMode(context) == AppSettings.ResolutionMode.CUSTOM
-        val customWh = if (isCustom) AppSettings.customResolution(context) else null
-        val metrics = context.resources.displayMetrics
-        val portrait = if (preview && customWh == null) {
-            metrics.heightPixels >= metrics.widthPixels
-        } else if (customWh != null) {
-            customWh.second > customWh.first
+    fun resolveConfig(
+        snapshot: SettingsSnapshot,
+        carSize: CarSize,
+        phoneMetrics: PhoneMetrics,
+        preview: Boolean = false,
+    ): Config {
+        val customWh = if (snapshot.resolutionMode == AppSettings.ResolutionMode.CUSTOM) {
+            snapshot.customResolution
         } else {
-            when (AppSettings.carOrientation(context)) {
-                AppSettings.CarOrientation.PORTRAIT -> true
-                AppSettings.CarOrientation.LANDSCAPE -> false
-                // AUTO: go by what the car itself reported; unknown (no car
-                // connected yet) falls back to landscape, the overwhelmingly
-                // common case.
-                AppSettings.CarOrientation.AUTO -> dev.caraalink.link.CarScreenInfo.isPortrait ?: false
-            }
+            null
         }
-        val candidates = AaResolution.values().filter { (it.height > it.width) == portrait }
-        // "Downscale resolution" (Settings > Video), separate from Custom
-        // resolution -- Custom is an exact owner-typed WxH; this is a
-        // simpler one-tap "send AA 720p instead of 1080p" for when AA's own
-        // adaptive bitrate is making 1080p blocky. Only changes what the
-        // *default* (non-custom) path resolves to -- Custom resolution
-        // still wins outright below when it's set.
-        val defaultRes = if (AppSettings.videoDownscale720p(context)) {
-            if (portrait) AaResolution.R720X1280 else AaResolution.R1280X720
-        } else if (portrait) AaResolution.R720X1280 else AaResolution.R800X480
-        val resolution = if (customWh != null) {
-            val (w, h) = customWh
-            candidates.minByOrNull { kotlin.math.abs(it.width * it.height - w * h) } ?: defaultRes
-        } else if (preview) {
-            candidates.minByOrNull {
-                kotlin.math.abs(it.width * it.height - metrics.widthPixels * metrics.heightPixels)
-            } ?: defaultRes
-        } else {
-            defaultRes
-        }
-        val frameRate = if (AppSettings.frameRate(context) >= 60) FPS_60 else FPS_30
-        // Same principle as Custom resolution above: a manually-set DPI is
-        // still the owner's explicit choice, honoured in preview too --
-        // only the *auto* case gets overridden with the phone's own density.
-        val density = if (preview && AppSettings.videoDpiAuto(context)) {
-            context.resources.displayMetrics.densityDpi
-        } else {
-            AppSettings.videoDpi(context, resolution.width, resolution.height)
-        }
+        val portrait = resolvePortrait(snapshot, customWh, carSize, phoneMetrics, preview)
+        val resolution = resolveResolution(snapshot, customWh, portrait, phoneMetrics, preview)
+        val density = resolveDensity(snapshot, resolution, phoneMetrics, preview)
         // Advertise the touchscreen at the CONTENT size, not the full video
         // frame -- confirmed from mrmees/open-android-auto's own docs
         // (docs/video-resolution.md, GPL-3.0, facts only): "Touches in the
@@ -240,18 +217,123 @@ object AaServiceDiscovery {
         // combination double-crops ("fill made it worse"). They're mutually
         // exclusive: FIT relies on the margin for a clean no-letterbox fit;
         // FILL needs the full uncropped frame to crop from itself.
-        val autoCropFit = AppSettings.aaAutoCrop(context) &&
-            AppSettings.aaFillMode(context) == AppSettings.AaFillMode.FIT
+        val autoCropFit = snapshot.autoCrop && snapshot.fillMode == AppSettings.AaFillMode.FIT
         val (widthMargin, heightMargin) = if (autoCropFit) {
-            autoMargin(resolution, dev.caraalink.link.CarScreenInfo.width, dev.caraalink.link.CarScreenInfo.height)
+            autoMargin(resolution, carSize.width, carSize.height)
         } else 0 to 0
         return Config(
-            resolution = resolution, frameRate = frameRate, density = density,
+            resolution = resolution,
+            frameRate = if (snapshot.frameRateSetting >= 60) FPS_60 else FPS_30,
+            density = density,
             touchWidth = (resolution.width - widthMargin).coerceAtLeast(1),
             touchHeight = (resolution.height - heightMargin).coerceAtLeast(1),
             widthMargin = widthMargin, heightMargin = heightMargin,
+            phoneMediaAudio = snapshot.phoneMediaAudio,
+        )
+    }
+
+    private fun resolvePortrait(
+        snapshot: SettingsSnapshot,
+        customWh: Pair<Int, Int>?,
+        carSize: CarSize,
+        phoneMetrics: PhoneMetrics,
+        preview: Boolean,
+    ): Boolean {
+        // Car orientation/resolution settings (and CarScreenInfo, which only
+        // ever reflects the last REAL car connected) describe the car's own
+        // panel, not whatever phone happens to be running the preview --
+        // using them here produced a landscape 1920x1080 feed on a portrait
+        // phone screen, confirmed from a real log. Preview always matches
+        // the phone's own current screen shape and size instead.
+        // A Custom resolution is still the owner's explicit choice -- preview
+        // should honour it like the real car does, not silently override it
+        // with phone-matched auto-sizing. Preview only takes over orientation
+        // and sizing when the owner hasn't set a specific custom target.
+        return if (preview && customWh == null) {
+            phoneMetrics.heightPixels >= phoneMetrics.widthPixels
+        } else if (customWh != null) {
+            customWh.second > customWh.first
+        } else {
+            when (snapshot.carOrientation) {
+                AppSettings.CarOrientation.PORTRAIT -> true
+                AppSettings.CarOrientation.LANDSCAPE -> false
+                // AUTO: go by what the car itself reported; unknown (no car
+                // connected yet) falls back to landscape, the overwhelmingly
+                // common case.
+                AppSettings.CarOrientation.AUTO -> carSize.isPortrait ?: false
+            }
+        }
+    }
+
+    private fun resolveResolution(
+        snapshot: SettingsSnapshot,
+        customWh: Pair<Int, Int>?,
+        portrait: Boolean,
+        phoneMetrics: PhoneMetrics,
+        preview: Boolean,
+    ): AaResolution {
+        val candidates = AaResolution.values().filter { (it.height > it.width) == portrait }
+        // "Downscale resolution" (Settings > Video), separate from Custom
+        // resolution -- Custom is an exact owner-typed WxH; this is a
+        // simpler one-tap "send AA 720p instead of 1080p" for when AA's own
+        // adaptive bitrate is making 1080p blocky. Only changes what the
+        // *default* (non-custom) path resolves to -- Custom resolution
+        // still wins outright below when it's set.
+        val defaultRes = if (snapshot.downscale720p) {
+            if (portrait) AaResolution.R720X1280 else AaResolution.R1280X720
+        } else if (portrait) AaResolution.R720X1280 else AaResolution.R800X480
+        return if (customWh != null) {
+            val (w, h) = customWh
+            candidates.minByOrNull { kotlin.math.abs(it.width * it.height - w * h) } ?: defaultRes
+        } else if (preview) {
+            candidates.minByOrNull {
+                kotlin.math.abs(it.width * it.height - phoneMetrics.widthPixels * phoneMetrics.heightPixels)
+            } ?: defaultRes
+        } else {
+            defaultRes
+        }
+    }
+
+    private fun resolveDensity(
+        snapshot: SettingsSnapshot,
+        resolution: AaResolution,
+        phoneMetrics: PhoneMetrics,
+        preview: Boolean,
+    ): Int {
+        // Same principle as Custom resolution above: a manually-set DPI is
+        // still the owner's explicit choice, honoured in preview too --
+        // only the *auto* case gets overridden with the phone's own density.
+        return if (preview && snapshot.dpiAuto) {
+            phoneMetrics.densityDpi
+        } else if (snapshot.dpiAuto) {
+            AppSettings.autoDpi(resolution.width, resolution.height)
+        } else {
+            snapshot.manualDpi
+        }
+    }
+
+    /** Thin settings-reading wrapper over [resolveConfig] (see its doc for the rules). */
+    fun configFromSettings(context: Context, preview: Boolean = false): Config {
+        val metrics = context.resources.displayMetrics
+        val snapshot = SettingsSnapshot(
+            resolutionMode = AppSettings.resolutionMode(context),
+            customResolution = AppSettings.customResolution(context),
+            carOrientation = AppSettings.carOrientation(context),
+            downscale720p = AppSettings.videoDownscale720p(context),
+            frameRateSetting = AppSettings.frameRate(context),
+            dpiAuto = AppSettings.videoDpiAuto(context),
+            manualDpi = AppSettings.manualVideoDpi(context),
+            autoCrop = AppSettings.aaAutoCrop(context),
+            fillMode = AppSettings.aaFillMode(context),
             phoneMediaAudio = AppSettings.aaAudioRoute(context) == AppSettings.AaAudioRoute.PHONE_DIRECT,
         )
+        val carSize = CarSize(
+            dev.caraalink.link.CarScreenInfo.width,
+            dev.caraalink.link.CarScreenInfo.height,
+            dev.caraalink.link.CarScreenInfo.isPortrait,
+        )
+        val phoneMetrics = PhoneMetrics(metrics.widthPixels, metrics.heightPixels, metrics.densityDpi)
+        return resolveConfig(snapshot, carSize, phoneMetrics, preview)
     }
 
     /**
@@ -296,174 +378,19 @@ object AaServiceDiscovery {
      * the protos when there is evidence they are needed.
      */
     fun build(config: Config = Config()): ByteArray {
-        val videoConfig = AaProtobuf.Writer()
-            .int(1, config.resolution.protocolValue) // codec_resolution
-            .int(2, config.frameRate)                // frame_rate
-            .int(3, config.widthMargin)              // width_margin
-            .int(4, config.heightMargin)             // height_margin
-            .int(5, config.density)                  // density
-            .int(10, CODEC_VIDEO_H264_BP)            // video_codec_type
-            .build()
-
-        // openauto's VideoMediaSinkService::fillFeatures() sets available_type
-        // to MEDIA_CODEC_VIDEO_H264_BP and available_while_in_call=true on a
-        // *video* sink. Our earlier MEDIA_CODEC_AUDIO_PCM there was wrong and
-        // is the likely reason the phone dropped us right after discovery.
-        val mediaSink = AaProtobuf.Writer()
-            .int(1, CODEC_VIDEO_H264_BP)             // available_type
-            .bool(5, true)                           // available_while_in_call
-            .message(4, videoConfig)                 // video_configs (repeated)
-            .build()
-
-        val touchscreen = AaProtobuf.Writer()
-            .int(1, config.touchWidth)
-            .int(2, config.touchHeight)
-            .build()
-
-        val inputSource = AaProtobuf.Writer()
-            .message(2, touchscreen)                 // touchscreen (repeated)
-            .build()
-
-        // AudioConfiguration: sampling_rate=1, number_of_bits=2,
-        // number_of_channels=3 (all required). AudioStreamType: MEDIA=3.
-        // openauto registers media/guidance/system/telephony audio sinks; the
-        // phone's endpoint start failed with only video+input, so start with
-        // the media sink (48 kHz / 16-bit / stereo, AAC-LC).
-        // phoneMediaAudio: headunit-revived's loopback mode declares only SYSTEM (PCM 16 kHz mono),
-        // and AA then plays media on the phone (headswap docs/aa-headunit.md section 3.2).
-        val audioConfig = AaProtobuf.Writer()
-            .int(1, if (config.phoneMediaAudio) 16_000 else 48_000)   // sampling_rate
-            .int(2, 16)                                                // number_of_bits
-            .int(3, if (config.phoneMediaAudio) 1 else 2)              // number_of_channels
-            .build()
-
-        val audioSink = AaProtobuf.Writer()
-            .int(1, if (config.phoneMediaAudio) CODEC_AUDIO_PCM else CODEC_AUDIO_AAC_LC)        // available_type
-            .int(2, if (config.phoneMediaAudio) AUDIO_STREAM_SYSTEM else AUDIO_STREAM_MEDIA)  // audio_type
-            .message(3, audioConfig)       // audio_configs (repeated)
-            .build()
-
-        val audioService = AaProtobuf.Writer()
-            .int(1, CHANNEL_MEDIA_SINK_MEDIA_AUDIO)
-            .message(3, audioSink)         // media_sink_service
-            .build()
-
-        val videoService = AaProtobuf.Writer()
-            .int(1, CHANNEL_MEDIA_SINK_VIDEO)        // id (required)
-            .message(3, mediaSink)                   // media_sink_service
-            .build()
-
-        val inputService = AaProtobuf.Writer()
-            .int(1, CHANNEL_INPUT_SOURCE)            // id (required)
-            .message(4, inputSource)                 // input_source_service
-            .build()
-
-        // ConnectionConfiguration.ping_configuration -- values copied from
-        // openauto's AndroidAutoEntity::onServiceDiscoveryRequest(), which is a
-        // known-good head unit: tracked=5, timeout=3000ms, interval=1000ms,
-        // high-latency threshold=200ms. The phone appears to need this block;
-        // without it our earlier 46-byte response was rejected with an EOF.
-        val ping = AaProtobuf.Writer()
-            .int(1, 3000)   // timeout_ms
-            .int(2, 1000)   // interval_ms
-            .int(3, 200)    // high_latency_threshold_ms
-            .int(4, 5)      // tracked_ping_count
-            .build()
-        val connectionConfig = AaProtobuf.Writer()
-            .message(1, ping) // ping_configuration
-            .build()
-
-        val headUnitInfo = AaProtobuf.Writer()
-            .string(1, "AA Bridge")   // make
-            .string(2, "Universal")   // model
-            .string(3, "2026")        // year
-            .string(4, "caraalink")   // vehicle_id
-            .string(5, "AA Bridge")   // head_unit_make
-            .string(6, "AA Bridge")   // head_unit_model
-            .string(7, "1")           // head_unit_software_build
-            .string(8, "0.1.0")       // head_unit_software_version
-            .build()
-
-        // SensorSourceService.sensors (field 1, repeated Sensor{sensor_type=1
-        // required}). openauto's SensorService::fillFeatures() advertises
-        // exactly these three (driving status, location, night mode); matched
-        // byte-for-byte rather than left empty, since it's cheap and this is a
-        // known-good reference.
-        val sensorService = AaProtobuf.Writer()
-            .int(1, CHANNEL_SENSOR)
-            .message(
-                2,
-                AaProtobuf.Writer()
-                    .message(1, AaProtobuf.Writer().int(1, SENSOR_DRIVING_STATUS_DATA).build())
-                    .message(1, AaProtobuf.Writer().int(1, SENSOR_LOCATION).build())
-                    .message(1, AaProtobuf.Writer().int(1, SENSOR_NIGHT_MODE).build())
-                    .build(),
-            )
-            .build()
-
-        // MediaSourceService (microphone, channel 9): available_type=1,
-        // audio_config=2 {sampling_rate, number_of_bits, number_of_channels},
-        // available_while_in_call=3. openauto's MediaSourceService::
-        // fillFeatures() always fills audio_config from its real input device
-        // -- an EMPTY body here (no codec, no config) is almost certainly why
-        // CAR.SERVICE logged "Critical error 2 detail: 24 msg: No audio/mic"
-        // immediately before the phone disconnected. 16 kHz/16-bit/mono is the
-        // standard AA mic format (aasdk/openauto default input config).
-        val micAudioConfig = AaProtobuf.Writer()
-            .int(1, 16_000)   // sampling_rate
-            .int(2, 16)       // number_of_bits
-            .int(3, 1)        // number_of_channels
-            .build()
-        val micService = AaProtobuf.Writer()
-            .int(1, CODEC_AUDIO_PCM)      // available_type
-            .message(2, micAudioConfig)   // audio_config
-            .build()
-        val microphoneService = AaProtobuf.Writer()
-            .int(1, CHANNEL_MEDIA_SOURCE_MICROPHONE)
-            .message(5, micService)       // media_source_service
-            .build()
-
-        // Remaining services openauto registers. These have no required fields
-        // (checked against their .proto), so an empty body is valid. Skipped on
-        // purpose: bluetooth (required car_address), navigation_status (required
-        // interval + cluster type) -- nothing to guess about those yet.
-        val extraServiceDefinitions = listOf(
-            CHANNEL_MEDIA_PLAYBACK_STATUS to 9,   // media_playback_service
-            CHANNEL_PHONE_STATUS to 10,           // phone_status_service
-            CHANNEL_MEDIA_BROWSER to 11,          // media_browser_service
-            CHANNEL_GENERIC_NOTIFICATION to 13,   // generic_notification_service
-            CHANNEL_WIFI_PROJECTION to 14,        // wifi_projection_service
-        )
-        val emptyServiceExtra = extraServiceDefinitions
-            .map { (channel, field) ->
-                AaProtobuf.Writer()
-                    .int(1, channel)
-                    .message(field, ByteArray(0))
-                    .build()
-            }
-
-        val vendorExtension = AaProtobuf.Writer()
-            .string(1, config.displayName)   // VendorExtensionService.name (required)
-            .build()
-
-        val vendorService = AaProtobuf.Writer()
-            .int(1, CHANNEL_VENDOR_EXTENSION)
-            .message(12, vendorExtension)
-            .build()
-
         val builder = AaProtobuf.Writer()
-            .message(1, videoService)                // channels (repeated)
-            .message(1, audioService)
-            .message(1, inputService)
-            .message(1, sensorService)
-            .message(1, microphoneService)
-        emptyServiceExtra.forEach { builder.message(1, it) }
-        return builder.message(1, vendorService)
+            .message(1, AaDiscoveryServices.buildVideoService(config))                // channels (repeated)
+            .message(1, AaDiscoveryServices.buildAudioService(config))
+            .message(1, AaDiscoveryServices.buildInputService(config))
+            .message(1, AaDiscoveryServices.buildSensorService())
+            .message(1, AaDiscoveryServices.buildMicrophoneService())
+        AaDiscoveryServices.buildExtraServices().forEach { builder.message(1, it) }
+        return builder.message(1, AaDiscoveryServices.buildVendorService(config))
             .int(6, config.driverPosition)           // driver_position
             .string(14, config.displayName)          // display_name
             .bool(15, false)                         // probe_for_support
-            .message(16, connectionConfig)           // connection_configuration
-            .message(17, headUnitInfo)               // headunit_info
+            .message(16, AaDiscoveryServices.buildConnectionConfig())    // connection_configuration
+            .message(17, AaDiscoveryServices.buildHeadUnitInfo())        // headunit_info
             .build()
     }
 

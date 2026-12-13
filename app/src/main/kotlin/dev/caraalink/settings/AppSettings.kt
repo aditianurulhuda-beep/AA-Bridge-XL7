@@ -162,11 +162,15 @@ object AppSettings {
      */
     fun videoDpi(context: Context, width: Int, height: Int): Int {
         if (videoDpiAuto(context)) {
-            return (minOf(width, height) / VideoConstants.BASE_WIDTH * VideoConstants.REFERENCE_DPI)
-                .toInt().coerceIn(VideoConstants.DPI_MIN, VideoConstants.DPI_MAX)
+            return autoDpi(width, height)
         }
         return manualVideoDpi(context)
     }
+
+    /** Pure auto-DPI formula; see [videoDpi]. Kept Android-free so config resolution can be unit tested. */
+    fun autoDpi(width: Int, height: Int): Int =
+        (minOf(width, height) / VideoConstants.BASE_WIDTH * VideoConstants.REFERENCE_DPI)
+            .toInt().coerceIn(VideoConstants.DPI_MIN, VideoConstants.DPI_MAX)
 
     /** True if the auto-DPI formula is in use; false means a manual value was set. */
     fun videoDpiAuto(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.VIDEO_DPI_AUTO, true)
