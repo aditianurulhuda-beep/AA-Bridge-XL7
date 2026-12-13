@@ -2,7 +2,9 @@ package dev.caraalink
 
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
 import android.service.quicksettings.TileService
+import dev.aditixl7.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -14,12 +16,12 @@ import org.robolectric.annotation.Config
 
 /**
  * Manifest contract of the Quick Settings tile, which pure JVM tests cannot
- * see and which has already broken once: the system only enumerates tile
- * services that *require* BIND_QUICK_SETTINGS_TILE, so a service without that
- * permission never shows up in the QS editor even though it binds fine when
- * added by component. ACTIVE_TILE must be a boolean true, otherwise
- * TileService.requestListeningState() is ignored and the tile only refreshes
- * when the panel is opened.
+ * see and which has already broken twice on device: the system only lists tile
+ * services that *require* BIND_QUICK_SETTINGS_TILE (without it the tile is
+ * invisible in the QS editor but still binds when added by component), and
+ * ACTIVE_TILE declared as anything but a boolean true makes
+ * TileService.requestListeningState() a no-op, so the tile only refreshed
+ * while the panel was open.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -27,27 +29,43 @@ class QsTileManifestTest {
 
     private val pm = RuntimeEnvironment.getApplication().packageManager
 
-    private val tileService get() = pm
-        .queryIntentServices(Intent(TileService.ACTION_QS_TILE), PackageManager.GET_META_DATA)
-        .map { it.serviceInfo }
-        .single { it.name == QsLinkTileService::class.java.name }
+    private fun tileService(): ServiceInfo {
+        // GET_META_DATA, otherwise ServiceInfo.metaData stays null here.
+        val matches = pm.queryIntentServices(
+            Intent(TileService.ACTION_QS_TILE),
+            PackageManager.GET_META_DATA,
+        ).map { it.serviceInfo }
+            .filter { it.name == QsLinkTileService::class.java.name }
+        assertEquals("expected exactly one QS tile service in the manifest", 1, matches.size)
+        return matches.first()
+    }
 
     @Test
     fun tileServiceIsListedByQuickSettings() {
         assertEquals(
             "android.permission.BIND_QUICK_SETTINGS_TILE",
-            tileService.permission,
+            tileService().permission,
         )
     }
 
     @Test
-    fun activeTileIsBooleanTrue() {
-        assertTrue(tileService.metaData.getBoolean(TileService.META_DATA_ACTIVE_TILE, false))
+    fun tileIsExportedForTheSystemTileHost() {
+        // The QS host binds across uids; the signature-level
+        // BIND_QUICK_SETTINGS_TILE permission above is the actual restriction.
+        assertTrue(tileService().exported)
     }
 
     @Test
-    fun tileHasLabelAndIcon() {
-        assertTrue(tileService.loadLabel(pm).isNotBlank())
-        assertNotEquals(0, tileService.icon)
+    fun activeTileIsBooleanTrue() {
+        assertTrue(tileService().metaData.getBoolean(TileService.META_DATA_ACTIVE_TILE, false))
+    }
+
+    @Test
+    fun tileDeclaresItsOwnLabelAndIcon() {
+        // labelRes, not loadLabel: loadLabel falls back to the application
+        // label, so it would pass even without an android:label here.
+        assertEquals(R.string.app_name, tileService().labelRes)
+        // ServiceInfo.icon has no fallback: 0 means the tile has no icon.
+        assertNotEquals(0, tileService().icon)
     }
 }
