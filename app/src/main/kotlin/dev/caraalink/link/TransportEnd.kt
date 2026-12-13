@@ -15,7 +15,7 @@ package dev.caraalink.link
  * (e.g. "Broken pipe") classify as [IO_FAILURE] here, so they are
  * service-retryable too; the old service substring check required
  * read/write-failed wording for those. Bounded by the existing
- * attempt caps, and recorded in docs/refactor-plan.md.
+ * attempt caps.
  */
 enum class TransportEnd {
     /** The user/session owner stopped the transport on purpose. */
