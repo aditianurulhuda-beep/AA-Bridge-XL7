@@ -1211,7 +1211,7 @@ private fun ConnectivityToggles(
     onDismissTurnOffPrompt: () -> Unit = {},
 ) {
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().testTag(UiTags.HOME_TILES_ROW),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.Top,
     ) {
