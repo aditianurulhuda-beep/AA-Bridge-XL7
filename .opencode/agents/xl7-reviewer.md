@@ -1,6 +1,7 @@
 ---
 description: Review read-only perubahan AA-Bridge XL7 (Kotlin/Compose, koneksi USB/LAN, sesi Android Auto). Hanya melaporkan temuan, tidak mengedit atau menjalankan build.
 mode: subagent
+model: kilo/kilo-auto/free
 permissions:
   - action: edit
     resource: "*"
