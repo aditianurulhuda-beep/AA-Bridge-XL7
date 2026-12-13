@@ -15,6 +15,7 @@ import android.net.NetworkCapabilities
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import dev.caraalink.link.CarSession
+import dev.caraalink.link.TransportEnd
 import android.hardware.usb.UsbAccessory
 import android.hardware.usb.UsbManager
 import android.os.Build
@@ -357,13 +358,13 @@ class UsbLinkForegroundService : Service() {
         adbProbe?.stop()
         session?.stop()
         lateinit var s: CarSession
-        s = CarSession(this, accessory) { reason ->
+        s = CarSession(this, accessory) { reason, end ->
             handler.post {
                 Log.i(TAG, "session ended: $reason")
                 // A replaced session's end must not stop the service under the new one.
                 if (session !== s) return@post
                 session = null
-                if (!stopping && isTransportIoFailure(reason) && pendingAccessory != null) {
+                if (!stopping && isTransportIoFailure(end) && pendingAccessory != null) {
                     scheduleTransportReconnect()
                 } else {
                     stopSelfCleanly()
@@ -555,8 +556,8 @@ class UsbLinkForegroundService : Service() {
         session?.stop()
         session = null
         lateinit var s: CarSession
-        s = CarSession(this, null, keepAndroidAuto = true) { reason ->
-            handler.post { if (session === s) onWirelessSessionEnded(reason) }
+        s = CarSession(this, null, keepAndroidAuto = true) { reason, end ->
+            handler.post { if (session === s) onWirelessSessionEnded(reason, end) }
         }
         session = s
         s.startWireless(allowLan = lanMode)
@@ -717,40 +718,39 @@ class UsbLinkForegroundService : Service() {
      * and we were already streaming, auto-reconnect a few times before giving up — this
      * matches tester feedback that the link drops tiba-tiba and needs a restart.
      */
-    private fun onWirelessSessionEnded(reason: String) {
+    private fun onWirelessSessionEnded(reason: String, end: TransportEnd) {
         session = null
-        if (stopping || (wirelessLink == null && lanLink == null)) return
-        wirelessLog.log("wireless session ended: $reason")
+        if (!stopping && (wirelessLink != null || lanLink != null)) {
+            wirelessLog.log("wireless session ended: $reason")
 
-        if (!wirelessStreamed) {
-            ConnectionMetrics.recordRetryAttempt(this)
-            startWirelessSession()
-            if (lanMode) {
-                lanLink?.close()
-                lanLink = LanLink(this, wirelessLog, lanListener).also { it.scan() }
+            if (!wirelessStreamed) {
+                ConnectionMetrics.recordRetryAttempt(this)
+                startWirelessSession()
+                if (lanMode) {
+                    lanLink?.close()
+                    lanLink = LanLink(this, wirelessLog, lanListener).also { it.scan() }
+                } else {
+                    wirelessLink?.scan()
+                }
+            } else if (
+                // Sudden drop while streaming: try auto-reconnect a few times — but only if
+                // Wi-Fi or the phone hotspot is still up. If the hotspot itself went down,
+                // scanning LAN will never find the car, so skip straight to FAILED and let
+                // the user turn the hotspot back on via the reconnect dialog.
+                isTransportIoFailure(end) && wirelessReconnectAttempts < MAX_WIRELESS_RECONNECT_ATTEMPTS &&
+                    AppSettings.isLanReady(this)
+            ) {
+                wirelessReconnectAttempts++
+                wirelessLog.log(
+                    "wireless auto-reconnect attempt $wirelessReconnectAttempts/" +
+                        "$MAX_WIRELESS_RECONNECT_ATTEMPTS after: $reason",
+                )
+                scheduleWirelessReconnect()
             } else {
-                wirelessLink?.scan()
+                wirelessReconnectAttempts = 0
+                endWireless(WirelessPhase.FAILED)
             }
-            return
         }
-
-        // Sudden drop while streaming: try auto-reconnect a few times — but only if
-        // Wi-Fi or the phone hotspot is still up. If the hotspot itself went down,
-        // scanning LAN will never find the car, so skip straight to FAILED and let
-        // the user turn the hotspot back on via the reconnect dialog.
-        if (isTransportIoFailure(reason) && wirelessReconnectAttempts < MAX_WIRELESS_RECONNECT_ATTEMPTS &&
-            AppSettings.isLanReady(this)) {
-            wirelessReconnectAttempts++
-            wirelessLog.log(
-                "wireless auto-reconnect attempt $wirelessReconnectAttempts/" +
-                    "$MAX_WIRELESS_RECONNECT_ATTEMPTS after: $reason",
-            )
-            scheduleWirelessReconnect()
-            return
-        }
-
-        wirelessReconnectAttempts = 0
-        endWireless(WirelessPhase.FAILED)
     }
 
     private fun scheduleWirelessReconnect() {
@@ -918,9 +918,7 @@ class UsbLinkForegroundService : Service() {
     }
 
     /** Transport-level read/write failure, as opposed to a clean close or a real unplug. */
-    private fun isTransportIoFailure(reason: String): Boolean =
-        reason.contains("read failed", ignoreCase = true) || reason.contains("write failed", ignoreCase = true) ||
-            reason.startsWith("watchdog")
+    private fun isTransportIoFailure(end: TransportEnd): Boolean = end.isIoFailure
 
     private fun scheduleTransportReconnect() {
         val accessory = pendingAccessory ?: return

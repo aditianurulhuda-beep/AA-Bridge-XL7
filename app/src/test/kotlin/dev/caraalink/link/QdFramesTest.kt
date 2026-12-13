@@ -73,7 +73,7 @@ class QdFramesTest {
             .apply { isAccessible = true }
         fun drive(vararg blocks: ByteBuffer): CaptureConfig {
             val host = FakeMirrorHost()
-            val qd = QdTransport(mock(UsbAccessoryConnection::class.java), mock(DiagnosticLogger::class.java), host) {}
+            val qd = QdTransport(mock(UsbAccessoryConnection::class.java), mock(DiagnosticLogger::class.java), host) { _, _ -> }
             blocks.forEach { onBin.invoke(qd, it.array(), ByteArray(0)) }
             return host.capturedConfigs.last()
         }
@@ -93,7 +93,7 @@ class QdFramesTest {
         val onBin = QdTransport::class.java.getDeclaredMethod("onBin", ByteArray::class.java, ByteArray::class.java)
             .apply { isAccessible = true }
         val host = FakeMirrorHost()
-        val qd = QdTransport(mock(UsbAccessoryConnection::class.java), mock(DiagnosticLogger::class.java), host) {}
+        val qd = QdTransport(mock(UsbAccessoryConnection::class.java), mock(DiagnosticLogger::class.java), host) { _, _ -> }
         onFrame.invoke(qd, 99, 0, ByteArray(0))
         listOf(
             QdBin.block(QdBin.TYPE_SCREEN, 1).putInt(64, 1536).putInt(68, 576),

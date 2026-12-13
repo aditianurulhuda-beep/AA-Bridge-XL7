@@ -26,7 +26,7 @@ class CarSession(
     private val accessory: UsbAccessory?,
     /** Wireless sessions hand the running Android Auto session to the next car link instead of closing it. */
     private val keepAndroidAuto: Boolean = false,
-    private val onEnded: (String) -> Unit,
+    private val onEnded: (String, TransportEnd) -> Unit,
 ) : MirrorHost {
 
     private val logger = DiagnosticLogger(context, "car-session")
@@ -124,7 +124,7 @@ class CarSession(
         }
     }
 
-    private fun onTransportClosed(reason: String) {
+    private fun onTransportClosed(reason: String, end: TransportEnd) {
         Log.i(TAG, "transport closed: $reason")
         if (sessionStartMs > 0) {
             val dur = System.currentTimeMillis() - sessionStartMs
@@ -135,7 +135,7 @@ class CarSession(
         // may still think its AA session is valid. Mark the session stale so the
         // next transport open invalidates the old AA session and starts a fresh
         // handshake instead of resurrecting a dead one.
-        val isLikelyCarPowerCycle = isCarPowerCycleDrop(reason)
+        val isLikelyCarPowerCycle = isCarPowerCycleDrop(end)
         if (isLikelyCarPowerCycle) {
             aaSessionInvalidated = true
             logger.log("Transport closed by car power cycle -- AA session marked stale for restart")
@@ -157,7 +157,7 @@ class CarSession(
         // discovery/hello, so the car never connects back and the state sticks at
         // RECONNECTING forever (user log 2026-12-10 19:23). Wireless falls through
         // to onEnded so UsbLinkForegroundService.scheduleWirelessReconnect runs.
-        if (shouldInternalReconnect(sessionMode, released, reason, retryCount)) {
+        if (shouldInternalReconnect(sessionMode, released, end, retryCount)) {
             retryCount++
             val delay = internalReconnectDelayMs(retryCount)  // 2s, 4s, 8s
             Log.i(TAG, "auto-reconnect attempt $retryCount in ${delay}ms")
@@ -174,14 +174,14 @@ class CarSession(
                 }
                 if (!start()) {
                     ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ERROR, lastError = reason) }
-                    onEnded(reason)
+                    onEnded(reason, end)
                 }
             }, delay)
             return
         }
         release()
         ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ERROR, lastError = reason) }
-        onEnded(reason)
+        onEnded(reason, end)
     }
 
     /**
@@ -200,7 +200,7 @@ class CarSession(
     }
 
     fun stop() {
-        transport?.stop("stopped by user") ?: release()
+        transport?.stop("stopped by user", TransportEnd.USER_STOP) ?: release()
     }
 
     private fun release() {
@@ -749,11 +749,8 @@ class CarSession(
         }
 
         /** A drop that looks like the car lost power / its TCP link, not a user stop. */
-        internal fun isCarPowerCycleDrop(reason: String): Boolean =
-            reason.contains("car closed", ignoreCase = true)
-                || reason.contains("read failed", ignoreCase = true)
-                || reason.contains("broken pipe", ignoreCase = true)
-                || reason.contains("connection reset", ignoreCase = true)
+        internal fun isCarPowerCycleDrop(end: TransportEnd): Boolean =
+            end == TransportEnd.CAR_CLOSED || end == TransportEnd.IO_FAILURE
 
         /**
          * Whether this session may retry its own transport in place. Cable only:
@@ -763,11 +760,11 @@ class CarSession(
         internal fun shouldInternalReconnect(
             sessionMode: CarLink,
             released: Boolean,
-            reason: String,
+            end: TransportEnd,
             retryCount: Int,
         ): Boolean =
             !released && sessionMode != CarLink.WIRELESS &&
-                !reason.contains("stopped by user", ignoreCase = true) &&
+                end != TransportEnd.USER_STOP &&
                 retryCount < MAX_INTERNAL_RECONNECT_ATTEMPTS
 
         /** Exponential backoff for internal attempt [retryCount] (1-based): 2s, 4s, 8s. */

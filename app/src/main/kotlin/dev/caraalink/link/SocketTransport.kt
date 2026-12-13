@@ -14,7 +14,7 @@ import kotlin.concurrent.thread
 
 /** What [CarSession] needs from a link to the car, USB or WiFi. */
 interface CarTransport {
-    fun stop(reason: String = "stopped")
+    fun stop(reason: String = "stopped", end: TransportEnd = TransportEnd.OTHER)
 }
 
 /**
@@ -28,7 +28,7 @@ interface CarTransport {
 class SocketTransport(
     private val logger: DiagnosticLogger,
     private val handlerFor: (service: String) -> AdbTransport.StreamHandler?,
-    private val onClosed: (reason: String) -> Unit,
+    private val onClosed: (reason: String, end: TransportEnd) -> Unit,
     private val allowLan: Boolean = false,
 ) : CarTransport {
 
@@ -67,13 +67,13 @@ class SocketTransport(
         return result
     }
 
-    override fun stop(reason: String) {
+    override fun stop(reason: String, end: TransportEnd) {
         if (!running.compareAndSet(true, false)) return
         listening = false
         logger.log("stopping: $reason")
         servers.forEach { runCatching { it.close() } }
         streams.forEach { it.close() }
-        onClosed(reason)
+        onClosed(reason, end)
     }
 
     private fun acceptLoop(server: ServerSocket, port: Int) {
@@ -122,6 +122,7 @@ class SocketTransport(
         val buf = ByteArray(64 * 1024)
         var reads = 0
         var reason = "car closed tcp:$port"
+        var end = TransportEnd.CAR_CLOSED
         try {
             val input = stream.socket.getInputStream()
             while (true) {
@@ -132,12 +133,13 @@ class SocketTransport(
             }
         } catch (e: IOException) {
             reason = "read failed on tcp:$port: ${e.message}"
+            end = TransportEnd.IO_FAILURE
         }
         logger.log(reason)
         stream.close()
         streams -= stream
         synchronized(dispatch) { handler.onClose(stream) }
-        if (port == PXC_PORT) stop(reason)
+        if (port == PXC_PORT) stop(reason, end)
     }
 
     inner class SocketStream(override val localId: Int, val socket: Socket) : MirrorStream {
