@@ -37,6 +37,7 @@ class StandbyTrampolineActivityTest {
 
     private val app = RuntimeEnvironment.getApplication()
     private val defaultStarter = StandbyTrampolineActivity.startStandbyService
+    private val defaultTileRefresh = StandbyTrampolineActivity.requestTileRefresh
 
     @Before
     fun setUp() {
@@ -49,6 +50,7 @@ class StandbyTrampolineActivityTest {
     @After
     fun tearDown() {
         StandbyTrampolineActivity.startStandbyService = defaultStarter
+        StandbyTrampolineActivity.requestTileRefresh = defaultTileRefresh
     }
 
     private fun pendingTaps(): Int =
@@ -118,6 +120,10 @@ class StandbyTrampolineActivityTest {
         StandbyTrampolineActivity.startStandbyService = { _, _ ->
             throw RuntimeException("simulated ForegroundServiceStartNotAllowedException")
         }
+        val refreshedTiles = mutableListOf<String>()
+        StandbyTrampolineActivity.requestTileRefresh = { _, tile ->
+            refreshedTiles.add(tile.className)
+        }
 
         val activity = Robolectric.buildActivity(StandbyTrampolineActivity::class.java)
             .create()
@@ -129,6 +135,7 @@ class StandbyTrampolineActivityTest {
             app.getString(R.string.qs_tile_standby_failed),
             ShadowToast.getTextOfLatestToast(),
         )
+        assertEquals(listOf(QsLinkTileService::class.java.name), refreshedTiles)
         val opened = Shadows.shadowOf(activity).peekNextStartedActivity()
         assertEquals(MainActivity::class.java.name, opened?.component?.className)
         assertEquals(QS_TILE_ACTION_OPEN_APP, opened?.action)

@@ -21,6 +21,8 @@ import android.util.Log
  */
 object AppSettings {
 
+    private const val TAG = "AppSettings"
+
     enum class ResolutionMode { AUTO, CUSTOM }
     enum class AaAudioRoute { BT_PREFERRED, DEVICE_ONLY, PHONE_DIRECT }
     enum class CarOrientation { AUTO, LANDSCAPE, PORTRAIT }
@@ -63,7 +65,12 @@ object AppSettings {
      */
     fun setStandbyEnabledCommitted(context: Context, value: Boolean) {
         // Platform Editor.commit() (the local edit{} helper only applies).
-        prefs(context).edit().putBoolean(PreferenceKeys.STANDBY_ENABLED, value).commit()
+        // The return value is the whole point of this variant: a failed write
+        // silently reopens the hand-off race, so make it diagnosable.
+        val committed = prefs(context).edit()
+            .putBoolean(PreferenceKeys.STANDBY_ENABLED, value)
+            .commit()
+        if (!committed) Log.w(TAG, "standby_enabled=$value write did not reach disk")
     }
 
     /** Last standby-triggered connect attempt; persisted so the cooldown survives service restarts. */

@@ -169,7 +169,7 @@ class QsLinkTileService : TileService() {
             )
         ) {
             QsTileAction.STOP_ALL -> {
-                AppSettings.setStandbyEnabled(context, false)
+                AppSettings.setStandbyEnabledCommitted(context, false)
                 // A refused background service start must not crash the tap;
                 // there is nothing else to fall back to here.
                 runCatching { startService(serviceIntent(UsbLinkForegroundService.ACTION_STOP)) }
@@ -180,7 +180,10 @@ class QsLinkTileService : TileService() {
                 // below does not read the stale value before the service runs.
                 // Also what keeps the tile honest if the start is refused
                 // (e.g. a reboot left the pref set but no service running).
-                AppSettings.setStandbyEnabled(context, false)
+                // Committed (not apply()): this is the exact write the
+                // trampoline's entry guard observes, so the ON/OFF pair must
+                // both be durable — see AppSettings.
+                AppSettings.setStandbyEnabledCommitted(context, false)
                 runCatching { startService(serviceIntent(UsbLinkForegroundService.ACTION_STANDBY_OFF)) }
                     .onFailure { Log.e(TAG, "STANDBY_OFF: startService failed", it) }
             }

@@ -84,7 +84,7 @@ class StandbyTrampolineActivity : Activity() {
         // the tile stops claiming standby, then hand the user the guided flow.
         AppSettings.setStandbyEnabledCommitted(applicationContext, false)
         runCatching {
-            TileService.requestListeningState(
+            requestTileRefresh(
                 this,
                 ComponentName(this, QsLinkTileService::class.java),
             )
@@ -104,5 +104,13 @@ class StandbyTrampolineActivity : Activity() {
          */
         internal var startStandbyService: (Context, Intent) -> Unit =
             { context, intent -> context.startForegroundService(intent) }
+
+        /**
+         * Indirection over `TileService.requestListeningState` (no Robolectric
+         * shadow intercepts the static call) so the refused-retry test can pin
+         * that the fallback refreshes the tile. Same contract as above.
+         */
+        internal var requestTileRefresh: (Context, ComponentName) -> Unit =
+            { context, tile -> TileService.requestListeningState(context, tile) }
     }
 }
