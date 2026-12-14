@@ -871,7 +871,7 @@ fun HomeScreen(
                     HomeControls(
                         ui = modeTilesUi,
                         state = displayState,
-                        hintRes = hintRes,
+                        hintRes = null,
                         portrait = false,
                     )
                 }
@@ -886,6 +886,7 @@ fun HomeScreen(
                         hotspotHint = hotspotHint,
                         title = homeTitle,
                         onRingTap = onRingTap,
+                        hintRes = null,
                     )
                 }
             }
@@ -901,6 +902,7 @@ fun HomeScreen(
                     hotspotHint = hotspotHint,
                     title = homeTitle,
                     onRingTap = onRingTap,
+                    hintRes = hintRes,
                 )
                 Spacer(Modifier.height(24.dp))
             }
@@ -911,7 +913,7 @@ fun HomeScreen(
                 HomeControls(
                     ui = modeTilesUi,
                     state = displayState,
-                    hintRes = hintRes,
+                    hintRes = null,
                     portrait = true,
                 )
 
@@ -1018,6 +1020,7 @@ private fun RingTitleBlock(
     hotspotHint: Boolean,
     title: String,
     onRingTap: (HomeState) -> Unit,
+    hintRes: Int? = null,
 ) {
     val context = LocalContext.current
     val portrait = LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
@@ -1046,6 +1049,10 @@ private fun RingTitleBlock(
             color = Dash.Amber,
             textAlign = TextAlign.Center,
         )
+    }
+    if (hintRes != null) {
+        Spacer(Modifier.height(6.dp))
+        HomeHintText(hintRes)
     }
     SearchHint(state, searchElapsedSec)
     if (hotspotHint && !AppSettings.isLanReady(context)) {
@@ -1080,7 +1087,8 @@ private data class ConnectivityState(
 /**
  * Detected LAN mode as plain information, not a button: no surface, border or
  * click handling. A card would read as pressable next to the real tiles above,
- * so this is intentionally just an icon + text line.
+ * so this is intentionally just a text line; the active mode is conveyed by the
+ * blue ring on the relevant connectivity tile.
  */
 @Composable
 private fun ModeStatusBox(mode: LanNetworkMode) {
@@ -1089,13 +1097,6 @@ private fun ModeStatusBox(mode: LanNetworkMode) {
         horizontalArrangement = Arrangement.Center,
         modifier = Modifier.fillMaxWidth().testTag(UiTags.HOME_MODE_STATUS),
     ) {
-        Icon(
-            painterResource(if (mode == LanNetworkMode.HOTSPOT) R.drawable.ic_hotspot else R.drawable.ic_wifi),
-            contentDescription = null,
-            tint = if (mode == LanNetworkMode.NONE) Dash.Muted else Dash.Success,
-            modifier = Modifier.size(22.dp),
-        )
-        Spacer(Modifier.width(8.dp))
         ModeStatusLabels(mode)
     }
 }
@@ -1114,7 +1115,7 @@ private fun ModeStatusLabels(mode: LanNetworkMode) {
                     },
                 ),
             ),
-            color = Dash.Text,
+            color = if (mode == LanNetworkMode.NONE) Dash.Muted else Color(0xFF2196F3),
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
@@ -1221,6 +1222,7 @@ private fun ConnectivityToggles(
             on = state.server,
             onClick = { AndroidAutoServer.openSettings(context); onDismissTurnOffPrompt() },
             warning = !state.server,
+            modeActive = state.server,
             modifier = Modifier.testTag(UiTags.HOME_TILE_AA_SERVER),
         )
         ConnectivityTile(
@@ -1229,6 +1231,7 @@ private fun ConnectivityToggles(
             on = state.hotspot,
             onClick = { AppSettings.openHotspotSettings(context) },
             warning = !state.hotspot && mode != LanNetworkMode.WIFI,
+            modeActive = mode == LanNetworkMode.HOTSPOT && state.hotspot,
         )
         ConnectivityTile(
             label = stringResource(R.string.tile_bluetooth),
@@ -1236,6 +1239,7 @@ private fun ConnectivityToggles(
             on = state.bluetooth,
             onClick = { AppSettings.openBluetoothSettings(context) },
             warning = !state.bluetooth,
+            modeActive = state.bluetooth,
         )
         ConnectivityTile(
             label = stringResource(R.string.tile_wifi),
@@ -1243,6 +1247,7 @@ private fun ConnectivityToggles(
             on = state.wifi,
             onClick = { AppSettings.openWifiSettings(context) },
             warning = !state.wifi && mode != LanNetworkMode.HOTSPOT,
+            modeActive = mode == LanNetworkMode.WIFI && state.wifi,
         )
     }
 }
@@ -1254,9 +1259,12 @@ private fun ConnectivityTile(
     on: Boolean,
     onClick: () -> Unit,
     warning: Boolean = false,
+    modeActive: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val color = if (on) Dash.Teal else Color(0xFF9A9388)
+    val ringColor = if (modeActive) Color(0xFF2196F3) else color.copy(alpha = TILE_BORDER_ALPHA)
+    val fillColor = if (modeActive) Color(0xFFBBDEFB) else Dash.Muted
     val haptic = LocalHapticFeedback.current
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
@@ -1264,8 +1272,8 @@ private fun ConnectivityTile(
                 .size(TILE_DIAMETER)
                 // Circular, echoing the main ring's layered bezel/disc shape
                 // at a smaller scale (palette follows the dashboard theme).
-                .background(Brush.radialGradient(listOf(Dash.TileBorder, Dash.Muted)), CircleShape)
-                .border(TILE_BORDER_WIDTH, color.copy(alpha = TILE_BORDER_ALPHA), CircleShape)
+                .background(Brush.radialGradient(listOf(Dash.TileBorder, fillColor)), CircleShape)
+                .border(TILE_BORDER_WIDTH, ringColor, CircleShape)
                 .clip(CircleShape)
                 .clickable(onClick = {
                     haptic.performHapticFeedback(
@@ -1285,7 +1293,7 @@ private fun ConnectivityTile(
         Spacer(Modifier.height(TILE_LABEL_GAP))
         Text(
             label,
-            color = color,
+            color = if (modeActive) Color(0xFF2196F3) else color,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
