@@ -1013,6 +1013,7 @@ private fun SearchHint(state: HomeState, elapsedSec: Long) {
 }
 
 /** Ring plus its title/body block, shared by portrait and landscape. */
+@Suppress("LongParameterList")
 @Composable
 private fun RingTitleBlock(
     state: HomeState,
@@ -1115,7 +1116,7 @@ private fun ModeStatusLabels(mode: LanNetworkMode) {
                     },
                 ),
             ),
-            color = if (mode == LanNetworkMode.NONE) Dash.Muted else Color(0xFF2196F3),
+            color = if (mode == LanNetworkMode.NONE) Dash.Muted else ModeBlue,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
@@ -1222,7 +1223,7 @@ private fun ConnectivityToggles(
             on = state.server,
             onClick = { AndroidAutoServer.openSettings(context); onDismissTurnOffPrompt() },
             warning = !state.server,
-            modeActive = state.server,
+            modeActive = false,
             modifier = Modifier.testTag(UiTags.HOME_TILE_AA_SERVER),
         )
         ConnectivityTile(
@@ -1239,7 +1240,7 @@ private fun ConnectivityToggles(
             on = state.bluetooth,
             onClick = { AppSettings.openBluetoothSettings(context) },
             warning = !state.bluetooth,
-            modeActive = state.bluetooth,
+            modeActive = false,
         )
         ConnectivityTile(
             label = stringResource(R.string.tile_wifi),
@@ -1252,6 +1253,12 @@ private fun ConnectivityToggles(
     }
 }
 
+@Suppress("MagicNumber")
+private val ModeBlue = Color(0xFF2196F3)
+@Suppress("MagicNumber")
+private val ModeBlueLight = Color(0xFFBBDEFB)
+
+@Suppress("LongParameterList")
 @Composable
 private fun ConnectivityTile(
     label: String,
@@ -1263,8 +1270,8 @@ private fun ConnectivityTile(
     modifier: Modifier = Modifier,
 ) {
     val color = if (on) Dash.Teal else Color(0xFF9A9388)
-    val ringColor = if (modeActive) Color(0xFF2196F3) else color.copy(alpha = TILE_BORDER_ALPHA)
-    val fillColor = if (modeActive) Color(0xFFBBDEFB) else Dash.Muted
+    val ringColor = if (modeActive) ModeBlue else color.copy(alpha = TILE_BORDER_ALPHA)
+    val fillColor = if (modeActive) ModeBlueLight else Dash.Muted
     val haptic = LocalHapticFeedback.current
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
@@ -1293,7 +1300,7 @@ private fun ConnectivityTile(
         Spacer(Modifier.height(TILE_LABEL_GAP))
         Text(
             label,
-            color = if (modeActive) Color(0xFF2196F3) else color,
+            color = if (modeActive) ModeBlue else color,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
