@@ -69,6 +69,16 @@ jobs:
       - name: Cache Gradle dependencies
         uses: gradle/actions/setup-gradle@v4
 
+      # Robolectric downloads its android-all jars from Maven at test runtime into ~/.m2, outside
+      # the Gradle cache; a Maven outage fails the job even when no test regressed. Cache them.
+      - name: Cache Robolectric android-all
+        uses: actions/cache@v4
+        with:
+          path: "~/.m2/repository/org/robolectric"
+          key: "robolectric-${{ runner.os }}-${{ hashFiles('app/build.gradle.kts') }}"
+          restore-keys: |
+            robolectric-${{ runner.os }}-
+
       - name: Accept Android SDK licenses
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
