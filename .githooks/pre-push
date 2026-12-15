@@ -1,5 +1,7 @@
 #!/bin/sh
 set -e
+
+# Existing: changelog version check
 VERSION=$(grep -oE 'versionName = "[^"]+"' app/build.gradle.kts | head -1 | sed -E 's/.*"([^"]+)".*/\1/')
 if [ -z "$VERSION" ]; then
   echo "Cannot detect versionName"; exit 1
@@ -9,3 +11,74 @@ if ! grep -q "\"version\":\"$VERSION\"" app/src/main/assets/changelog.json; then
   exit 1
 fi
 echo "changelog OK for $VERSION"
+
+# AGENTS.md H-01/H-02 enforcement: no subagent/task for delegation/parallel
+# Only xl7-reviewer allowed via subagent (pre-push review gate).
+# For delegation/parallel: use `hc run` (see AGENTS.md H-01).
+
+# Colors
+RED='\033[0;31m'
+YELLOW='\033[1;33m'
+NC='\033[0m'
+
+violation_found=false
+violation_details=""
+
+# Read stdin: each line is "<local-ref> <local-oid> <remote-ref> <remote-oid>"
+while IFS=' ' read -r local_ref local_oid remote_ref remote_oid; do
+  # Skip deleted branches (local_oid = 0000...)
+  case "$local_oid" in
+    0000000000000000000000000000000000000000) continue ;;
+  esac
+
+  # Determine commit range to inspect
+  # For new branches (remote_oid all zeros), compare against origin/main or main
+  if [ "$remote_oid" = "0000000000000000000000000000000000000000" ]; then
+    if git rev-parse --verify origin/main >/dev/null 2>&1; then
+      range="origin/main..$local_oid"
+    elif git rev-parse --verify main >/dev/null 2>&1; then
+      range="main..$local_oid"
+    else
+      range="-50..$local_oid"
+    fi
+  else
+    range="${remote_oid}..${local_oid}"
+  fi
+
+  # Get commit hashes in range
+  commits=$(git rev-list --reverse "$range" 2>/dev/null || true)
+
+  for commit in $commits; do
+    # Get commit message
+    msg=$(git log -1 --format="%B" "$commit" 2>/dev/null || true)
+
+    # Check commit message for subagent/task patterns (delegation/parallel language)
+    if echo "$msg" | grep -qiE 'subagent\(agent="(general|explore|build-verifier)' || \
+       echo "$msg" | grep -qiE 'task\(.*(delegasi|parallel|delegat)'; then
+      violation_found=true
+      violation_details="$violation_details  • Commit $commit: commit message suggests subagent/task for delegation/parallel\n"
+      continue
+    fi
+
+    # Check diff for subagent tool calls in code
+    diff=$(git show "$commit" --diff-filter=AM -- '*.kt' '*.kts' '*.md' '*.txt' '*.sh' 2>/dev/null || true)
+    if echo "$diff" | grep -qE 'subagent\(agent="(general|explore|build-verifier)' || \
+       echo "$diff" | grep -qE 'task\(.*description.*(delegasi|parallel|delegat)'; then
+      violation_found=true
+      violation_details="$violation_details  • Commit $commit: diff contains subagent/task for delegation/parallel\n"
+    fi
+  done
+done
+
+if [ "$violation_found" = "true" ]; then
+  printf "${RED}❌  Pre-push blocked: AGENTS.md H-01/H-02 violation detected${NC}\n" >&2
+  printf "${YELLOW}Found violations:${NC}\n" >&2
+  printf "$violation_details" >&2
+  printf "${YELLOW}Rule:${NC} No subagent/task for delegation/parallel work (H-01).\n" >&2
+  printf "${YELLOW}Allowed:${NC} Only 'xl7-reviewer' via subagent for pre-push review gate (H-02).\n" >&2
+  printf "${YELLOW}Use instead:${NC} hc run --keep --label herdr.space=<id> --label herdr.tab=<id> -- <command>\n" >&2
+  printf "${YELLOW}Reference:${NC} AGENTS.md H-01, H-02, H-03\n" >&2
+  exit 1
+fi
+
+exit 0
