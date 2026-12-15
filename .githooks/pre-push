@@ -56,7 +56,8 @@ while IFS=' ' read -r local_ref local_oid remote_ref remote_oid; do
     if echo "$msg" | grep -qiE 'subagent\(agent="(general|explore|build-verifier)' || \
        echo "$msg" | grep -qiE 'task\(.*(delegasi|parallel|delegat)'; then
       violation_found=true
-      violation_details="$violation_details  • Commit $commit: commit message suggests subagent/task for delegation/parallel\n"
+      # Show full commit message for readability
+      violation_details="$violation_details  • Commit $commit:\n$(echo "$msg" | sed 's/^/    /')\n"
       continue
     fi
 
@@ -65,7 +66,9 @@ while IFS=' ' read -r local_ref local_oid remote_ref remote_oid; do
     if echo "$diff" | grep -qE 'subagent\(agent="(general|explore|build-verifier)' || \
        echo "$diff" | grep -qE 'task\(.*description.*(delegasi|parallel|delegat)'; then
       violation_found=true
-      violation_details="$violation_details  • Commit $commit: diff contains subagent/task for delegation/parallel\n"
+      # Show matching lines from diff
+      matching=$(echo "$diff" | grep -nE 'subagent\(agent="(general|explore|build-verifier)' || echo "$diff" | grep -nE 'task\(.*description.*(delegasi|parallel|delegat)')
+      violation_details="$violation_details  • Commit $commit (diff):\n$(echo "$matching" | sed 's/^/    /')\n"
     fi
   done
 done
