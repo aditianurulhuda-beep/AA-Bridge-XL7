@@ -24,6 +24,10 @@ import java.net.NetworkInterface
 /**
  * Wi-Fi Direct to the car: scan, push-button connect, and the car's address once the group forms.
  * [close] never removes the group, so a scan-only user can't drop the service's connection.
+ *
+ * WifiP2p callbacks run on the main looper (see [channel]); the service calls the public methods
+ * from there too. [scan] hops to main if a caller comes from another thread, so [rescanMs] is
+ * only ever touched on the main thread.
  */
 @SuppressLint("MissingPermission")
 class WirelessLink(
@@ -44,9 +48,14 @@ class WirelessLink(
     private val nsd = context.getSystemService(NsdManager::class.java)
     private var nsdListener: NsdManager.DiscoveryListener? = null
     private val seen = HashMap<String, WifiP2pDevice>()
-    private var scanning = false
-    private var closed = false
+    // Cross-thread visibility for a close()/stop from outside the main thread; the rest of the
+    // mutable state is main-thread only.
+    @Volatile private var scanning = false
+    @Volatile private var closed = false
     private var groupFormed = false
+
+    /** Grows 8 s → 16 s → 32 s while scans find no peers; reset as soon as one appears. */
+    private var rescanMs = RESCAN_MS
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, intent: Intent) {
@@ -71,7 +80,8 @@ class WirelessLink(
         override fun run() {
             if (!scanning || closed) return
             manager.discoverPeers(channel, logged("scan"))
-            main.postDelayed(this, RESCAN_MS)
+            main.postDelayed(this, rescanMs)
+            rescanMs = (rescanMs * 2).coerceAtMost(RESCAN_MAX_MS)
         }
     }
 
@@ -88,10 +98,16 @@ class WirelessLink(
         }
     }
 
-    /** Scans now and again every 8 s until [connect] or [close]. */
+    /** Scans now, then backs off 8 s → 16 s → 32 s until a peer shows up, [connect] or [close]. */
     fun scan() {
+        // rescanMs and the rescan schedule live on the main thread; hop there first if needed.
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            main.post { scan() }
+            return
+        }
         if (scanning || closed) return
         scanning = true
+        rescanMs = RESCAN_MS
         rescan.run()
     }
 
@@ -134,6 +150,14 @@ class WirelessLink(
             NearbyDevice(d.deviceName, d.deviceAddress, isCarType(d.primaryDeviceType))
         }
         listener.onPeers(peers)
+        if (peers.isNotEmpty() && rescanMs != RESCAN_MS) {
+            rescanMs = RESCAN_MS
+            // The pending tick was scheduled with the backed-off delay; bring it forward.
+            if (scanning) {
+                main.removeCallbacks(rescan)
+                main.postDelayed(rescan, RESCAN_MS)
+            }
+        }
     }
 
     private fun onConnectionInfo(info: WifiP2pInfo) {
@@ -195,6 +219,7 @@ class WirelessLink(
 
     companion object {
         private const val RESCAN_MS = 8_000L
+        private const val RESCAN_MAX_MS = 32_000L
 
         /** The phone's own address on the Wi-Fi Direct interface, so the hello leaves through it. */
         fun p2pAddress(): Inet4Address? = runCatching {
