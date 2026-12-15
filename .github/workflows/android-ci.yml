@@ -76,8 +76,8 @@ jobs:
         with:
           path: "~/.m2/repository/org/robolectric"
           key: "robolectric-${{ runner.os }}-${{ hashFiles('app/build.gradle.kts') }}"
-          restore-keys:
-            - "robolectric-${{ runner.os }}-"
+          restore-keys: |
+            robolectric-${{ runner.os }}-
 
       - name: Accept Android SDK licenses
         run: |
