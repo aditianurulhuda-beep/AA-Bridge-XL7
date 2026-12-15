@@ -258,20 +258,22 @@ class AdbHandshakeProbe(private val context: Context) {
      * Returns the first complete ADB message in [bytes] and how many bytes it
      * used, or null if a whole header + payload hasn't arrived yet.
      */
-    private fun parseAdbMessage(bytes: ByteArray): Pair<AdbMessage, Int>? {
-        if (bytes.size < 24) return null
-        val bb = ByteBuffer.wrap(bytes, 0, 24).order(ByteOrder.LITTLE_ENDIAN)
-        val command = bb.int
-        val arg0 = bb.int
-        val arg1 = bb.int
-        val dataLength = bb.int
-        val dataCheck = bb.int
-        val magic = bb.int
-        if (magic != command xor -1) return null
-        if (dataLength < 0 || bytes.size < 24 + dataLength) return null
-        val payload = bytes.copyOfRange(24, 24 + dataLength)
-        return AdbMessage(command, arg0, arg1, dataLength, dataCheck, payload) to (24 + dataLength)
-    }
+    private fun parseAdbMessage(bytes: ByteArray): Pair<AdbMessage, Int>? =
+        if (bytes.size < 24) null
+        else {
+            val bb = ByteBuffer.wrap(bytes, 0, 24).order(ByteOrder.LITTLE_ENDIAN)
+            val command = bb.int
+            val arg0 = bb.int
+            val arg1 = bb.int
+            val dataLength = bb.int
+            val dataCheck = bb.int
+            val magic = bb.int
+            if (magic != command xor -1 || dataLength < 0 || bytes.size < 24 + dataLength) null
+            else {
+                val payload = bytes.copyOfRange(24, 24 + dataLength)
+                AdbMessage(command, arg0, arg1, dataLength, dataCheck, payload) to (24 + dataLength)
+            }
+        }
 
     private fun headerMagicValid(bytes: ByteArray): Boolean {
         val bb = ByteBuffer.wrap(bytes, 0, 24).order(ByteOrder.LITTLE_ENDIAN)
