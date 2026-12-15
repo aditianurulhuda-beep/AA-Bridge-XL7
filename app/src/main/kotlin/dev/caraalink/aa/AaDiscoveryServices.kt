@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package dev.caraalink.aa
 
 /** Per-service builders for [AaServiceDiscovery.build]; one function per advertised service. */
