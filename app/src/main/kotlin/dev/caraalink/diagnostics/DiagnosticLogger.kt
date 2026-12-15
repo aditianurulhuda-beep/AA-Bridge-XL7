@@ -9,6 +9,7 @@ import java.io.File
 import java.io.FileWriter
 import java.io.Writer
 import java.text.SimpleDateFormat
+import java.util.ArrayDeque
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.LinkedBlockingQueue
@@ -108,7 +109,31 @@ class DiagnosticLogger(private val context: Context, private val tag: String) {
 
     companion object {
         private const val MAX_BYTES_PER_FILE = 4L * 1024 * 1024 // 4 MiB, then roll over
+
+        /** Lines kept in memory for immediate UI display (OPTIMIZATION_ANALYSIS §2.3). */
+        internal const val RECENT_LINE_LIMIT = 500
+
         private val TIMESTAMP_FORMAT = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS", Locale.US)
+
+        // Oldest-first ring of the lines the writer thread has flushed, in
+        // file order. Guarded by synchronized(recentLines): the writer
+        // appends, UI threads snapshot. Written lines only appear after the
+        // single writer thread drains them (it runs ahead of disk flush).
+        private val recentLines = ArrayDeque<String>()
+
+        /**
+         * The last [RECENT_LINE_LIMIT] written lines, oldest first, without
+         * trailing newlines. A snapshot for UI display; the shared log file
+         * remains the durable copy.
+         */
+        fun recentLines(): List<String> = synchronized(recentLines) { recentLines.toList() }
+
+        private fun rememberLine(text: String) {
+            synchronized(recentLines) {
+                recentLines.addLast(text.trimEnd('\n'))
+                while (recentLines.size > RECENT_LINE_LIMIT) recentLines.removeFirst()
+            }
+        }
 
         // One thread owns the file and callers only enqueue, so the AA receive loop
         // never waits on disk. The fields below are touched on that thread only.
@@ -139,6 +164,7 @@ class DiagnosticLogger(private val context: Context, private val tag: String) {
             runCatching {
                 currentFile(context)
                 val text = "${TIMESTAMP_FORMAT.format(Date(timeMs))}  $line\n"
+                rememberLine(text)
                 out?.write(text)
                 bytesWritten += text.length
                 if (writer.queue.isEmpty()) out?.flush()
@@ -156,6 +182,7 @@ class DiagnosticLogger(private val context: Context, private val tag: String) {
                     out?.closeQuietly()
                     out = null
                     currentFileRef = null
+                    synchronized(recentLines) { recentLines.clear() }
                     logDir(context).listFiles()?.forEach { it.delete() }
                 }.get(2, TimeUnit.SECONDS)
             }

@@ -96,6 +96,15 @@ class AaSessionProbe(
     /** Called when the initial retries ran out without a session (not after stop()). */
     @Volatile
     var onGaveUp: (() -> Unit)? = null
+
+    /**
+     * Called on the probe thread when [isConnectionActive] flips, before any
+     * media channel of the new connection can open: the foreground service
+     * uses it to declare its microphone type only while a session is up
+     * (OPTIMIZATION_ANALYSIS §2.1), so standby/search phases never do.
+     */
+    @Volatile
+    var onConnectionActiveChanged: ((Boolean) -> Unit)? = null
     private var socket: Socket? = null
     private var worker: Thread? = null
 
@@ -123,6 +132,13 @@ class AaSessionProbe(
     @Volatile
     var isConnectionActive: Boolean = false
         private set
+
+    private fun setConnectionActive(active: Boolean) {
+        if (isConnectionActive == active) return
+        isConnectionActive = active
+        // A listener failure must never take the session loop down with it.
+        runCatching { onConnectionActiveChanged?.invoke(active) }
+    }
 
     /** Set on the first real video frame; separates "still starting" from "stalled". */
     @Volatile
@@ -794,7 +810,7 @@ class AaSessionProbe(
             lastVideoFrameAt = System.currentTimeMillis() // grace period before the watchdog can call this stale
             lastMessageAt = lastVideoFrameAt
             videoThisConnection = false
-            isConnectionActive = true
+            setConnectionActive(true)
 
             var index = 0
             // Confirmed from mrmees/open-android-auto's own protocol docs
@@ -850,7 +866,7 @@ class AaSessionProbe(
             Log.w(TAG, "session failed", e)
             false
         } finally {
-            isConnectionActive = false
+            setConnectionActive(false)
             activeChannel = null
             videoSinkState.cachedCodecConfig = null
             videoSinkState.cachedKeyframe = null

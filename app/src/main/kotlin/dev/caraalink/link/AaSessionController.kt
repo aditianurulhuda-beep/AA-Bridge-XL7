@@ -32,6 +32,14 @@ class AaSessionController(
     private val isReleased: () -> Boolean,
     private val frameStats: () -> MirrorFramePump.Stats,
 ) {
+    /**
+     * AA session up/down, forwarded to the service's foreground-type policy
+     * (null: ignore). A settable property rather than a constructor parameter
+     * so the constructor stays under detekt's parameter-count threshold.
+     */
+    @Volatile
+    var onAaSessionActiveChanged: ((Boolean) -> Unit)? = null
+
     private var aaDecoder: AaVideoDecoder? = null
 
     // `active` is null between an old probe stopping and the new one starting on the thread
@@ -144,6 +152,7 @@ class AaSessionController(
             val probe = AaSessionProbe(context)
             probe.onEstablished = { AndroidAutoServer.cancelNeedsTap(context) }
             probe.onGaveUp = { main.post { onAaNotResponding() } }
+            probe.onConnectionActiveChanged = { active -> onAaSessionActiveChanged?.invoke(active) }
             probe.start()
             openingAa = false
             main.post { if (!isReleased()) showAaSurface() }

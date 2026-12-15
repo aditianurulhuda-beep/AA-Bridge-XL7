@@ -26,6 +26,9 @@ The codebase is well-structured for a forked project with clear separation of co
 | Background mDNS cache for wireless | **Done, different approach** — `#33`: `CarAddressCache` (address scoped to its network) + `NetworkWatcher` re-resolves on address change only while a LAN session streams; no continuous background discovery (battery) | `wireless/CarAddressCache.kt`, `wireless/NetworkWatcher.kt` |
 | Dynamic bitrate adaptation | **Done (already in code; doc previously misstated it as fixed)** — push-mode lag lowers bitrate ×0.7 and restores it | `link/MirrorFramePump.kt:208-213`, `video/CarVideoEncoder.kt:34` |
 | `StateFlow` migration (`ConnectionStateHolder`) | Not started — still `object` + `@Volatile snapshot` + listeners | `connection/ConnectionState.kt:48` |
+| FGS microphone type only during an active AA session (§2.1) | **Done** — declared when the AA session comes up, dropped when it ends; standby, wireless search and the USB diagnostics never declare it | `service/UsbLinkForegroundService.kt`, `aa/AaSessionProbe.kt` |
+| Home polling: server backoff + event-driven connectivity (§2.2) | **Done** — server poll backs off 2 s → 10 s after 30 s waiting; hotspot/Bluetooth/Wi-Fi/mode refresh from `NetworkCallback` + AP/Bluetooth state broadcasts, no polling | `ui/HomeScreen.kt` |
+| `DiagnosticLogger` ring buffer (§2.3) | **Done** — last 500 written lines kept in memory (`recentLines()`), cleared with the log; no UI consumer yet | `diagnostics/DiagnosticLogger.kt` |
 
 Sections below keep their original analysis; treat "Current" values marked ✅ as already changed.
 
@@ -69,24 +72,24 @@ Sections below keep their original analysis; treat "Current" values marked ✅ a
 
 ### 2.1 Foreground Service Lifecycle
 
-- `UsbLinkForegroundService` declares `connectedDevice|microphone|location` in the manifest (`AndroidManifest.xml:96`). At runtime the location type is already conditional (wireless + SDK ≤ S_V2 + permission granted, `UsbLinkForegroundService.startForegroundWithMic`); the microphone type is added whenever `RECORD_AUDIO` is granted, not gated on an active AA session
-- **Optimization (still open)**: Drop the microphone type outside an active AA session; the location half is effectively done
+- `UsbLinkForegroundService` declares `connectedDevice|microphone|location` in the manifest (`AndroidManifest.xml:96`). At runtime the location type is conditional (wireless + SDK ≤ S_V2 + permission granted, `UsbLinkForegroundService.startForegroundSession`)
+- **Optimization**: ✅ Done — the microphone type is declared only while an AA session is up. `AaSessionProbe` reports its connection-active flips (before any media channel can open), the service reconciles by calling `startForeground` again, and the type is dropped when the session ends; standby, wireless search and the USB diagnostics never declare it. A background refusal of the microphone type still falls back to the remaining types instead of failing the session
 - **Location**: Only needed for Wi-Fi scanning (Android 12+ uses it at runtime via the permission check above)
 
 ### 2.2 Wake Locks & Polling
 
 | Component | Poll Interval | Optimization |
 |-----------|---------------|--------------|
-| `HomeScreen.rememberPolling` (server) | 2s (`CarSession.SERVER_POLL_MS`); loop is `RESUMED`-gated via `repeatOnLifecycle` | Back off to 10s after 30s of WAITING; use `ConnectivityManager.NetworkCallback` for Wi-Fi changes instead of polling — both still open for Home |
-| `HomeScreen.rememberConnectivityState` | 5s (`CONNECTIVITY_POLL_MS`), `RESUMED`-gated | Add `ConnectivityManager.NetworkCallback` for Wi-Fi in Home — still open. (`NetworkWatcher`, `#33`, uses `NetworkCallback` only for the streaming LAN session, not for Home state) |
+| `HomeScreen.rememberServerRunning` | `CarSession.SERVER_POLL_MS` (2s) while the server is up or newly waited-for; loop is `RESUMED`-gated via `repeatOnLifecycle` | ✅ Backoff done: after 30s of waiting for the AA server the poll interval backs off to 10s (`serverPollIntervalMs`); it returns to 2s as soon as the server is seen |
+| `HomeScreen.rememberConnectivityState` | Event-driven, no polling | ✅ Done: `ConnectivityManager.NetworkCallback` (default + Wi-Fi registrations) for station changes, plus `WIFI_AP_STATE_CHANGED` and `BluetoothAdapter.ACTION_STATE_CHANGED` broadcasts for the two inputs callbacks cannot see (the AP toggle never surfaces as a client network). Any event refreshes all four inputs. Registrations live with the composition, so changes while backgrounded are reflected on return |
 | `WirelessLink.rescan` | ✅ backoff 8 s → 16 s → 32 s (`#28`), reset on peer | Pause when app backgrounded — still open |
 | `AaSessionController.watchdogTick` | 5s | Already adaptive stall threshold; good |
 
 ### 2.3 Diagnostic Logging
 
 - `DiagnosticLogger` writes every log line to disk via single-thread executor (flushes when the queue empties)
-- **Optimization (ring buffer still open)**:
-  - Add in-memory ring buffer (last 500 lines) for immediate UI display — not implemented
+- **Optimization**:
+  - ✅ In-memory ring buffer (last 500 written lines, file order) for immediate UI display — `DiagnosticLogger.recentLines()`, cleared together with `clearAll()`. No UI consumes it yet
   - Batch flush every 1s or 4KB (already flushes on queue empty)
   - Compress old logs automatically (already zips on share)
 

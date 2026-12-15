@@ -31,6 +31,8 @@ class CarSession(
     private val accessory: UsbAccessory?,
     /** Wireless sessions hand the running Android Auto session to the next car link instead of closing it. */
     private val keepAndroidAuto: Boolean = false,
+    /** AA session up/down, forwarded to the service's foreground-type policy. */
+    private val onAaSessionActiveChanged: (Boolean) -> Unit = {},
     private val onEnded: (String, TransportEnd) -> Unit,
 ) : MirrorHost {
 
@@ -91,7 +93,7 @@ class CarSession(
             main,
             isReleased = { released },
             frameStats = { framePump.stats() },
-        )
+        ).also { it.onAaSessionActiveChanged = onAaSessionActiveChanged }
     }
 
 

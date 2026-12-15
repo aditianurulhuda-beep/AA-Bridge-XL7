@@ -120,6 +120,16 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
     @Volatile
     private var usbMetricsArmed = false
 
+    // Foreground-type policy (OPTIMIZATION_ANALYSIS §2.1): the microphone
+    // type is declared only while an AA session is up -- never for standby,
+    // wireless search, or the USB diagnostics. Written from the AA probe
+    // thread (via the session callback), reconciled on the main handler.
+    @Volatile private var aaSessionActive = false
+    @Volatile private var foregroundMic = false
+    @Volatile private var foregroundWireless = false
+    @Volatile private var foregroundStarted = false
+    @Volatile private var serviceEnded = false
+
     private val wirelessLog by lazy { DiagnosticLogger(this, "wireless") }
     private val phoneLog by lazy { DiagnosticLogger(this, "phone") }
     private val mediaLog by lazy { DiagnosticLogger(this, "media") }
@@ -150,7 +160,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
             handler.post { if (session === endedSession) onEnded(reason, end) }
         }
 
-    override fun startForegroundWireless() = startForegroundWithMic(wireless = true)
+    override fun startForegroundWireless() = startForegroundSession(wireless = true)
 
     override fun needsLocationForWireless(): Boolean = needsLocationForWifiDirect()
 
@@ -325,7 +335,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         // unplugged between the intent being sent and this running). Don't
         // let that take the whole app down.
         val started = try {
-            startForegroundWithMic()
+            startForegroundSession()
             true
         } catch (e: SecurityException) {
             Log.w(TAG, "startForeground(connectedDevice) refused -- accessory permission likely lapsed", e)
@@ -373,7 +383,15 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         onEnded: (CarSession, String, TransportEnd) -> Unit,
     ): CarSession {
         lateinit var s: CarSession
-        s = CarSession(this, accessory, keepAndroidAuto) { reason, end -> onEnded(s, reason, end) }
+        s = CarSession(
+            this,
+            accessory,
+            keepAndroidAuto,
+            onAaSessionActiveChanged = { active ->
+                aaSessionActive = active
+                handler.post { reconcileForegroundMicType() }
+            },
+        ) { reason, end -> onEnded(s, reason, end) }
         return s
     }
 
@@ -427,6 +445,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
     }
 
     override fun onDestroy() {
+        serviceEnded = true
         ConnectionMetrics.recordAttemptEnded(this)
         // Abnormal destroys skip cleanUp(): never leak the standby watcher,
         // its receivers, or its recheck loop past the service's life.
@@ -469,41 +488,77 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
     }
 
     /**
-     * Android 14 refuses a microphone-typed start from the background (transport reconnects run there),
-     * so fall back to connectedDevice alone rather than failing the session.
+     * (Re)declares the foreground types for a session start: connectedDevice
+     * always, location for Wi-Fi Direct (see [foregroundTypes]), and the
+     * microphone type only while an AA session is up ([micTypeWanted]) --
+     * standby, wireless search and the USB diagnostics never declare it.
+     * Later session flips redeclare via [reconcileForegroundMicType].
      */
-    private fun startForegroundWithMic(wireless: Boolean = false) {
+    private fun startForegroundSession(wireless: Boolean = false) {
+        foregroundWireless = wireless
+        applyForegroundTypes(wireless, withMic = micTypeWanted())
+    }
+
+    private fun micTypeWanted(): Boolean =
+        aaSessionActive &&
+            // The microphone type only exists from Android 11; on 10 it's an undeclared type and throws.
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+            checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+
+    /**
+     * Applies the microphone part of the type policy after an AA session flip.
+     * Runs off a probe callback, so a refusal here must not take the app down:
+     * the service keeps its previous types and the next session start retries.
+     */
+    private fun reconcileForegroundMicType() {
+        if (!foregroundStarted || serviceEnded) return
+        val wantMic = micTypeWanted()
+        if (wantMic == foregroundMic) return
+        runCatching { applyForegroundTypes(foregroundWireless, withMic = wantMic) }
+            .onFailure {
+                Log.w(TAG, "foreground type reconcile failed -- keeping previous types", it)
+                phoneLog.log("foreground type reconcile failed: ${it.javaClass.simpleName}")
+            }
+    }
+
+    /**
+     * Android 14 refuses a microphone-typed start from the background
+     * (transport reconnects run there), so a refused microphone type falls
+     * back to the remaining types rather than failing the session; a refusal
+     * of those still propagates to the caller (see handleStart).
+     */
+    private fun applyForegroundTypes(wireless: Boolean, withMic: Boolean) {
         val notification = FgsNotifications.build(
             this,
             ConnectionStateHolder.snapshot,
             standbyMode,
             wirelessController.targetName,
         )
-        val micGranted = checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
-            PackageManager.PERMISSION_GRANTED
-        // Wi-Fi Direct scans count as location access up to Android 12, so a reconnect mid-drive needs this type.
-        val location = if (wireless && needsLocationForWifiDirect() && hasFineLocation()) {
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-        } else {
-            0
-        }
-        // The microphone type only exists from Android 11; on 10 it's an undeclared type and throws.
-        if (micGranted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        val fineLocation = hasFineLocation()
+        if (withMic) {
             try {
                 startForeground(
                     NOTIFICATION_ID,
                     notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
-                        ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or location,
+                    foregroundTypes(wireless, Build.VERSION.SDK_INT, fineLocation, withMic = true),
                 )
-                phoneLog.log("service started with microphone")
+                foregroundMic = true
+                foregroundStarted = true
+                phoneLog.log("foreground microphone type declared (AA session active)")
                 return
             } catch (e: SecurityException) {
-                Log.w(TAG, "startForeground with microphone refused -- retrying connectedDevice only", e)
+                Log.w(TAG, "startForeground with microphone refused -- retrying without it", e)
             }
         }
-        phoneLog.log("service started without microphone (permission=$micGranted)")
-        startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or location)
+        startForeground(
+            NOTIFICATION_ID,
+            notification,
+            foregroundTypes(wireless, Build.VERSION.SDK_INT, fineLocation, withMic = false),
+        )
+        foregroundMic = false
+        foregroundStarted = true
+        phoneLog.log("foreground without microphone (aaSessionActive=$aaSessionActive)")
     }
 
     private fun needsLocationForWifiDirect() = Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2
@@ -566,7 +621,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         // per-network attempt budget for every entry path, including the
         // ACTION_STOP exit which never passes through disableStandby().
         AppSettings.setStandbyFailures(this, 0)
-        startForegroundWithMic(wireless = true)
+        startForegroundSession(wireless = true)
         standbyWatcher.register()
         if (standbyMode) standbyWatcher.maybeTrigger()
         // No snapshot change may follow (trigger waits), so sync the tile explicitly.
@@ -586,6 +641,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
     }
 
     private fun cleanUp() {
+        serviceEnded = true
         standbyWatcher.unregister()
         standbyMode = false
         AppSettings.setStandbyEnabled(this, false)
@@ -705,6 +761,30 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
                 PendingIntent.FLAG_IMMUTABLE,
             )
         internal const val SEARCH_TIMEOUT_MS = 90_000L
+
+        /**
+         * Foreground types for the service: connectedDevice always; location
+         * only for a Wi-Fi Direct wireless start on API ≤ 32 (scans counted
+         * as location access up to Android 12) with the permission granted,
+         * so a reconnect mid-drive keeps working; microphone only when
+         * [withMic] and on API ≥ 30 (the type does not exist below, and
+         * passing it throws).
+         */
+        internal fun foregroundTypes(
+            wireless: Boolean,
+            sdkInt: Int,
+            hasFineLocation: Boolean,
+            withMic: Boolean,
+        ): Int {
+            var types = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+            if (wireless && sdkInt <= Build.VERSION_CODES.S_V2 && hasFineLocation) {
+                types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+            }
+            if (withMic && sdkInt >= Build.VERSION_CODES.R) {
+                types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+            }
+            return types
+        }
 
         const val ACTION_START_SNIFFER = "dev.caraalink.service.action.START_SNIFFER"
         const val ACTION_START_ADB_PROBE = "dev.caraalink.service.action.START_ADB_PROBE"
