@@ -44,24 +44,6 @@
     <ID>MagicNumber:AaAudioPlayer.kt$AaAudioPlayer$10_000</ID>
     <ID>MagicNumber:AaAudioPlayer.kt$AaAudioPlayer$4</ID>
     <ID>MagicNumber:AaAudioPlayer.kt$AaAudioPlayer$4096</ID>
-    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$10</ID>
-    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$1000</ID>
-    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$11</ID>
-    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$12</ID>
-    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$13</ID>
-    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$14</ID>
-    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$16</ID>
-    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$16_000</ID>
-    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$200</ID>
-    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$3</ID>
-    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$3000</ID>
-    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$4</ID>
-    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$48_000</ID>
-    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$5</ID>
-    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$6</ID>
-    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$7</ID>
-    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$8</ID>
-    <ID>MagicNumber:AaDiscoveryServices.kt$AaDiscoveryServices$9</ID>
     <ID>MagicNumber:AaFraming.kt$AaFraming$0x03</ID>
     <ID>MagicNumber:AaFraming.kt$AaFraming$0x04</ID>
     <ID>MagicNumber:AaFraming.kt$AaFraming$0x08</ID>
@@ -456,29 +438,8 @@
     <ID>MagicNumber:UsbLinkForegroundService.kt$UsbLinkForegroundService.&lt;no name provided&gt;$30_000L</ID>
     <ID>MagicNumber:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$1024</ID>
     <ID>MagicNumber:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$16</ID>
-    <ID>MatchingDeclarationName:SettingsScreen.kt$SettingsDestination</ID>
-    <ID>MaxLineLength:AaTlsHandshakeTest.kt$AaTlsHandshakeTest$private</ID>
-    <ID>MaxLineLength:CarSessionReconnectTest.kt$CarSessionReconnectTest$CarSession.shouldInternalReconnect(CarLink.CABLE, released = false, end = TransportEnd.USER_STOP, retryCount = 0)</ID>
-    <ID>MaxLineLength:CarSessionReconnectTest.kt$CarSessionReconnectTest$CarSession.shouldInternalReconnect(CarLink.CABLE, released = true, end = TransportEnd.IO_FAILURE, retryCount = 0)</ID>
     <ID>MaxLineLength:DashParts.kt$Text(label.uppercase(), color = labelColor, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)</ID>
     <ID>MaxLineLength:DashParts.kt$fun</ID>
-    <ID>MaxLineLength:HomePrereqsTest.kt$HomePrereqsTest$assertEquals(false, homePrereqsReady(serverRunning = false, modeReady = true, bluetoothEnabled = true, usbMode = false))</ID>
-    <ID>MaxLineLength:HomePrereqsTest.kt$HomePrereqsTest$assertEquals(false, homePrereqsReady(serverRunning = false, modeReady = true, bluetoothEnabled = true, usbMode = true))</ID>
-    <ID>MaxLineLength:HomePrereqsTest.kt$HomePrereqsTest$assertEquals(false, homePrereqsReady(serverRunning = true, modeReady = false, bluetoothEnabled = true, usbMode = false))</ID>
-    <ID>MaxLineLength:HomePrereqsTest.kt$HomePrereqsTest$assertEquals(false, homePrereqsReady(serverRunning = true, modeReady = true, bluetoothEnabled = false, usbMode = false))</ID>
-    <ID>MaxLineLength:HomePrereqsTest.kt$HomePrereqsTest$assertEquals(true, homePrereqsReady(serverRunning = true, modeReady = false, bluetoothEnabled = false, usbMode = true))</ID>
-    <ID>MaxLineLength:HomePrereqsTest.kt$HomePrereqsTest$assertEquals(true, homePrereqsReady(serverRunning = true, modeReady = true, bluetoothEnabled = true, usbMode = false))</ID>
-    <ID>MaxLineLength:HomePrereqsTest.kt$HomePrereqsTest$prereqs(serverRunning = false, bluetoothEnabled = false, wireless = true, detectedMode = LanNetworkMode.NONE)</ID>
-    <ID>MaxLineLength:LanNetworkModeTest.kt$LanNetworkModeTest$assertEquals(LanNetworkMode.HOTSPOT, LanNetworkModeDetector.resolve(wlanAddressPresent = true, wifiActive = false))</ID>
-    <ID>MaxLineLength:LanNetworkModeTest.kt$LanNetworkModeTest$assertEquals(LanNetworkMode.NONE, LanNetworkModeDetector.resolve(wlanAddressPresent = false, wifiActive = false))</ID>
-    <ID>MaxLineLength:LaunchSourceTest.kt$LaunchSourceTest$assertEquals(LaunchSource.CAR_USB, LaunchSourceHolder.resolve(UsbManager.ACTION_USB_ACCESSORY_ATTACHED, fromHistory = false, sourceExtra = null))</ID>
-    <ID>MaxLineLength:LaunchSourceTest.kt$LaunchSourceTest$assertEquals(LaunchSource.MANUAL, LaunchSourceHolder.resolve(Intent.ACTION_MAIN, fromHistory = false, sourceExtra = null))</ID>
-    <ID>MaxLineLength:LaunchSourceTest.kt$LaunchSourceTest$assertEquals(LaunchSource.MANUAL, LaunchSourceHolder.resolve(Intent.ACTION_MAIN, fromHistory = true, sourceExtra = LaunchSourceHolder.SOURCE_QS_TILE))</ID>
-    <ID>MaxLineLength:LaunchSourceTest.kt$LaunchSourceTest$assertEquals(LaunchSource.MANUAL, LaunchSourceHolder.resolve(UsbManager.ACTION_USB_ACCESSORY_ATTACHED, fromHistory = true, sourceExtra = null))</ID>
-    <ID>MaxLineLength:LaunchSourceTest.kt$LaunchSourceTest$assertEquals(LaunchSource.MANUAL, LaunchSourceHolder.resolve(null, fromHistory = true, sourceExtra = LaunchSourceHolder.SOURCE_NOTIFICATION_RETRY))</ID>
-    <ID>MaxLineLength:LaunchSourceTest.kt$LaunchSourceTest$assertEquals(LaunchSource.NOTIFICATION_RETRY, LaunchSourceHolder.resolve(null, fromHistory = false, sourceExtra = LaunchSourceHolder.SOURCE_NOTIFICATION_RETRY))</ID>
-    <ID>MaxLineLength:LaunchSourceTest.kt$LaunchSourceTest$assertEquals(LaunchSource.QS_TILE, LaunchSourceHolder.resolve(Intent.ACTION_MAIN, fromHistory = false, sourceExtra = LaunchSourceHolder.SOURCE_QS_TILE))</ID>
-    <ID>MaxLineLength:QdFramesTest.kt$QdFramesTest$val qd = QdTransport(mock(UsbAccessoryConnection::class.java), mock(DiagnosticLogger::class.java), host) { _, _ -&gt; }</ID>
     <ID>NestedBlockDepth:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun feed(aacFrame: ByteArray)</ID>
     <ID>NestedBlockDepth:AaTlsHandshake.kt$AaTlsHandshake$fun handshake()</ID>
     <ID>NestedBlockDepth:AaTlsReceiver.kt$AaTlsReceiver$private fun runListen(cfg: Config, identity: AaIdentity.Loaded)</ID>

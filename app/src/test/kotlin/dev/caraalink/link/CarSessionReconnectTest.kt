@@ -43,10 +43,14 @@ class CarSessionReconnectTest {
     @Test
     fun userStopAndReleasedNeverReconnectInternally() {
         assertFalse(
-            CarSession.shouldInternalReconnect(CarLink.CABLE, released = false, end = TransportEnd.USER_STOP, retryCount = 0),
+            CarSession.shouldInternalReconnect(
+                CarLink.CABLE, released = false, end = TransportEnd.USER_STOP, retryCount = 0,
+            ),
         )
         assertFalse(
-            CarSession.shouldInternalReconnect(CarLink.CABLE, released = true, end = TransportEnd.IO_FAILURE, retryCount = 0),
+            CarSession.shouldInternalReconnect(
+                CarLink.CABLE, released = true, end = TransportEnd.IO_FAILURE, retryCount = 0,
+            ),
         )
     }
 

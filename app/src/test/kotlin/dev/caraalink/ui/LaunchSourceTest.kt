@@ -11,24 +11,66 @@ class LaunchSourceTest {
 
     @Test
     fun usbAttachFreshLaunchIsCar() {
-        assertEquals(LaunchSource.CAR_USB, LaunchSourceHolder.resolve(UsbManager.ACTION_USB_ACCESSORY_ATTACHED, fromHistory = false, sourceExtra = null))
+        assertEquals(
+            LaunchSource.CAR_USB,
+            LaunchSourceHolder.resolve(
+                UsbManager.ACTION_USB_ACCESSORY_ATTACHED,
+                fromHistory = false,
+                sourceExtra = null,
+            ),
+        )
     }
 
     @Test
     fun usbAttachFromHistoryIsManual() {
-        assertEquals(LaunchSource.MANUAL, LaunchSourceHolder.resolve(UsbManager.ACTION_USB_ACCESSORY_ATTACHED, fromHistory = true, sourceExtra = null))
+        assertEquals(
+            LaunchSource.MANUAL,
+            LaunchSourceHolder.resolve(
+                UsbManager.ACTION_USB_ACCESSORY_ATTACHED,
+                fromHistory = true,
+                sourceExtra = null,
+            ),
+        )
     }
 
     @Test
     fun tileAndNotificationExtrasResolve() {
-        assertEquals(LaunchSource.QS_TILE, LaunchSourceHolder.resolve(Intent.ACTION_MAIN, fromHistory = false, sourceExtra = LaunchSourceHolder.SOURCE_QS_TILE))
-        assertEquals(LaunchSource.NOTIFICATION_RETRY, LaunchSourceHolder.resolve(null, fromHistory = false, sourceExtra = LaunchSourceHolder.SOURCE_NOTIFICATION_RETRY))
+        assertEquals(
+            LaunchSource.QS_TILE,
+            LaunchSourceHolder.resolve(
+                Intent.ACTION_MAIN,
+                fromHistory = false,
+                sourceExtra = LaunchSourceHolder.SOURCE_QS_TILE,
+            ),
+        )
+        assertEquals(
+            LaunchSource.NOTIFICATION_RETRY,
+            LaunchSourceHolder.resolve(
+                null,
+                fromHistory = false,
+                sourceExtra = LaunchSourceHolder.SOURCE_NOTIFICATION_RETRY,
+            ),
+        )
     }
 
     @Test
     fun recentsRelaunchIsManualEvenWithQuickLaunchExtras() {
-        assertEquals(LaunchSource.MANUAL, LaunchSourceHolder.resolve(Intent.ACTION_MAIN, fromHistory = true, sourceExtra = LaunchSourceHolder.SOURCE_QS_TILE))
-        assertEquals(LaunchSource.MANUAL, LaunchSourceHolder.resolve(null, fromHistory = true, sourceExtra = LaunchSourceHolder.SOURCE_NOTIFICATION_RETRY))
+        assertEquals(
+            LaunchSource.MANUAL,
+            LaunchSourceHolder.resolve(
+                Intent.ACTION_MAIN,
+                fromHistory = true,
+                sourceExtra = LaunchSourceHolder.SOURCE_QS_TILE,
+            ),
+        )
+        assertEquals(
+            LaunchSource.MANUAL,
+            LaunchSourceHolder.resolve(
+                null,
+                fromHistory = true,
+                sourceExtra = LaunchSourceHolder.SOURCE_NOTIFICATION_RETRY,
+            ),
+        )
     }
 
     @Test
@@ -47,7 +89,14 @@ class LaunchSourceTest {
 
     @Test
     fun plainLauncherIntentIsManualAndNotAutoClose() {
-        assertEquals(LaunchSource.MANUAL, LaunchSourceHolder.resolve(Intent.ACTION_MAIN, fromHistory = false, sourceExtra = null))
+        assertEquals(
+            LaunchSource.MANUAL,
+            LaunchSourceHolder.resolve(
+                Intent.ACTION_MAIN,
+                fromHistory = false,
+                sourceExtra = null,
+            ),
+        )
         LaunchSourceHolder.current = LaunchSource.MANUAL
         assertFalse(LaunchSourceHolder.isAutoCloseEligible())
         LaunchSourceHolder.current = LaunchSource.CAR_USB
