@@ -14,12 +14,14 @@ import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionStateHolder
 import dev.caraalink.connection.WirelessPhase
 import dev.caraalink.settings.AppSettings
+import dev.caraalink.wireless.CarAddressCache
 import dev.caraalink.wireless.CarHello
 import dev.caraalink.wireless.CarMatch
 import dev.caraalink.wireless.LanLink
 import dev.caraalink.wireless.LanNetworkMode
 import dev.caraalink.wireless.LanNetworkModeDetector
 import dev.caraalink.wireless.NearbyDevice
+import dev.caraalink.wireless.NetworkWatcher
 import dev.caraalink.wireless.RememberedCar
 import dev.caraalink.wireless.WirelessLink
 import dev.caraalink.wireless.findCar
@@ -79,6 +81,14 @@ internal class WirelessSessionController(
     // retry a few times before giving up and letting the user tap Reconnect.
     private var wirelessReconnectAttempts = 0
     private var wirelessReconnectRunnable: Runnable? = null
+    /** Last known car address per network, so a DHCP move reconnects instead of re-searching. */
+    private val addressCache = CarAddressCache()
+    /**
+     * Watches the phone's own Wi-Fi address while a LAN session streams. Runs
+     * only in that window: mDNS stays stopped in between, so a long drive
+     * costs no discovery wake-ups but an address change is still caught.
+     */
+    private var networkWatcher: NetworkWatcher? = null
 
     /** True while the in-flight attempt was started by the standby watcher (for metrics). */
     var standbyTriggeredAttempt = false
@@ -313,6 +323,12 @@ internal class WirelessSessionController(
         // A LAN address is only valid for the current network; remembering it
         // would make the next drive scan Wi-Fi Direct for a stale IP.
         if (!lanMode) AppSettings.setWirelessCar(context, target)
+        if (lanMode) {
+            // Cache the address that actually worked, scoped to this network,
+            // and watch for it changing while we stream.
+            carHost?.first?.let { addressCache.remember(it, carPort, currentLanSignature()) }
+            startNetworkWatcher()
+        }
         ConnectionStateHolder.update { it.copy(wireless = WirelessPhase.IDLE, suggestion = null) }
         wirelessLog.log("streaming to '${target.name}' -- ${if (lanMode) "LAN" else "remembered"}")
     }
@@ -369,9 +385,13 @@ internal class WirelessSessionController(
             // Capture the cached car IP BEFORE closeWireless: it clears
             // SocketTransport.lastCarAddress, so reading it afterwards (the old
             // order) always missed tier-1 and fell back to a full scan.
-            val cachedCarIp = if (lanMode) SocketTransport.lastCarAddress else null
+            // The cache is preferred: it is scoped to this network, so an
+            // address from a different network never gets tried here.
+            val signature = currentLanSignature()
+            val remembered = if (lanMode) addressCache.recall(signature) else null
+            val cachedCarIp = remembered?.host ?: if (lanMode) SocketTransport.lastCarAddress else null
             // The car's last advertised hello port, for the tier-1 fast path below.
-            val cachedCarPort = carPort
+            val cachedCarPort = remembered?.port ?: carPort
             // Same for the target: closeWireless nulls it, but onWirelessStreaming
             // needs it when the reconnected car streams -- without restoring it
             // that callback returns early and the connect timeout kills the
@@ -466,6 +486,7 @@ internal class WirelessSessionController(
     fun closeWireless(disconnect: Boolean) {
         cancelWirelessReconnect()
         cancelWirelessTimeout()
+        stopNetworkWatcher()
         wirelessLink?.let {
             if (disconnect) it.disconnect()
             it.close()
@@ -493,6 +514,39 @@ internal class WirelessSessionController(
     private fun restartWirelessScan() {
         wirelessLink?.close()
         wirelessLink = WirelessLink(context, wirelessLog, wirelessListener).also { it.scan() }
+    }
+
+    /** Identity of the LAN the current attempt runs on; scopes the cached car address. */
+    private fun currentLanSignature(): String = LanNetworkModeDetector.signature(context)
+
+    /**
+     * Starts watching the phone's own LAN address for the duration of a LAN
+     * stream. When it changes the car's old address is stale even though the
+     * transport still looks alive, so we tear down and reconnect through the
+     * normal path -- which arms the connect timeout and falls back to a full
+     * scan. Discovery itself stays stopped between changes, so a long drive
+     * costs no wake-ups.
+     */
+    private fun startNetworkWatcher() {
+        if (!lanMode || networkWatcher != null) return
+        networkWatcher = NetworkWatcher(context) { newLocal ->
+            // Only a live, still-streaming LAN session cares; and only once per
+            // reconnect window -- a second address change during the backoff
+            // must not queue a second teardown.
+            if (!wirelessStreamed || host.isStopping || wirelessReconnectRunnable != null) {
+                return@NetworkWatcher
+            }
+            wirelessLog.log("LAN: phone address changed to $newLocal; reconnecting")
+            // The car's address on the old lease is meaningless now.
+            addressCache.clear()
+            wirelessReconnectAttempts = 0
+            scheduleWirelessReconnect()
+        }.also { it.start() }
+    }
+
+    private fun stopNetworkWatcher() {
+        networkWatcher?.stop()
+        networkWatcher = null
     }
 
     private fun armWirelessTimeout(ms: Long, onTimeout: () -> Unit) {
