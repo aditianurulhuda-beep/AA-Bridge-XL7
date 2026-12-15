@@ -106,7 +106,7 @@ class AaPreviewActivity : Activity() {
 
                 val target = AaSessionProbe.active
                     ?: AaSessionProbe(this@AaPreviewActivity, AaSessionProbe.Config(preview = true))
-                target.attachVideoSink { ts, nal -> decoder?.feed(ts, nal) }
+                target.attachVideoSink { ts, nal -> decoder?.feed(ts, nal)?.join() }
                 probe = target
                 if (AaSessionProbe.active == null) target.start()
             }
