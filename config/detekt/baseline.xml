@@ -438,13 +438,6 @@
     <ID>MagicNumber:UsbLinkForegroundService.kt$UsbLinkForegroundService.&lt;no name provided&gt;$30_000L</ID>
     <ID>MagicNumber:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$1024</ID>
     <ID>MagicNumber:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$16</ID>
-    <ID>MaxLineLength:LaunchSourceTest.kt$LaunchSourceTest$assertEquals(LaunchSource.CAR_USB, LaunchSourceHolder.resolve(UsbManager.ACTION_USB_ACCESSORY_ATTACHED, fromHistory = false, sourceExtra = null))</ID>
-    <ID>MaxLineLength:LaunchSourceTest.kt$LaunchSourceTest$assertEquals(LaunchSource.MANUAL, LaunchSourceHolder.resolve(Intent.ACTION_MAIN, fromHistory = false, sourceExtra = null))</ID>
-    <ID>MaxLineLength:LaunchSourceTest.kt$LaunchSourceTest$assertEquals(LaunchSource.MANUAL, LaunchSourceHolder.resolve(Intent.ACTION_MAIN, fromHistory = true, sourceExtra = LaunchSourceHolder.SOURCE_QS_TILE))</ID>
-    <ID>MaxLineLength:LaunchSourceTest.kt$LaunchSourceTest$assertEquals(LaunchSource.MANUAL, LaunchSourceHolder.resolve(UsbManager.ACTION_USB_ACCESSORY_ATTACHED, fromHistory = true, sourceExtra = null))</ID>
-    <ID>MaxLineLength:LaunchSourceTest.kt$LaunchSourceTest$assertEquals(LaunchSource.MANUAL, LaunchSourceHolder.resolve(null, fromHistory = true, sourceExtra = LaunchSourceHolder.SOURCE_NOTIFICATION_RETRY))</ID>
-    <ID>MaxLineLength:LaunchSourceTest.kt$LaunchSourceTest$assertEquals(LaunchSource.NOTIFICATION_RETRY, LaunchSourceHolder.resolve(null, fromHistory = false, sourceExtra = LaunchSourceHolder.SOURCE_NOTIFICATION_RETRY))</ID>
-    <ID>MaxLineLength:LaunchSourceTest.kt$LaunchSourceTest$assertEquals(LaunchSource.QS_TILE, LaunchSourceHolder.resolve(Intent.ACTION_MAIN, fromHistory = false, sourceExtra = LaunchSourceHolder.SOURCE_QS_TILE))</ID>
     <ID>NestedBlockDepth:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun feed(aacFrame: ByteArray)</ID>
     <ID>NestedBlockDepth:AaTlsHandshake.kt$AaTlsHandshake$fun handshake()</ID>
     <ID>NestedBlockDepth:AaTlsReceiver.kt$AaTlsReceiver$private fun runListen(cfg: Config, identity: AaIdentity.Loaded)</ID>
