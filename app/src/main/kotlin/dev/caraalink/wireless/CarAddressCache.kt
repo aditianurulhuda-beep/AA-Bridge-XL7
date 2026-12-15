@@ -1,13 +1,13 @@
 package dev.caraalink.wireless
 
 /**
- * The address the car was last reached at on a LAN, so a reconnect can go
- * straight back to it and a DHCP move can be told apart from a plain drop.
+ * Remembers the address a LAN session actually streamed from, scoped to the
+ * network it was seen on, so a reconnect can try that address first instead
+ * of running a full scan.
  *
- * Deliberately plain Kotlin (no Android types): the reconnect decisions it
- * feeds are the part worth unit-testing. The entry is scoped to the network
- * it was seen on -- an address from the home router means nothing on the
- * office one, and reusing it would burn the connect timeout on a dead IP.
+ * Scoping matters: an address learned on the home router means nothing on the
+ * office one, and reusing it would burn the whole connect timeout on a dead
+ * IP. Plain Kotlin on purpose -- the scoping rule is the part worth testing.
  */
 class CarAddressCache {
 
@@ -25,13 +25,6 @@ class CarAddressCache {
     @Synchronized
     fun recall(networkSignature: String): Entry? =
         entry?.takeIf { it.networkSignature == networkSignature }
-
-    /** True when the car now answers at a different address than the cached one. */
-    @Synchronized
-    fun hasMoved(host: String, networkSignature: String): Boolean {
-        val cached = entry?.takeIf { it.networkSignature == networkSignature } ?: return false
-        return !cached.host.equals(host, ignoreCase = true)
-    }
 
     @Synchronized
     fun clear() {

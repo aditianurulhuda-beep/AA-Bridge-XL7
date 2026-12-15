@@ -225,18 +225,6 @@ internal class WirelessSessionController(
     private val lanListener = object : LanLink.Listener {
         override fun onCarReachable(host: String, local: InetAddress?, port: Int) = onCarFound(host, local, port)
         override fun onWifiOff() = endWireless(WirelessPhase.WIFI_OFF)
-
-        /**
-         * The car answered at a new address while we already knew it on this
-         * network: a DHCP move, not a new search. Reconnect silently to it
-         * rather than leaving the user to tap Connect.
-         */
-        override fun onCarMoved(host: String, local: InetAddress?, port: Int) {
-            if (host.isBlank()) return
-            wirelessLog.log("car moved to $host:$port; reconnecting")
-            addressCache.remember(host, port, currentLanSignature())
-            onCarFound(host, local, port)
-        }
     }
 
     /** A car address is now known; say hello and wait for it to connect back to the mirror ports. */
@@ -519,13 +507,7 @@ internal class WirelessSessionController(
     /** Fresh LAN scan, replacing (and closing) any previous one. */
     private fun restartLanScan() {
         lanLink?.close()
-        lanLink = LanLink(
-            context,
-            wirelessLog,
-            lanListener,
-            networkSignature = currentLanSignature(),
-            cache = addressCache,
-        ).also { it.scan() }
+        lanLink = LanLink(context, wirelessLog, lanListener).also { it.scan() }
     }
 
     /** Fresh Wi-Fi Direct scan, replacing (and closing) any previous one. */
@@ -538,17 +520,22 @@ internal class WirelessSessionController(
     private fun currentLanSignature(): String = LanNetworkModeDetector.signature(context)
 
     /**
-     * Starts watching the phone's Wi-Fi address for the duration of a LAN
-     * stream. A change means the car's address is stale even though the
-     * transport still looks alive, so we re-run discovery once to pick up the
-     * new address -- the same path a reconnect takes, without polling.
+     * Starts watching the phone's own LAN address for the duration of a LAN
+     * stream. When it changes the car's old address is stale even though the
+     * transport still looks alive, so we tear down and reconnect through the
+     * normal path -- which arms the connect timeout and falls back to a full
+     * scan. Discovery itself stays stopped between changes, so a long drive
+     * costs no wake-ups.
      */
     private fun startNetworkWatcher() {
         if (!lanMode || networkWatcher != null) return
         networkWatcher = NetworkWatcher(context) { newLocal ->
-            wirelessLog.log("LAN: phone address changed to $newLocal; re-discovering car")
+            if (!wirelessStreamed || host.isStopping) return@NetworkWatcher
+            wirelessLog.log("LAN: phone address changed to $newLocal; reconnecting")
+            // The car's address on the old lease is meaningless now.
             addressCache.clear()
-            restartLanScan()
+            wirelessReconnectAttempts = 0
+            scheduleWirelessReconnect()
         }.also { it.start() }
     }
 

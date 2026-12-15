@@ -2,55 +2,69 @@ package dev.caraalink.wireless
 
 import android.content.Context
 import android.net.ConnectivityManager
-import android.net.LinkProperties
 import android.net.Network
-import android.net.NetworkCapabilities
-import android.net.NetworkRequest
+import android.os.Handler
+import android.os.Looper
 import dev.caraalink.diagnostics.logSwallowedFailure
-import java.net.Inet4Address
 
 /**
- * Watches the phone's Wi-Fi address while a LAN session streams and reports
- * when it changes. Event-driven on purpose: mDNS discovery stays stopped
- * between events, so a long drive costs no discovery wake-ups, yet a DHCP
- * renewal (the usual reason a connected car "disappears") is still noticed.
+ * Watches the phone's own LAN address while a session streams and reports
+ * when it changes, so a DHCP renewal can trigger a fresh discovery instead of
+ * leaving the car dialled at a stale address mid-drive.
  *
- * [onAddressChanged] fires only when the IPv4 on that network really changed
- * -- not on the many unrelated link-property callbacks Android emits (DNS
- * servers, routes, MTU), which would otherwise trigger pointless reconnects.
+ * Event-driven by construction: no timers, and no discovery runs in between,
+ * so a long drive adds no wake-ups -- only an already-registered system
+ * callback. [onAddressChanged] fires only when the address really changed,
+ * not on the unrelated network callbacks Android emits (DNS, routes, MTU).
+ *
+ * The address is read from the wlan/ap interfaces, not from the active
+ * network: in hotspot mode the active network is *cellular* while the car
+ * sits on the AP interface. [LanLink] dials from that same address, so this
+ * watcher must watch the same one.
  */
 internal class NetworkWatcher(
     private val context: Context,
     private val onAddressChanged: (newLocal: String) -> Unit,
 ) {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
+    private val main = Handler(Looper.getMainLooper())
     private var registered = false
     private var lastAddress: String? = null
 
     private val callback = object : ConnectivityManager.NetworkCallback() {
-        override fun onLinkPropertiesChanged(network: Network, props: LinkProperties) {
-            val address = props.usableIpv4()?.hostAddress ?: return
-            // The first report only records the baseline; reconnecting there
-            // would fire right after every successful connect.
-            val previous = lastAddress
-            lastAddress = address
-            if (previous != null && previous != address) onAddressChanged(address)
+        override fun onLinkPropertiesChanged(network: Network, props: android.net.LinkProperties) {
+            checkForChange()
+        }
+
+        override fun onAvailable(network: Network) {
+            // A new network can mean a new address. Going through the same
+            // comparison keeps a switch from firing as a change off a stale
+            // baseline, and still catches a real move.
+            checkForChange()
         }
 
         override fun onLost(network: Network) {
-            // Network gone: nothing left to watch. The transport fails on its
-            // own and its reconnect path takes over from here.
-            stop()
+            // Network gone: nothing left to watch. Unregister off the callback
+            // thread -- unregistering from inside a callback can deadlock.
+            main.post { stop() }
         }
     }
 
-    /** Starts watching; a no-op when already watching or no Wi-Fi is up. */
+    /** Compares the current LAN address against the last one seen. */
+    private fun checkForChange() {
+        val address = lanAddress() ?: return
+        val previous = lastAddress
+        lastAddress = address
+        if (previous != null && previous != address) onAddressChanged(address)
+    }
+
+    /** Starts watching; a no-op when already watching or no LAN address is up. */
     fun start() {
-        val cm = connectivity
-        val network = cm?.activeNetwork
-        if (registered || cm == null || network == null) return
-        lastAddress = cm.getLinkProperties(network)?.usableIpv4()?.hostAddress
-        runCatching { cm.registerNetworkCallback(request, callback) }
+        if (registered) return
+        val cm = connectivity ?: return
+        // Baseline first, so the first callback is not mistaken for a change.
+        lastAddress = lanAddress()
+        runCatching { cm.registerDefaultNetworkCallback(callback) }
             .onSuccess { registered = true }
             .logSwallowedFailure(context, "network-watcher")
     }
@@ -63,14 +77,11 @@ internal class NetworkWatcher(
         lastAddress = null
     }
 
+    private fun lanAddress(): String? =
+        firstUsableIpv4(networkInterfaceSnapshot(), LAN_INTERFACE_PREFIXES)?.hostAddress
+
     private companion object {
-        val request: NetworkRequest = NetworkRequest.Builder()
-            .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
-            .build()
+        /** The interfaces [LanLink] dials from: Wi-Fi station and the phone's own AP. */
+        val LAN_INTERFACE_PREFIXES = listOf("wlan", "ap")
     }
 }
-
-/** The address a LAN reconnect would use: first non-loopback, non-link-local IPv4. */
-internal fun LinkProperties.usableIpv4(): Inet4Address? =
-    linkAddresses.mapNotNull { it.address as? Inet4Address }
-        .firstOrNull { !it.isLoopbackAddress && !it.isLinkLocalAddress }
