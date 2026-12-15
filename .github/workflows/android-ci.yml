@@ -46,7 +46,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: "~/.android/build-cache"
-          key: "android-build-cache-${{ runner.os }}-${{ hashFiles('app/build.gradle.kts', 'build.gradle.kts') }}"
+          key: "android-build-cache-${{ runner.os }}-android34-${{ hashFiles('app/build.gradle.kts', 'build.gradle.kts', 'gradle.properties') }}"
           restore-keys: |
             android-build-cache-${{ runner.os }}-
 
@@ -225,6 +225,11 @@ jobs:
       - name: Check every job passed
         run: |
           results="${{ join(needs.*.result, ' ') }}"
+          # Collapse any empty segments (e.g. a job with no result) so the
+          # loop below sees exactly one token per reported job; a skipped
+          # job still arrives as the literal token "skipped" and fails.
+          read -r -a result_words <<< "$results"
+          results="${result_words[*]}"
           echo "job results: ${results:-<none>}"
           if [ -z "$results" ]; then
             echo "::error::no job results collected"
