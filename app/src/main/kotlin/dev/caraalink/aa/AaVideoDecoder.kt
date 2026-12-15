@@ -82,9 +82,11 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
             } else {
                 dev.caraalink.diagnostics.PerfStats.recordAaFrame(nal.size)
                 // A buffer may already be waiting from an earlier callback.
+                // If the codec rejects it, drop the frame like the old poll
+                // loop did instead of retrying with the next callback.
                 val index = freeIndices.removeFirstOrNull()
-                if (index != null && queueInput(c, index, timestampUs, nal)) {
-                    future.complete(true)
+                if (index != null) {
+                    future.complete(queueInput(c, index, timestampUs, nal))
                     false
                 } else {
                     pendingFeeds.addLast(PendingFeed(timestampUs, nal, future))
@@ -100,13 +102,14 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
         try {
             future.get(INPUT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
         } catch (_: TimeoutException) {
-            // The callback may still own this feed; cancel it so the stale
-            // frame is skipped instead of being queued late.
-            future.cancel(false)
+            // Cancel under the same lock the callback uses, so a feed that is
+            // being handed a buffer right now cannot be queued after a newer
+            // frame -- the callback sees isDone and skips it instead.
+            synchronized(lock) { future.cancel(false) }
             dev.caraalink.diagnostics.PerfStats.aaDecoderMisses++
             false
         } catch (_: InterruptedException) {
-            future.cancel(false)
+            synchronized(lock) { future.cancel(false) }
             Thread.currentThread().interrupt()
             false
         } catch (e: ExecutionException) {
@@ -179,6 +182,9 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
         override fun onError(codec: MediaCodec, e: MediaCodec.CodecException) {
             Log.w(TAG, "decoder error", e)
             synchronized(lock) {
+                // The codec must be released after an error: fail feeds fast
+                // instead of letting each one wait out the input timeout.
+                stopping = true
                 while (true) {
                     val pending = pendingFeeds.removeFirstOrNull() ?: break
                     pending.future.complete(false)
