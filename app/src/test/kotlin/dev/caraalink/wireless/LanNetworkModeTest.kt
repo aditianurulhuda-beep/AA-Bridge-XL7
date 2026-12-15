@@ -13,7 +13,10 @@ class LanNetworkModeTest {
 
     @Test
     fun wlanAddressWithoutWifiTransportMeansHotspot() {
-        assertEquals(LanNetworkMode.HOTSPOT, LanNetworkModeDetector.resolve(wlanAddressPresent = true, wifiActive = false))
+        assertEquals(
+            LanNetworkMode.HOTSPOT,
+            LanNetworkModeDetector.resolve(wlanAddressPresent = true, wifiActive = false),
+        )
     }
 
     @Test
@@ -23,7 +26,10 @@ class LanNetworkModeTest {
 
     @Test
     fun neitherMeansNone() {
-        assertEquals(LanNetworkMode.NONE, LanNetworkModeDetector.resolve(wlanAddressPresent = false, wifiActive = false))
+        assertEquals(
+            LanNetworkMode.NONE,
+            LanNetworkModeDetector.resolve(wlanAddressPresent = false, wifiActive = false),
+        )
     }
 
     @Test
