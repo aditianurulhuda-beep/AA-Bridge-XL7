@@ -134,8 +134,13 @@ fun SettingsScreen(
                     tag = UiTags.SETTINGS_ABOUT,
                     onClick = { onNavigateDestination(SettingsDestination.ABOUT) },
                 )
-                SettingsRow(painterResource(R.drawable.ic_tune), stringResource(R.string.pref_developer_tools_title)) {
-                    onNavigateDestination(SettingsDestination.DEV_TOOLS)
+                if (BuildConfig.DEBUG) {
+                    SettingsRow(
+                        painterResource(R.drawable.ic_tune),
+                        stringResource(R.string.pref_developer_tools_title),
+                    ) {
+                        onNavigateDestination(SettingsDestination.DEV_TOOLS)
+                    }
                 }
                 CarProfilesRow(onProfileLoaded = { prefsEpoch++ })
             }
@@ -736,9 +741,11 @@ private fun AdvancedTogglesSection() {
         updateAutoCheck = v
         AppSettings.setUpdateAutoCheck(context, v)
     }
-    AdvancedSwitchRow(R.string.pref_debug_overlay_title, debugOverlay) { v ->
-        debugOverlay = v
-        AppSettings.setDebugOverlay(context, v)
+    if (BuildConfig.DEBUG) {
+        AdvancedSwitchRow(R.string.pref_debug_overlay_title, debugOverlay) { v ->
+            debugOverlay = v
+            AppSettings.setDebugOverlay(context, v)
+        }
     }
     AdvancedSwitchRow(R.string.pref_crash_log_title, autoSaveCrashLog) { v ->
         autoSaveCrashLog = v
