@@ -292,6 +292,12 @@
     <ID>MagicNumber:NightMode.kt$NightMode$280.460</ID>
     <ID>MagicNumber:NightMode.kt$NightMode$357.528</ID>
     <ID>MagicNumber:NightMode.kt$NightMode$86_400_000.0</ID>
+    <ID>MagicNumber:PerfStats.kt$FrameRateCounter$1000</ID>
+    <ID>MagicNumber:PerfStats.kt$FrameRateCounter$1000f</ID>
+    <ID>MagicNumber:PerfStats.kt$FrameRateCounter$8f</ID>
+    <ID>MagicNumber:PerfStats.kt$PerfStats$11f</ID>
+    <ID>MagicNumber:PerfStats.kt$PerfStats$6</ID>
+    <ID>MagicNumber:PerfStats.kt$PerfStats.&lt;no name provided&gt;$500</ID>
     <ID>MagicNumber:PxcChannel.kt$PxcChannel$0x10430</ID>
     <ID>MagicNumber:PxcChannel.kt$PxcChannel$0x10750</ID>
     <ID>MagicNumber:PxcChannel.kt$PxcChannel$1000</ID>
