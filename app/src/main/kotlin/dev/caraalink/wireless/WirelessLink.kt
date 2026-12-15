@@ -48,6 +48,9 @@ class WirelessLink(
     private var closed = false
     private var groupFormed = false
 
+    /** Grows 8 s → 16 s → 32 s while scans find no peers; reset as soon as one appears. */
+    private var rescanMs = RESCAN_MS
+
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, intent: Intent) {
             if (closed) return
@@ -71,7 +74,8 @@ class WirelessLink(
         override fun run() {
             if (!scanning || closed) return
             manager.discoverPeers(channel, logged("scan"))
-            main.postDelayed(this, RESCAN_MS)
+            main.postDelayed(this, rescanMs)
+            rescanMs = (rescanMs * 2).coerceAtMost(RESCAN_MAX_MS)
         }
     }
 
@@ -88,10 +92,11 @@ class WirelessLink(
         }
     }
 
-    /** Scans now and again every 8 s until [connect] or [close]. */
+    /** Scans now, then backs off 8 s → 16 s → 32 s until a peer shows up, [connect] or [close]. */
     fun scan() {
         if (scanning || closed) return
         scanning = true
+        rescanMs = RESCAN_MS
         rescan.run()
     }
 
@@ -134,6 +139,14 @@ class WirelessLink(
             NearbyDevice(d.deviceName, d.deviceAddress, isCarType(d.primaryDeviceType))
         }
         listener.onPeers(peers)
+        if (peers.isNotEmpty() && rescanMs != RESCAN_MS) {
+            rescanMs = RESCAN_MS
+            // The pending tick was scheduled with the backed-off delay; bring it forward.
+            if (scanning) {
+                main.removeCallbacks(rescan)
+                main.postDelayed(rescan, RESCAN_MS)
+            }
+        }
     }
 
     private fun onConnectionInfo(info: WifiP2pInfo) {
@@ -195,6 +208,7 @@ class WirelessLink(
 
     companion object {
         private const val RESCAN_MS = 8_000L
+        private const val RESCAN_MAX_MS = 32_000L
 
         /** The phone's own address on the Wi-Fi Direct interface, so the hello leaves through it. */
         fun p2pAddress(): Inet4Address? = runCatching {
