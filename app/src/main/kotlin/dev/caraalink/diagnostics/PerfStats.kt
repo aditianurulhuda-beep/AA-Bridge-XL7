@@ -17,6 +17,10 @@ import dev.caraalink.settings.AppSettings
  * already produces/consumes, same as any app's own FPS counter.
  */
 private class FrameRateCounter {
+    companion object {
+        private const val WINDOW_MS = 1000
+        private const val BITS_PER_BYTE = 8
+    }
     private var windowStart = 0L
     private var count = 0
     private var bytes = 0L
@@ -30,9 +34,9 @@ private class FrameRateCounter {
         count++
         bytes += size
         val elapsed = now - windowStart
-        if (elapsed >= 1000) {
-            fps = count * 1000f / elapsed
-            kbps = bytes * 8f / elapsed // bytes/ms * 8 = kbit/s
+        if (elapsed >= WINDOW_MS) {
+            fps = count * WINDOW_MS.toFloat() / elapsed
+            kbps = bytes * BITS_PER_BYTE.toFloat() / elapsed // bytes/ms * 8 = kbit/s
             windowStart = now
             count = 0
             bytes = 0
@@ -41,6 +45,10 @@ private class FrameRateCounter {
 }
 
 object PerfStats {
+    private const val HUD_TEXT_SIZE_SP = 11f
+    private const val HUD_PADDING_DP = 6
+    private const val HUD_PADDING_SMALL_DP = 2
+    private const val TICK_MS = 500L
     private val mirror = FrameRateCounter()
     private val aa = FrameRateCounter()
     @Volatile var mirrorFramesDropped = 0L
@@ -72,14 +80,17 @@ object PerfStats {
         val text = TextView(context).apply {
             setTextColor(0xFF9AFF9A.toInt())
             setBackgroundColor(0x99000000.toInt())
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
-            setPadding(dp(context, 6), dp(context, 2), dp(context, 6), dp(context, 2))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, HUD_TEXT_SIZE_SP)
+            setPadding(
+                dp(context, HUD_PADDING_DP), dp(context, HUD_PADDING_SMALL_DP),
+                dp(context, HUD_PADDING_DP), dp(context, HUD_PADDING_SMALL_DP),
+            )
         }
         val handler = Handler(Looper.getMainLooper())
         val tick = object : Runnable {
             override fun run() {
                 text.text = summary()
-                handler.postDelayed(this, 500)
+                handler.postDelayed(this, TICK_MS)
             }
         }
         text.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
