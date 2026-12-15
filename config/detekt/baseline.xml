@@ -441,13 +441,6 @@
     <ID>MaxLineLength:AaTlsHandshakeTest.kt$AaTlsHandshakeTest$private</ID>
     <ID>MaxLineLength:CarSessionReconnectTest.kt$CarSessionReconnectTest$CarSession.shouldInternalReconnect(CarLink.CABLE, released = false, end = TransportEnd.USER_STOP, retryCount = 0)</ID>
     <ID>MaxLineLength:CarSessionReconnectTest.kt$CarSessionReconnectTest$CarSession.shouldInternalReconnect(CarLink.CABLE, released = true, end = TransportEnd.IO_FAILURE, retryCount = 0)</ID>
-    <ID>MaxLineLength:HomePrereqsTest.kt$HomePrereqsTest$assertEquals(false, homePrereqsReady(serverRunning = false, modeReady = true, bluetoothEnabled = true, usbMode = false))</ID>
-    <ID>MaxLineLength:HomePrereqsTest.kt$HomePrereqsTest$assertEquals(false, homePrereqsReady(serverRunning = false, modeReady = true, bluetoothEnabled = true, usbMode = true))</ID>
-    <ID>MaxLineLength:HomePrereqsTest.kt$HomePrereqsTest$assertEquals(false, homePrereqsReady(serverRunning = true, modeReady = false, bluetoothEnabled = true, usbMode = false))</ID>
-    <ID>MaxLineLength:HomePrereqsTest.kt$HomePrereqsTest$assertEquals(false, homePrereqsReady(serverRunning = true, modeReady = true, bluetoothEnabled = false, usbMode = false))</ID>
-    <ID>MaxLineLength:HomePrereqsTest.kt$HomePrereqsTest$assertEquals(true, homePrereqsReady(serverRunning = true, modeReady = false, bluetoothEnabled = false, usbMode = true))</ID>
-    <ID>MaxLineLength:HomePrereqsTest.kt$HomePrereqsTest$assertEquals(true, homePrereqsReady(serverRunning = true, modeReady = true, bluetoothEnabled = true, usbMode = false))</ID>
-    <ID>MaxLineLength:HomePrereqsTest.kt$HomePrereqsTest$prereqs(serverRunning = false, bluetoothEnabled = false, wireless = true, detectedMode = LanNetworkMode.NONE)</ID>
     <ID>MaxLineLength:LaunchSourceTest.kt$LaunchSourceTest$assertEquals(LaunchSource.CAR_USB, LaunchSourceHolder.resolve(UsbManager.ACTION_USB_ACCESSORY_ATTACHED, fromHistory = false, sourceExtra = null))</ID>
     <ID>MaxLineLength:LaunchSourceTest.kt$LaunchSourceTest$assertEquals(LaunchSource.MANUAL, LaunchSourceHolder.resolve(Intent.ACTION_MAIN, fromHistory = false, sourceExtra = null))</ID>
     <ID>MaxLineLength:LaunchSourceTest.kt$LaunchSourceTest$assertEquals(LaunchSource.MANUAL, LaunchSourceHolder.resolve(Intent.ACTION_MAIN, fromHistory = true, sourceExtra = LaunchSourceHolder.SOURCE_QS_TILE))</ID>

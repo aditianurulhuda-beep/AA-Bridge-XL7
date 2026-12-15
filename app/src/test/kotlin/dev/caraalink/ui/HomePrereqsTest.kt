@@ -25,7 +25,12 @@ class HomePrereqsTest {
             R.string.hint_turn_on_aa_server,
             workflowHint(
                 HomeState.SEARCHING,
-                prereqs(serverRunning = false, bluetoothEnabled = false, wireless = true, detectedMode = LanNetworkMode.NONE),
+                prereqs(
+                serverRunning = false,
+                bluetoothEnabled = false,
+                wireless = true,
+                detectedMode = LanNetworkMode.NONE,
+            ),
                 conn(CarLink.NONE),
             ),
         )
@@ -102,16 +107,46 @@ class HomePrereqsTest {
 
     @Test
     fun homeReadyForCableNeedsOnlyTheServer() {
-        assertEquals(true, homePrereqsReady(serverRunning = true, modeReady = false, bluetoothEnabled = false, usbMode = true))
-        assertEquals(false, homePrereqsReady(serverRunning = false, modeReady = true, bluetoothEnabled = true, usbMode = true))
+        assertEquals(true, homePrereqsReady(
+serverRunning = true,
+modeReady = false,
+bluetoothEnabled = false,
+usbMode = true)
+)
+        assertEquals(false, homePrereqsReady(
+serverRunning = false,
+modeReady = true,
+bluetoothEnabled = true,
+usbMode = true)
+)
     }
 
     @Test
     fun homeReadyForWirelessNeedsServerNetworkAndBluetooth() {
-        assertEquals(true, homePrereqsReady(serverRunning = true, modeReady = true, bluetoothEnabled = true, usbMode = false))
-        assertEquals(false, homePrereqsReady(serverRunning = true, modeReady = false, bluetoothEnabled = true, usbMode = false))
-        assertEquals(false, homePrereqsReady(serverRunning = true, modeReady = true, bluetoothEnabled = false, usbMode = false))
-        assertEquals(false, homePrereqsReady(serverRunning = false, modeReady = true, bluetoothEnabled = true, usbMode = false))
+        assertEquals(true, homePrereqsReady(
+serverRunning = true,
+modeReady = true,
+bluetoothEnabled = true,
+usbMode = false)
+)
+        assertEquals(false, homePrereqsReady(
+serverRunning = true,
+modeReady = false,
+bluetoothEnabled = true,
+usbMode = false)
+)
+        assertEquals(false, homePrereqsReady(
+serverRunning = true,
+modeReady = true,
+bluetoothEnabled = false,
+usbMode = false)
+)
+        assertEquals(false, homePrereqsReady(
+serverRunning = false,
+modeReady = true,
+bluetoothEnabled = true,
+usbMode = false)
+)
     }
 
     @Test
