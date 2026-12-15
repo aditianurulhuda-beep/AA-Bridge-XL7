@@ -38,11 +38,20 @@ class LanLink(
     private val context: Context,
     private val logger: DiagnosticLogger,
     private val listener: Listener,
+    /** Network whose cached car address may be compared against a new one. */
+    private val networkSignature: String = "",
+    private val cache: CarAddressCache? = null,
 ) {
     interface Listener {
         /** [port] is the port the car advertised over mDNS, or the hello port for a subnet probe. */
         fun onCarReachable(host: String, local: InetAddress?, port: Int)
         fun onWifiOff()
+        /**
+         * The car now answers at [host] although the cached address for this
+         * network was different: a DHCP move, not a fresh search. The owner
+         * reconnects straight to it instead of waiting for the user to tap.
+         */
+        fun onCarMoved(host: String, local: InetAddress?, port: Int) = Unit
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -83,9 +92,17 @@ class LanLink(
 
     private fun report(host: String, local: InetAddress, port: Int) {
         if (!found.compareAndSet(false, true) || closed) return
-        logger.log("LAN: candidate car at $host:$port")
+        // A cached address that differs means the car moved (DHCP renewal),
+        // not that we found a new one -- the owner can reconnect silently.
+        val moved = cache?.hasMoved(host, networkSignature) == true
+        logger.log(
+            if (moved) "LAN: car moved to $host:$port" else "LAN: candidate car at $host:$port",
+        )
         stopMdns()
-        main.post { if (!closed) listener.onCarReachable(host, local, port) }
+        main.post {
+            if (closed) return@post
+            if (moved) listener.onCarMoved(host, local, port) else listener.onCarReachable(host, local, port)
+        }
     }
 
     /** CarbitLink's own wireless transport advertises this service type. */
