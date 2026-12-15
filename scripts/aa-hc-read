@@ -7,6 +7,8 @@
 
 set -euo pipefail
 
+# jq is optional: used only for JSON pretty-print, falls back to cat if absent
+
 DELETE=false
 RAW=false
 FILE=""
