@@ -441,8 +441,6 @@
     <ID>MaxLineLength:AaTlsHandshakeTest.kt$AaTlsHandshakeTest$private</ID>
     <ID>MaxLineLength:CarSessionReconnectTest.kt$CarSessionReconnectTest$CarSession.shouldInternalReconnect(CarLink.CABLE, released = false, end = TransportEnd.USER_STOP, retryCount = 0)</ID>
     <ID>MaxLineLength:CarSessionReconnectTest.kt$CarSessionReconnectTest$CarSession.shouldInternalReconnect(CarLink.CABLE, released = true, end = TransportEnd.IO_FAILURE, retryCount = 0)</ID>
-    <ID>MaxLineLength:DashParts.kt$Text(label.uppercase(), color = labelColor, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)</ID>
-    <ID>MaxLineLength:DashParts.kt$fun</ID>
     <ID>MaxLineLength:HomePrereqsTest.kt$HomePrereqsTest$assertEquals(false, homePrereqsReady(serverRunning = false, modeReady = true, bluetoothEnabled = true, usbMode = false))</ID>
     <ID>MaxLineLength:HomePrereqsTest.kt$HomePrereqsTest$assertEquals(false, homePrereqsReady(serverRunning = false, modeReady = true, bluetoothEnabled = true, usbMode = true))</ID>
     <ID>MaxLineLength:HomePrereqsTest.kt$HomePrereqsTest$assertEquals(false, homePrereqsReady(serverRunning = true, modeReady = false, bluetoothEnabled = true, usbMode = false))</ID>
@@ -508,5 +506,7 @@
     <ID>TooManyFunctions:UpdateChecker.kt$UpdateChecker</ID>
     <ID>TooManyFunctions:UsbLinkForegroundService.kt$UsbLinkForegroundService : ServiceHost</ID>
     <ID>TooManyFunctions:WirelessSessionController.kt$WirelessSessionController</ID>
+      <ID>MaxLineLength:DashParts.kt$Text(label.uppercase(), color = labelColor, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)</ID>
+      <ID>MaxLineLength:DashParts.kt$fun</ID>
   </CurrentIssues>
 </SmellBaseline>
