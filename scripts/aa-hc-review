@@ -12,6 +12,13 @@
 
 set -euo pipefail
 
+# Dependencies
+for dep in hc; do
+  command -v "$dep" >/dev/null 2>&1 || { echo "Error: required command '$dep' not found" >&2; exit 1; }
+done
+OPENCODE_CMD="${OPENCODE_CMD:-opencode}"
+command -v "$OPENCODE_CMD" >/dev/null 2>&1 || { echo "Error: required command '$OPENCODE_CMD' not found" >&2; exit 1; }
+
 SPACE="review"
 TAB="xl7-reviewer"
 OUTPUT_DIR=".review-results"
@@ -91,7 +98,7 @@ SHA=$(git rev-parse --short HEAD 2>/dev/null || echo "no-git")
 OUTPUT_FILE="${OUTPUT_DIR}/review-${TIMESTAMP}-${SHA}.${FORMAT}"
 
 # Build command
-CMD=(opencode run --agent xl7-reviewer --auto)
+CMD=("$OPENCODE_CMD" run --agent xl7-reviewer --auto)
 if [[ "$FORMAT" == "json" ]]; then
   CMD+=(--format json)
 fi

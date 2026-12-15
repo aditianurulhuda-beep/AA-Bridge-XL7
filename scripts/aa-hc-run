@@ -11,6 +11,11 @@
 
 set -euo pipefail
 
+# Dependencies
+for dep in hc jq; do
+  command -v "$dep" >/dev/null 2>&1 || { echo "Error: required command '$dep' not found" >&2; exit 1; }
+done
+
 SPACE="review"
 TAB="auto"
 CAPTURE_OUTPUT=false
@@ -97,15 +102,15 @@ else
 fi
 HC_PID=$!
 
-# Wait briefly for terminal to register
-sleep 0.3
-
-# Get terminal address
-TERM_ADDR=$(hc ls --json 2>/dev/null | jq -r ".terminals[] | select(.name == \"$TERM_NAME\") | .address" 2>/dev/null || true)
-
-if [[ -z "$TERM_ADDR" || "$TERM_ADDR" == "null" ]]; then
-  TERM_ADDR=$(hc ls --json 2>/dev/null | jq -r '.terminals[-1].address' 2>/dev/null || true)
-fi
+# Poll for terminal address (retry loop to avoid race with registration)
+TERM_ADDR=""
+for attempt in 1 2 3 4 5; do
+  TERM_ADDR=$(hc ls --json 2>/dev/null | jq -r ".terminals[] | select(.name == \"$TERM_NAME\") | .address" 2>/dev/null || true)
+  if [[ -n "$TERM_ADDR" && "$TERM_ADDR" != "null" ]]; then
+    break
+  fi
+  sleep 0.2
+done
 
 if [[ -z "$TERM_ADDR" || "$TERM_ADDR" == "null" ]]; then
   echo "Warning: Could not find terminal address. Running in background (PID: $HC_PID)." >&2
