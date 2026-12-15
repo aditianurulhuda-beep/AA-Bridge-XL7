@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# aa-hc-run — start a detached hc terminal for review/parallel work
+# Usage: aa-hc-run [--space <id>] [--tab <id>] [--capture-output] [--output-dir <dir>] [--auto-cleanup] [--cleanup-days <n>] -- <command> [args...]
+#   --space <id>         herdr space label (default: "review")
+#   --tab <id>           herdr tab label (default: "auto")
+#   --capture-output     capture stdout/stderr to file and print file path
+#   --output-dir <dir>   output directory for captured output (default: ".aa-hc-run-output")
+#   --auto-cleanup       auto-run cleanup after completion (background)
+#   --cleanup-days <n>   days threshold for cleanup (default: 1)
+#   --help               show this help
+
+set -euo pipefail
+
+SPACE="review"
+TAB="auto"
+CAPTURE_OUTPUT=false
+OUTPUT_DIR=".aa-hc-run-output"
+AUTO_CLEANUP=false
+CLEANUP_DAYS=1
+COMMAND=()
+
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --space)
+      SPACE="$2"
+      shift 2
+      ;;
+    --tab)
+      TAB="$2"
+      shift 2
+      ;;
+    --capture-output)
+      CAPTURE_OUTPUT=true
+      shift
+      ;;
+    --output-dir)
+      OUTPUT_DIR="$2"
+      shift 2
+      ;;
+    --auto-cleanup)
+      AUTO_CLEANUP=true
+      shift
+      ;;
+    --cleanup-days)
+      CLEANUP_DAYS="$2"
+      shift 2
+      ;;
+    --help|-h)
+      echo "Usage: aa-hc-run [--space <id>] [--tab <id>] [--capture-output] [--output-dir <dir>] [--auto-cleanup] [--cleanup-days <n>] -- <command> [args...]"
+      echo "  --space <id>         herdr space label (default: \"review\")"
+      echo "  --tab <id>           herdr tab label (default: \"auto\")"
+      echo "  --capture-output     capture stdout/stderr to file and print file path"
+      echo "  --output-dir <dir>   output directory (default: \".aa-hc-run-output\")"
+      echo "  --auto-cleanup       auto-run cleanup after completion (background)"
+      echo "  --cleanup-days <n>   days threshold for cleanup (default: 1)"
+      echo "  --help               show this help"
+      echo ""
+      echo "After starting, run in herdr (new tab/split): hc attach <address>"
+      exit 0
+      ;;
+    --)
+      shift
+      COMMAND=("$@")
+      break
+      ;;
+    *)
+      echo "Unknown option: $1" >&2
+      exit 1
+      ;;
+  esac
+done
+
+if [[ ${#COMMAND[@]} -eq 0 ]]; then
+  echo "Error: No command provided. Use -- to separate options from command." >&2
+  echo "Usage: aa-hc-run [--space <id>] [--tab <id>] [--capture-output] [--output-dir <dir>] [--auto-cleanup] [--cleanup-days <n>] -- <command> [args...]" >&2
+  exit 1
+fi
+
+# Unique terminal name
+TIMESTAMP=$(date +%Y%m%d-%H%M%S)
+TERM_NAME="aa-${TIMESTAMP}-$$"
+
+# Output file if capturing
+if [[ "$CAPTURE_OUTPUT" == "true" ]]; then
+  mkdir -p "$OUTPUT_DIR"
+  OUTPUT_FILE="${OUTPUT_DIR}/run-${TIMESTAMP}.log"
+fi
+
+# Start detached terminal with herdr labels
+echo "Starting: ${COMMAND[*]}" >&2
+
+if [[ "$CAPTURE_OUTPUT" == "true" ]]; then
+  echo "Output: $OUTPUT_FILE" >&2
+  hc run --no-parent --name "$TERM_NAME" --label "herdr.space=$SPACE" --label "herdr.tab=$TAB" "${COMMAND[@]}" > "$OUTPUT_FILE" 2>&1 &
+else
+  hc run --no-parent --name "$TERM_NAME" --label "herdr.space=$SPACE" --label "herdr.tab=$TAB" "${COMMAND[@]}" &
+fi
+HC_PID=$!
+
+# Wait briefly for terminal to register
+sleep 0.3
+
+# Get terminal address
+TERM_ADDR=$(hc ls --json 2>/dev/null | jq -r ".terminals[] | select(.name == \"$TERM_NAME\") | .address" 2>/dev/null || true)
+
+if [[ -z "$TERM_ADDR" || "$TERM_ADDR" == "null" ]]; then
+  TERM_ADDR=$(hc ls --json 2>/dev/null | jq -r '.terminals[-1].address' 2>/dev/null || true)
+fi
+
+if [[ -z "$TERM_ADDR" || "$TERM_ADDR" == "null" ]]; then
+  echo "Warning: Could not find terminal address. Running in background (PID: $HC_PID)." >&2
+  wait $HC_PID
+  exit $?
+fi
+
+# Print attach command
+echo "Terminal: $TERM_ADDR" >&2
+echo "Attach in herdr (new tab/split): hc attach $TERM_ADDR" >&2
+
+# Wait for completion
+wait $HC_PID
+EXIT_CODE=$?
+
+# Auto-cleanup if requested
+if [[ "$AUTO_CLEANUP" == "true" ]]; then
+  (scripts/aa-hc-cleanup --days "$CLEANUP_DAYS" >/dev/null 2>&1) &
+fi
+
+if [[ "$CAPTURE_OUTPUT" == "true" ]]; then
+  if [[ $EXIT_CODE -eq 0 ]]; then
+    echo "$OUTPUT_FILE"
+  else
+    echo "Error: command failed (exit $EXIT_CODE). Output in: $OUTPUT_FILE" >&2
+  fi
+fi
+
+exit $EXIT_CODE

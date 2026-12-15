@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# aa-hc-review — run xl7-reviewer via hc, save result to file, print path
+# Usage: aa-hc-review [--space <id>] [--tab <id>] [--output-dir <dir>] [--format <fmt>] [--auto-cleanup] [--cleanup-days <n>] -- <prompt>
+#   --space <id>         herdr space label (default: "review")
+#   --tab <id>           herdr tab label (default: "xl7-reviewer")
+#   --output-dir <dir>   output directory (default: ".review-results")
+#   --format <fmt>       output format: json, text (default: json)
+#   --prompt <text>      review prompt (or use -- <prompt>)
+#   --auto-cleanup       auto-run cleanup after completion (background)
+#   --cleanup-days <n>   days threshold for cleanup (default: 1)
+#   --help               show this help
+
+set -euo pipefail
+
+SPACE="review"
+TAB="xl7-reviewer"
+OUTPUT_DIR=".review-results"
+FORMAT="json"
+PROMPT=""
+AUTO_CLEANUP=false
+CLEANUP_DAYS=1
+
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --space)
+      SPACE="$2"
+      shift 2
+      ;;
+    --tab)
+      TAB="$2"
+      shift 2
+      ;;
+    --output-dir)
+      OUTPUT_DIR="$2"
+      shift 2
+      ;;
+    --format)
+      FORMAT="$2"
+      shift 2
+      ;;
+    --prompt)
+      PROMPT="$2"
+      shift 2
+      ;;
+    --auto-cleanup)
+      AUTO_CLEANUP=true
+      shift
+      ;;
+    --cleanup-days)
+      CLEANUP_DAYS="$2"
+      shift 2
+      ;;
+    --help|-h)
+      echo "Usage: aa-hc-review [--space <id>] [--tab <id>] [--output-dir <dir>] [--format <fmt>] [--auto-cleanup] [--cleanup-days <n>] -- <prompt>"
+      echo "  --space <id>         herdr space label (default: \"review\")"
+      echo "  --tab <id>           herdr tab label (default: \"xl7-reviewer\")"
+      echo "  --output-dir <dir>   output directory (default: \".review-results\")"
+      echo "  --format <fmt>       output format: json, text (default: json)"
+      echo "  --prompt <text>      review prompt (or use -- <prompt>)"
+      echo "  --auto-cleanup       auto-run cleanup after completion (background)"
+      echo "  --cleanup-days <n>   days threshold for cleanup (default: 1)"
+      echo "  --help               show this help"
+      echo ""
+      echo "Output file: <output-dir>/review-<timestamp>-<sha>.{json,txt}"
+      echo "Prints file path to stdout on success."
+      exit 0
+      ;;
+    --)
+      shift
+      PROMPT="$*"
+      break
+      ;;
+    *)
+      echo "Unknown option: $1" >&2
+      exit 1
+      ;;
+  esac
+done
+
+if [[ -z "$PROMPT" ]]; then
+  echo "Error: No prompt provided. Use --prompt or -- <prompt>" >&2
+  exit 1
+fi
+
+# Create output directory
+mkdir -p "$OUTPUT_DIR"
+
+# Generate output filename
+TIMESTAMP=$(date +%Y%m%d-%H%M%S)
+SHA=$(git rev-parse --short HEAD 2>/dev/null || echo "no-git")
+OUTPUT_FILE="${OUTPUT_DIR}/review-${TIMESTAMP}-${SHA}.${FORMAT}"
+
+# Build command
+CMD=(opencode run --agent xl7-reviewer --auto)
+if [[ "$FORMAT" == "json" ]]; then
+  CMD+=(--format json)
+fi
+CMD+=("$PROMPT")
+
+# Run via hc, capture output
+TERM_NAME="aa-review-${TIMESTAMP}-$$"
+
+echo "Starting review..." >&2
+echo "Output: $OUTPUT_FILE" >&2
+
+hc run --no-parent --name "$TERM_NAME" --label "herdr.space=$SPACE" --label "herdr.tab=$TAB" "${CMD[@]}" > "$OUTPUT_FILE" 2>&1 &
+HC_PID=$!
+
+# Wait for completion
+wait $HC_PID
+EXIT_CODE=$?
+
+# Auto-cleanup if requested
+if [[ "$AUTO_CLEANUP" == "true" ]]; then
+  (scripts/aa-hc-cleanup --days "$CLEANUP_DAYS" >/dev/null 2>&1) &
+fi
+
+if [[ $EXIT_CODE -eq 0 ]]; then
+  echo "$OUTPUT_FILE"
+else
+  echo "Error: review failed (exit $EXIT_CODE). Output in: $OUTPUT_FILE" >&2
+  exit $EXIT_CODE
+fi

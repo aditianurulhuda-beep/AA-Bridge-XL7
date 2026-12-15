@@ -24,3 +24,7 @@ AABridge-logs-*.zip
 
 # Local head unit spec notes (not for commit)
 docs/headunit_xl7_spec.md
+
+# hc wrapper output artifacts (local only)
+.review-results/
+.aa-hc-run-output/
