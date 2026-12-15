@@ -54,6 +54,15 @@ class LinkPolicyTest {
     }
 
     @Test
+    fun sessionStartMayDeclareMicOnlyFromApi33() {
+        // From API 33 the microphone (C2D) type is exempt from the
+        // already-running requirement; below it, every type must be granted.
+        assertFalse(UsbLinkForegroundService.sdkAllowsStartWithMic(32))
+        assertTrue(UsbLinkForegroundService.sdkAllowsStartWithMic(33))
+        assertTrue(UsbLinkForegroundService.sdkAllowsStartWithMic(34))
+    }
+
+    @Test
     fun foregroundTypesAlwaysIncludeConnectedDeviceOnly() {
         assertEquals(
             ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,

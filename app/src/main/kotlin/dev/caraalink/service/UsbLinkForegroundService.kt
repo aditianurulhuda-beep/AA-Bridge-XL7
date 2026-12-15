@@ -496,9 +496,14 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
      */
     private fun startForegroundSession(wireless: Boolean = false) {
         foregroundWireless = wireless
-        applyForegroundTypes(wireless, withMic = micTypeWanted())
+        // Android 13+ grants the microphone type to a session start even
+        // before the FGS runs (the C2D type is exempt); on older releases
+        // every type must already be granted, so keep it out until a
+        // redeclare can add it for an active AA session.
+        applyForegroundTypes(wireless, withMic = sdkAllowsStartWithMic(Build.VERSION.SDK_INT))
     }
 
+    /** The microphone type matters only while an AA session is up (§2.1). */
     private fun micTypeWanted(): Boolean =
         aaSessionActive &&
             // The microphone type only exists from Android 11; on 10 it's an undeclared type and throws.
@@ -526,7 +531,8 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
      * Android 14 refuses a microphone-typed start from the background
      * (transport reconnects run there), so a refused microphone type falls
      * back to the remaining types rather than failing the session; a refusal
-     * of those still propagates to the caller (see handleStart).
+     * of the connectedDevice/location base still propagates to the caller
+     * (see handleStart).
      */
     private fun applyForegroundTypes(wireless: Boolean, withMic: Boolean) {
         val notification = FgsNotifications.build(
@@ -536,6 +542,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
             wirelessController.targetName,
         )
         val fineLocation = hasFineLocation()
+        val base = foregroundTypes(wireless, Build.VERSION.SDK_INT, fineLocation, withMic = false)
         if (withMic) {
             try {
                 startForeground(
@@ -550,12 +557,18 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
             } catch (e: SecurityException) {
                 Log.w(TAG, "startForeground with microphone refused -- retrying without it", e)
             }
+            try {
+                startForeground(NOTIFICATION_ID, notification, base)
+                foregroundMic = false
+                foregroundStarted = true
+                phoneLog.log("foreground without microphone (microphone type refused)")
+                return
+            } catch (e: SecurityException) {
+                Log.w(TAG, "startForeground refused without the microphone type too", e)
+            }
+            throw SecurityException("startForeground refused")
         }
-        startForeground(
-            NOTIFICATION_ID,
-            notification,
-            foregroundTypes(wireless, Build.VERSION.SDK_INT, fineLocation, withMic = false),
-        )
+        startForeground(NOTIFICATION_ID, notification, base)
         foregroundMic = false
         foregroundStarted = true
         phoneLog.log("foreground without microphone (aaSessionActive=$aaSessionActive)")
@@ -785,6 +798,17 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
             }
             return types
         }
+
+        /**
+         * Whether the microphone type may be declared on the very call that
+         * starts the service: from API 33 the C2D (microphone) type is
+         * exempt from the already-running requirement, so a background
+         * session start may include it; below that every type must have been
+         * granted to an FGS that is already running, so it must wait for the
+         * first session-driven redeclare.
+         */
+        internal fun sdkAllowsStartWithMic(sdkInt: Int): Boolean =
+            sdkInt >= Build.VERSION_CODES.TIRAMISU
 
         const val ACTION_START_SNIFFER = "dev.caraalink.service.action.START_SNIFFER"
         const val ACTION_START_ADB_PROBE = "dev.caraalink.service.action.START_ADB_PROBE"

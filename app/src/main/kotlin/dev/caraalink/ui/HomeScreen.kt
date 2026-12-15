@@ -261,6 +261,9 @@ private fun rememberConnectivityState(): PolledHomeInputs {
             detectedMode = LanNetworkModeDetector.detect(context)
         }
         val cm = context.getSystemService(ConnectivityManager::class.java)
+        // Callbacks are pinned to the main handler: they then write state on
+        // the same thread as composition (and as the receivers below).
+        val mainHandler = Handler(Looper.getMainLooper())
         // One callback object per registration: ConnectivityManager tracks
         // callbacks by identity, so reusing one would drop a registration.
         fun newCallback() = object : ConnectivityManager.NetworkCallback() {
@@ -274,9 +277,14 @@ private fun rememberConnectivityState(): PolledHomeInputs {
         }
         val defaultCallback = newCallback()
         val wifiCallback = newCallback()
-        val stateReceiver = object : BroadcastReceiver() {
+        // Two receiver instances, so each registration is released on its own
+        // without an unregisterReceiver() pair that throws on a doubly-
+        // registered intent filter.
+        fun newReceiver() = object : BroadcastReceiver() {
             override fun onReceive(receiverContext: Context, intent: Intent) = refresh()
         }
+        val apStateReceiver = newReceiver()
+        val bluetoothStateReceiver = newReceiver()
         val wifiRequest = NetworkRequest.Builder()
             .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
             .build()
@@ -285,20 +293,28 @@ private fun rememberConnectivityState(): PolledHomeInputs {
         var defaultRegistered = false
         var wifiRegistered = false
         if (cm != null) {
-            defaultRegistered = runCatching { cm.registerDefaultNetworkCallback(defaultCallback) }.isSuccess
-            wifiRegistered = runCatching { cm.registerNetworkCallback(wifiRequest, wifiCallback) }.isSuccess
+            defaultRegistered =
+                runCatching { cm.registerDefaultNetworkCallback(defaultCallback, mainHandler) }.isSuccess
+            wifiRegistered =
+                runCatching { cm.registerNetworkCallback(wifiRequest, wifiCallback, mainHandler) }.isSuccess
         }
-        val receiverRegistered = runCatching {
+        val apRegistered = runCatching {
             context.registerReceiver(
-                stateReceiver,
+                apStateReceiver,
                 IntentFilter("android.net.wifi.WIFI_AP_STATE_CHANGED"),
             )
-            context.registerReceiver(stateReceiver, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED))
+        }.isSuccess
+        val bluetoothRegistered = runCatching {
+            context.registerReceiver(
+                bluetoothStateReceiver,
+                IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
+            )
         }.isSuccess
         onDispose {
             if (defaultRegistered) runCatching { cm?.unregisterNetworkCallback(defaultCallback) }
             if (wifiRegistered) runCatching { cm?.unregisterNetworkCallback(wifiCallback) }
-            if (receiverRegistered) runCatching { context.unregisterReceiver(stateReceiver) }
+            if (apRegistered) runCatching { context.unregisterReceiver(apStateReceiver) }
+            if (bluetoothRegistered) runCatching { context.unregisterReceiver(bluetoothStateReceiver) }
         }
     }
     return PolledHomeInputs(hotspotEnabled, bluetoothEnabled, wifiEnabled, detectedMode)
