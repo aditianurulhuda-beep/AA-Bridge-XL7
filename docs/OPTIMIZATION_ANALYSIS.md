@@ -73,7 +73,7 @@ Sections below keep their original analysis; treat "Current" values marked ✅ a
 ### 2.1 Foreground Service Lifecycle
 
 - `UsbLinkForegroundService` declares `connectedDevice|microphone|location` in the manifest (`AndroidManifest.xml:96`). At runtime the location type is conditional (wireless + SDK ≤ S_V2 + permission granted, `UsbLinkForegroundService.startForegroundSession`)
-- **Optimization**: ✅ Done — the microphone type is declared only while an AA session is up. `AaSessionProbe` reports its connection-active flips (before any media channel can open), the service reconciles by calling `startForeground` again, and the type is dropped when the session ends; standby, wireless search and the USB diagnostics never declare it. A background refusal of the microphone type still falls back to the remaining types instead of failing the session
+- **Optimization**: ✅ Done — the microphone type is declared only while an AA session is up. `AaSessionProbe` reports its connection-active flips (before any media channel can open), the service reconciles by calling `startForeground` again, and the type is dropped when the session ends; standby, wireless search and the USB diagnostics never declare it. A session start only includes the type from API 33 (where the C2D type is exempt from the already-running requirement); below that it waits for the first AA-session redeclare, so a start can never lose the connectedDevice/location base to a microphone refusal, and a refused redeclare keeps the previous types instead of failing
 - **Location**: Only needed for Wi-Fi scanning (Android 12+ uses it at runtime via the permission check above)
 
 ### 2.2 Wake Locks & Polling
