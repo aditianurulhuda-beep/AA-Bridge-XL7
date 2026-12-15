@@ -32,7 +32,10 @@ class AaTlsHandshakeTest {
         return engine
     }
 
-    private fun handshake(engine: SSLEngine, input: ByteArray = ByteArray(0), output: ByteArrayOutputStream = ByteArrayOutputStream()) {
+    private fun handshake(
+        engine: SSLEngine, input: ByteArray = ByteArray(0),
+        output: ByteArrayOutputStream = ByteArrayOutputStream(),
+    ) {
         AaTlsHandshake(engine, DataInputStream(ByteArrayInputStream(input)), output, logger) { true }.handshake()
     }
 
