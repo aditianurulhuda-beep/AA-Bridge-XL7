@@ -1,6 +1,6 @@
 # AA-Bridge XL7 — Optimization Analysis
 
-*Generated from codebase review on 2026-12-16; status table refreshed again the same day after PRs #26–#33 and verified against the tree at `main` 5077a0a (including corrections where the original draft misstated code that already existed, §1.1/§5.2/§5.3).*
+*Generated from codebase review on 2026-12-16; status table refreshed again the same day after PRs #26–#33 and verified against the tree at `main` 5077a0a (including corrections where the original draft misstated code that already existed, §1.1/§5.2/§5.3). §3 additionally updated for the AGP 8.7.3 / Kotlin 2.0.21 / Gradle 8.10.2 tooling upgrade.*
 
 ---
 
@@ -20,7 +20,7 @@ The codebase is well-structured for a forked project with clear separation of co
 | `WirelessLink` rescan exponential backoff | **Done** — `#28`, 8 s → 16 s → 32 s, reset on peer | `wireless/WirelessLink.kt` |
 | Remove `@Synchronized` from `AaTlsChannel.wrap/unwrap` (P0) | **Rejected** — an `SSLEngine` is *not* safe for concurrent `wrap`/`unwrap`; the lock is required. Do not retry. | `aa/AaTlsChannel.kt:163,179` |
 | `LanLink` subnet probe 8 → 4 threads | Not started — still `newFixedThreadPool(8)` | `wireless/LanLink.kt:135` |
-| Gradle `parallel` + `caching` + configuration cache | **Done** — `#32`, all three enabled (local build cache; no remote cache) | `gradle.properties:4-6` |
+| Gradle `parallel` + `caching` + configuration cache | **Done** — `#32`, all enabled; tooling upgraded (AGP 8.7.3 / Kotlin 2.0.21 + built-in Compose plugin / Gradle 8.10.2); remote HTTP build cache wired in settings (activates via `BUILD_CACHE_URL`, dormant until a cache server is configured); CI gains a separate `~/.android/build-cache` cache and an offline-resolution job | `gradle.properties:4-6`, `settings.gradle.kts`, `.github/workflows/android-ci.yml` |
 | Cache Robolectric `android-all` in CI | **Done** — `#31`, `~/.m2/repository/org/robolectric` cached in the Unit Tests job | `.github/workflows/android-ci.yml:72-80` |
 | Extract `HomeScreen` (~1358 lines) | Not started — still 1358 lines | `ui/HomeScreen.kt` |
 | Background mDNS cache for wireless | **Done, different approach** — `#33`: `CarAddressCache` (address scoped to its network) + `NetworkWatcher` re-resolves on address change only while a LAN session streams; no continuous background discovery (battery) | `wireless/CarAddressCache.kt`, `wireless/NetworkWatcher.kt` |
@@ -99,32 +99,35 @@ Sections below keep their original analysis; treat "Current" values marked ✅ a
 ```kotlin
 // build.gradle.kts (root) — current
 plugins {
-    id("com.android.application") version "8.5.2" apply false
-    id("org.jetbrains.kotlin.android") version "1.9.24" apply false
-    id("io.gitlab.arturbosch.detekt") version "1.23.6" apply false
+    id("com.android.application") version "8.7.3" apply false
+    id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+    id("org.jetbrains.kotlin.plugin.compose") version "2.0.21" apply false
+    id("io.gitlab.arturbosch.detekt") version "1.23.8" apply false
 }
 ```
 
 | Optimization | Current | Target | Effort |
 |--------------|---------|--------|--------|
-| **AGP** | 8.5.2 | 8.7+ | Medium (test) |
-| **Kotlin** | 1.9.24 | 2.0+ | Medium (Compose compat) |
-| **Gradle** | 8.9 (wrapper) | 8.10+ | Low |
+| **AGP** | ✅ 8.7.3 | Done | Medium (test) |
+| **Kotlin** | ✅ 2.0.21 (Compose Compiler built into the Kotlin plugin via `org.jetbrains.kotlin.plugin.compose`; Compose BOM bumped 2024.06 → 2024.09.03 to match) | Done | Medium (Compose compat) |
+| **Gradle** | ✅ 8.10.2 (wrapper) | Done | Low |
 | **Configuration Cache** | ✅ Enabled (`org.gradle.configuration-cache=true`, `#32`) | Done — note the release-signing caveat in README (adding `keystore.properties` after an unsigned build needs `--configuration-cache-clear`) | Medium (fix mutable state) |
 | **Parallel Execution** | ✅ Explicit `org.gradle.parallel=true` (`#32`) | Done | Low |
-| **Build Cache** | ✅ Local (`org.gradle.caching=true`, `#32`); Gradle actions cache in CI | Remote build cache still open | Medium |
+| **Build Cache** | ✅ Local (`org.gradle.caching=true`, `#32`); Gradle actions cache in CI; remote HTTP build cache wired in `settings.gradle.kts` (`BUILD_CACHE_URL`/`BUILD_CACHE_PUSH` env or `-PbuildCacheRemoteUrl`, push off by default) | Remote cache activates once a cache server URL is configured (repo variable `BUILD_CACHE_URL` in CI); no server provisioned yet | Medium |
 
 ### 3.2 CI Pipeline (`.github/workflows/android-ci.yml`)
 
-✅ **Done** (`#26`, plus a `build` fan-in gate in `#29`): four parallel jobs —
-`Assemble Debug`, `Unit Tests` (`testDebugUnitTest`), `Lint`, `Detekt (Dead Code)` —
+✅ **Done** (`#26`, plus a `build` fan-in gate in `#29`): five parallel jobs —
+`Assemble Debug`, `Unit Tests` (`testDebugUnitTest`), `Lint`, `Detekt (Dead Code)`,
+`Offline Resolution` —
 and a `build` job that fails unless every one of them succeeded.
 
 Remaining:
-- Cache `~/.android/build-cache` separately from Gradle cache
-- Add `./gradlew --offline` for dependency resolution check job
+- Provision an HTTP build-cache server and set the `BUILD_CACHE_URL` repository variable (wiring is in place; push is enabled only on `main` pushes)
 
 Done since the first draft of this section:
+- ✅ `~/.android/build-cache` is cached separately from the Gradle cache (`actions/cache`, Assemble Debug job)
+- ✅ `Offline Resolution` job: primes the cache with an online `:app:dependencies`, then verifies the same resolution with `./gradlew :app:dependencies --offline`; included in the `build` gate
 - Configuration cache no longer needs the `setup-gradle` action flag: it is enabled for every build via `gradle.properties` (`#32`)
 - The `Unit Tests` job used to download Robolectric's `android-all-instrumented` from Maven at
   runtime, so a transient Maven outage failed the job (`MavenArtifactFetcher` → `IOException`)
@@ -187,7 +190,7 @@ Done since the first draft of this section:
 ### 5.3 Audio
 
 - **Current**: ✅ AA audio already reaches the car over its own Bluetooth (this section previously called `AaAudioPlayer` a stub — it is not). For the real car, playback explicitly prefers a connected A2DP device when the "Mic / speaker for Android Auto" setting is BT-preferred, with the phone speaker as forced fallback; Car Preview always plays on the phone speaker. CarbitLink's wire protocol itself carries no audio packets (framing unconfirmed), so BT pairing is the path
-- **Optimization**: None pending short of implementing audio over the CarbitLink wire once its framing is confirmed
+- **Optimization**: Audio over the CarbitLink wire is **blocked, not pending**: the head unit's CarbitLink client has no audio path in its mirror protocol (native CarbitLink likewise pairs Bluetooth A2DP separately), so it cannot be implemented from this app alone. Revisit only if a capture of native CarbitLink traffic proves the head unit accepts audio packets
 
 ### 5.4 Auto-Start Reliability
 
@@ -241,7 +244,7 @@ Done since the first draft of this section:
 
 | Item | Description | Blocker |
 |------|-------------|---------|
-| **Kotlin 2.0 + Compose Compiler** | Faster compilation, better diagnostics | AGP 8.7+ required |
+| **Kotlin 2.0 + Compose Compiler** | Faster compilation, better diagnostics | ✅ Done — Kotlin 2.0.21 with the built-in Compose plugin on AGP 8.7.3 (the former AGP 8.7+ blocker is resolved) |
 | **KMP Shared Logic** | Extract AA protocol, video config to KMP for iOS companion app | Major refactor |
 | **Rust TLS/Protobuf** | Memory-safe, faster crypto/protobuf via JNI | High effort, platform-specific |
 | **Headless CI Testing** | Run `AaSessionProbe` against recorded pcaps in CI | Test infrastructure |
