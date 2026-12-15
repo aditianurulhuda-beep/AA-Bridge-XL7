@@ -331,7 +331,7 @@ class AaSessionController(
                     val dec = AaVideoDecoder(config.resolution.width, config.resolution.height)
                     dec.start(surface)
                     aaDecoder = dec
-                    myProbe?.attachVideoSink { ts, nal -> aaDecoder?.feed(ts, nal)?.join() }
+                    myProbe?.attachVideoSink { ts, nal -> aaDecoder?.feed(ts, nal) }
                 } else {
                     // End the session for real when leaving AA, not on a restart's teardown.
                     if (display.mode != CarDisplay.Mode.AA && AaSessionProbe.active === myProbe) {

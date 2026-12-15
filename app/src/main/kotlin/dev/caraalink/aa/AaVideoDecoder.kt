@@ -10,7 +10,9 @@ import android.os.Process
 import android.util.Log
 import android.view.Surface
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 /**
  * Minimal H.264 Annex-B decoder for the AA video channel's raw NAL bytes,
@@ -21,23 +23,28 @@ import java.util.concurrent.ConcurrentLinkedQueue
  * SPS/PPS + IDR NALs (AA's first frame) initializes the decoder without
  * needing CSD buffers, same as any Annex-B keyframe.
  *
- * Uses callback-based input buffer handling (no polling) to avoid busy-waiting
- * and reduce CPU wake-ups. Each [feed] call registers a continuation that is
- * completed when an input buffer becomes available via [MediaCodec.Callback.onInputBufferAvailable].
+ * Input buffers arrive through [MediaCodec.Callback.onInputBufferAvailable]
+ * instead of being polled: a [feed] with no buffer free parks a continuation
+ * that the callback completes, so an idle decoder costs no wake-ups. The
+ * caller still blocks for at most [INPUT_TIMEOUT_MS] and drops the frame on
+ * timeout, the same backpressure the old poll loop applied.
  */
 class AaVideoDecoder(private val width: Int, private val height: Int) {
 
+    /** Guards [codec], [thread], [stopping], [pendingFeeds] and [freeIndices]. */
+    private val lock = Any()
     private var codec: MediaCodec? = null
     private var thread: HandlerThread? = null
-    /** Queue of pending feed operations waiting for an input buffer. */
-    private val pendingFeeds = ConcurrentLinkedQueue<PendingFeed>()
-    /** True when decoder is stopping/stopped; used to reject new feeds fast. */
-    @Volatile private var stopping = false
+    /** Feeds waiting for an input buffer, oldest first. */
+    private val pendingFeeds = ArrayDeque<PendingFeed>()
+    /** Input buffers handed over by the codec and not used by a feed yet. */
+    private val freeIndices = ArrayDeque<Int>()
+    /** True once [stop] ran; new feeds are rejected instead of piling up. */
+    private var stopping = false
 
     @Synchronized
     fun start(surface: Surface) {
         stop()
-        stopping = false
         val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height)
         val c = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
@@ -48,90 +55,139 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
         }
         val t = HandlerThread("AaVideoDecoder", Process.THREAD_PRIORITY_URGENT_DISPLAY).also { it.start() }
         // Async mode: callbacks deliver input/output buffers on the handler's looper.
-        c.setCallback(object : MediaCodec.Callback() {
-            override fun onInputBufferAvailable(codec: MediaCodec, index: Int) {
-                // Complete the oldest pending feed, if any.
-                val pending = pendingFeeds.poll()
-                if (pending != null) {
-                    try {
-                        val buffer = codec.getInputBuffer(index)
-                        buffer?.clear()
-                        buffer?.put(pending.nal)
-                        codec.queueInputBuffer(index, 0, pending.nal.size, pending.timestampUs, 0)
-                        pending.future.complete(true)
-                    } catch (e: IllegalStateException) {
-                        pending.future.completeExceptionally(e)
-                    }
-                } else {
-                    // No pending feed — index will be available for next feed.
-                    // We don't track free indices separately; the next feed will
-                    // register a pending and get the next callback.
-                    // This is safe because MediaCodec guarantees onInputBufferAvailable
-                    // is called for every dequeued buffer.
-                }
-            }
-
-            override fun onOutputBufferAvailable(codec: MediaCodec, index: Int, info: MediaCodec.BufferInfo) {
-                runCatching { codec.releaseOutputBuffer(index, true) }
-            }
-
-            override fun onError(codec: MediaCodec, e: MediaCodec.CodecException) {
-                Log.w(TAG, "decoder error", e)
-                // Fail all pending feeds
-                while (true) {
-                    val pending = pendingFeeds.poll() ?: break
-                    pending.future.completeExceptionally(e)
-                }
-            }
-
-            override fun onOutputFormatChanged(codec: MediaCodec, format: MediaFormat) = Unit
-        }, Handler(t.looper))
+        c.setCallback(callback, Handler(t.looper))
         c.configure(format, surface, null, 0)
         c.start()
-        codec = c
-        thread = t
+        synchronized(lock) {
+            codec = c
+            thread = t
+            stopping = false
+        }
     }
 
     /**
-     * Feeds one NAL unit to the decoder. Returns a [CompletableFuture] that
-     * completes when the frame has been queued to the codec (or fails).
-     * Caller can [CompletableFuture.join] to wait, or chain callbacks for
-     * fully async flow. The future completes on the decoder's callback thread.
+     * Feeds one NAL unit to the decoder. Returns true when the frame was
+     * handed to the codec, false when it was dropped -- no input buffer
+     * within [INPUT_TIMEOUT_MS], decoder stopped, or a codec error. Blocking
+     * keeps the queue bounded: the media sink waits here at most
+     * [INPUT_TIMEOUT_MS] per frame, like it did with the old poll loop.
      */
-    fun feed(timestampUs: Long, nal: ByteArray): CompletableFuture<Boolean> {
-        val c = codec
-        if (c == null || stopping) {
-            return CompletableFuture.completedFuture(false)
-        }
-
-        dev.caraalink.diagnostics.PerfStats.recordAaFrame(nal.size)
-
+    fun feed(timestampUs: Long, nal: ByteArray): Boolean {
         val future = CompletableFuture<Boolean>()
-        val pending = PendingFeed(timestampUs, nal, future)
-        pendingFeeds.offer(pending)
-
-        // Try to drain immediately if a buffer is already available.
-        // MediaCodec may have a free input buffer right now (e.g. at start).
-        // We can't know for sure without polling, so we rely on the callback.
-        // The callback will complete the future when a buffer becomes available.
-        return future
+        val waitForCallback = synchronized(lock) {
+            val c = codec
+            if (c == null || stopping) {
+                future.complete(false)
+                false
+            } else {
+                dev.caraalink.diagnostics.PerfStats.recordAaFrame(nal.size)
+                // A buffer may already be waiting from an earlier callback.
+                val index = freeIndices.removeFirstOrNull()
+                if (index != null && queueInput(c, index, timestampUs, nal)) {
+                    future.complete(true)
+                    false
+                } else {
+                    pendingFeeds.addLast(PendingFeed(timestampUs, nal, future))
+                    true
+                }
+            }
+        }
+        return if (waitForCallback) awaitFrame(future) else future.join()
     }
+
+    /** Waits for the callback to hand this feed a buffer, dropping it on timeout. */
+    private fun awaitFrame(future: CompletableFuture<Boolean>): Boolean =
+        try {
+            future.get(INPUT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        } catch (_: TimeoutException) {
+            // The callback may still own this feed; cancel it so the stale
+            // frame is skipped instead of being queued late.
+            future.cancel(false)
+            dev.caraalink.diagnostics.PerfStats.aaDecoderMisses++
+            false
+        } catch (_: InterruptedException) {
+            future.cancel(false)
+            Thread.currentThread().interrupt()
+            false
+        } catch (e: ExecutionException) {
+            Log.w(TAG, "feed failed", e.cause)
+            false
+        }
 
     @Synchronized
     fun stop() {
-        stopping = true
-        // Fail all pending feeds fast
-        while (true) {
-            val pending = pendingFeeds.poll() ?: break
-            pending.future.completeExceptionally(IllegalStateException("Decoder stopped"))
+        val c: MediaCodec?
+        synchronized(lock) {
+            stopping = true
+            while (true) {
+                val pending = pendingFeeds.removeFirstOrNull() ?: break
+                // Unblock a waiting feed without logging a codec error.
+                pending.future.complete(false)
+            }
+            freeIndices.clear()
+            c = codec
+            codec = null
         }
-        codec?.let {
+        c?.let {
             runCatching { it.stop() }
             runCatching { it.release() }
         }
-        codec = null
-        thread?.quitSafely()
-        thread = null
+        val t = synchronized(lock) { thread.also { thread = null } }
+        t?.quitSafely()
+    }
+
+    /** Copies [nal] into input buffer [index] and queues it. False if the codec rejected it. */
+    private fun queueInput(codec: MediaCodec, index: Int, timestampUs: Long, nal: ByteArray): Boolean =
+        try {
+            val buffer = codec.getInputBuffer(index)
+            if (buffer == null) {
+                false
+            } else {
+                buffer.clear()
+                buffer.put(nal)
+                codec.queueInputBuffer(index, 0, nal.size, timestampUs, 0)
+                true
+            }
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "queueInputBuffer failed", e)
+            false
+        }
+
+    private val callback = object : MediaCodec.Callback() {
+        override fun onInputBufferAvailable(codec: MediaCodec, index: Int) {
+            synchronized(lock) {
+                if (stopping) return
+                // Hand the buffer to the oldest live feed. A feed whose future
+                // already completed (timed out) is skipped so its stale frame
+                // is not queued late.
+                var pending = pendingFeeds.removeFirstOrNull()
+                while (pending != null && pending.future.isDone) {
+                    pending = pendingFeeds.removeFirstOrNull()
+                }
+                if (pending == null) {
+                    freeIndices.addLast(index)
+                } else {
+                    pending.future.complete(queueInput(codec, index, pending.timestampUs, pending.nal))
+                }
+            }
+        }
+
+        override fun onOutputBufferAvailable(codec: MediaCodec, index: Int, info: MediaCodec.BufferInfo) {
+            runCatching { codec.releaseOutputBuffer(index, true) }
+        }
+
+        override fun onError(codec: MediaCodec, e: MediaCodec.CodecException) {
+            Log.w(TAG, "decoder error", e)
+            synchronized(lock) {
+                while (true) {
+                    val pending = pendingFeeds.removeFirstOrNull() ?: break
+                    pending.future.complete(false)
+                }
+                freeIndices.clear()
+            }
+        }
+
+        override fun onOutputFormatChanged(codec: MediaCodec, format: MediaFormat) = Unit
     }
 
     private data class PendingFeed(
@@ -142,5 +198,7 @@ class AaVideoDecoder(private val width: Int, private val height: Int) {
 
     private companion object {
         const val TAG = "AaVideoDecoder"
+        /** Longest a [feed] blocks waiting for an input buffer (the old poll timeout). */
+        const val INPUT_TIMEOUT_MS = 10L
     }
 }
