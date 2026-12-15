@@ -439,6 +439,8 @@
     <ID>MagicNumber:UsbLinkForegroundService.kt$UsbLinkForegroundService.&lt;no name provided&gt;$30_000L</ID>
     <ID>MagicNumber:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$1024</ID>
     <ID>MagicNumber:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$16</ID>
+    <ID>MaxLineLength:DashParts.kt$Text(label.uppercase(), color = labelColor, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)</ID>
+    <ID>MaxLineLength:DashParts.kt$fun</ID>
     <ID>NestedBlockDepth:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun feed(aacFrame: ByteArray)</ID>
     <ID>NestedBlockDepth:AaTlsHandshake.kt$AaTlsHandshake$fun handshake()</ID>
     <ID>NestedBlockDepth:AaTlsReceiver.kt$AaTlsReceiver$private fun runListen(cfg: Config, identity: AaIdentity.Loaded)</ID>
@@ -500,7 +502,5 @@
     <ID>UseOrEmpty:ChangelogRepository.kt$ChangelogRepository$runCatching { context.assets.open(ASSET).use { it.readBytes().toString(Charsets.UTF_8) } }.logSwallowedFailure(context, "changelog") .getOrNull()?.let { parse(it) } ?: emptyList()</ID>
     <ID>UseOrEmpty:ChangelogScreen.kt$note.date?.let { " • $it" } ?: ""</ID>
     <ID>UseOrEmpty:UpdateChecker.kt$UpdateChecker$result.exceptionOrNull()?.message ?: ""</ID>
-      <ID>MaxLineLength:DashParts.kt$Text(label.uppercase(), color = labelColor, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)</ID>
-      <ID>MaxLineLength:DashParts.kt$fun</ID>
   </CurrentIssues>
 </SmellBaseline>

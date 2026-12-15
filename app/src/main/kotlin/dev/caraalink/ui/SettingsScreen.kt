@@ -87,9 +87,6 @@ import dev.caraalink.aa.AaReconnectBus
 
 
 
-/** Sub-pages Settings can navigate to; the host activity owns the back stack. */
-
-
 @Composable
 fun SettingsScreen(
     activity: Activity,
