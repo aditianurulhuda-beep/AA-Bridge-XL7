@@ -530,7 +530,12 @@ internal class WirelessSessionController(
     private fun startNetworkWatcher() {
         if (!lanMode || networkWatcher != null) return
         networkWatcher = NetworkWatcher(context) { newLocal ->
-            if (!wirelessStreamed || host.isStopping) return@NetworkWatcher
+            // Only a live, still-streaming LAN session cares; and only once per
+            // reconnect window -- a second address change during the backoff
+            // must not queue a second teardown.
+            if (!wirelessStreamed || host.isStopping || wirelessReconnectRunnable != null) {
+                return@NetworkWatcher
+            }
             wirelessLog.log("LAN: phone address changed to $newLocal; reconnecting")
             // The car's address on the old lease is meaningless now.
             addressCache.clear()

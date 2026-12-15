@@ -2,7 +2,10 @@ package dev.caraalink.wireless
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.LinkProperties
 import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.os.Handler
 import android.os.Looper
 import dev.caraalink.diagnostics.logSwallowedFailure
@@ -13,14 +16,20 @@ import dev.caraalink.diagnostics.logSwallowedFailure
  * leaving the car dialled at a stale address mid-drive.
  *
  * Event-driven by construction: no timers, and no discovery runs in between,
- * so a long drive adds no wake-ups -- only an already-registered system
- * callback. [onAddressChanged] fires only when the address really changed,
+ * so a long drive adds no wake-ups -- only already-registered system
+ * callbacks. [onAddressChanged] fires only when the address really changed,
  * not on the unrelated network callbacks Android emits (DNS, routes, MTU).
  *
- * The address is read from the wlan/ap interfaces, not from the active
- * network: in hotspot mode the active network is *cellular* while the car
- * sits on the AP interface. [LanLink] dials from that same address, so this
- * watcher must watch the same one.
+ * Two registrations on purpose, because neither alone covers both modes:
+ * the default network is the Wi-Fi station in normal use but is *cellular*
+ * while the phone hosts the hotspot, and the Wi-Fi transport request surfaces
+ * the station network without the AP one. Registering both means an address
+ * change is noticed in either mode; each callback re-reads the interfaces, so
+ * a duplicate report is harmless.
+ *
+ * The address is read from the wlan/ap interfaces rather than from a network
+ * object: [LanLink] dials from that address, and in hotspot mode it belongs
+ * to the AP interface, not to the active network.
  */
 internal class NetworkWatcher(
     private val context: Context,
@@ -28,11 +37,12 @@ internal class NetworkWatcher(
 ) {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private val main = Handler(Looper.getMainLooper())
-    private var registered = false
+    private var registeredDefault = false
+    private var registeredWifi = false
     private var lastAddress: String? = null
 
     private val callback = object : ConnectivityManager.NetworkCallback() {
-        override fun onLinkPropertiesChanged(network: Network, props: android.net.LinkProperties) {
+        override fun onLinkPropertiesChanged(network: Network, props: LinkProperties) {
             checkForChange()
         }
 
@@ -60,20 +70,32 @@ internal class NetworkWatcher(
 
     /** Starts watching; a no-op when already watching or no LAN address is up. */
     fun start() {
-        if (registered) return
+        if (registeredDefault || registeredWifi) return
         val cm = connectivity ?: return
         // Baseline first, so the first callback is not mistaken for a change.
         lastAddress = lanAddress()
         runCatching { cm.registerDefaultNetworkCallback(callback) }
-            .onSuccess { registered = true }
+            .onSuccess { registeredDefault = true }
+            .logSwallowedFailure(context, "network-watcher")
+        // Covers hotspot mode, where the default network is cellular and the
+        // car sits on the AP interface this request surfaces.
+        runCatching { cm.registerNetworkCallback(wifiRequest, callback) }
+            .onSuccess { registeredWifi = true }
             .logSwallowedFailure(context, "network-watcher")
     }
 
     fun stop() {
-        if (!registered) return
-        runCatching { connectivity?.unregisterNetworkCallback(callback) }
-            .logSwallowedFailure(context, "network-watcher")
-        registered = false
+        val cm = connectivity
+        if (registeredDefault) {
+            runCatching { cm?.unregisterNetworkCallback(callback) }
+                .logSwallowedFailure(context, "network-watcher")
+            registeredDefault = false
+        }
+        if (registeredWifi) {
+            runCatching { cm?.unregisterNetworkCallback(callback) }
+                .logSwallowedFailure(context, "network-watcher")
+            registeredWifi = false
+        }
         lastAddress = null
     }
 
@@ -83,5 +105,9 @@ internal class NetworkWatcher(
     private companion object {
         /** The interfaces [LanLink] dials from: Wi-Fi station and the phone's own AP. */
         val LAN_INTERFACE_PREFIXES = listOf("wlan", "ap")
+
+        val wifiRequest: NetworkRequest = NetworkRequest.Builder()
+            .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+            .build()
     }
 }
