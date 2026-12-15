@@ -5,7 +5,6 @@
 -keep public class * extends android.content.ContentProvider
 
 # Compose
--keep class androidx.compose.** { *; }
 -dontwarn androidx.compose.**
 
 # MediaCodec / graphics (avoid stripping)
