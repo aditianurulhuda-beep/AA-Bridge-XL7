@@ -24,6 +24,10 @@ import java.net.NetworkInterface
 /**
  * Wi-Fi Direct to the car: scan, push-button connect, and the car's address once the group forms.
  * [close] never removes the group, so a scan-only user can't drop the service's connection.
+ *
+ * WifiP2p callbacks run on the main looper (see [channel]); the service calls the public methods
+ * from there too. [scan] hops to main if a caller comes from another thread, so [rescanMs] is
+ * only ever touched on the main thread.
  */
 @SuppressLint("MissingPermission")
 class WirelessLink(
@@ -44,8 +48,10 @@ class WirelessLink(
     private val nsd = context.getSystemService(NsdManager::class.java)
     private var nsdListener: NsdManager.DiscoveryListener? = null
     private val seen = HashMap<String, WifiP2pDevice>()
-    private var scanning = false
-    private var closed = false
+    // Cross-thread visibility for a close()/stop from outside the main thread; the rest of the
+    // mutable state is main-thread only.
+    @Volatile private var scanning = false
+    @Volatile private var closed = false
     private var groupFormed = false
 
     /** Grows 8 s → 16 s → 32 s while scans find no peers; reset as soon as one appears. */
@@ -94,6 +100,11 @@ class WirelessLink(
 
     /** Scans now, then backs off 8 s → 16 s → 32 s until a peer shows up, [connect] or [close]. */
     fun scan() {
+        // rescanMs and the rescan schedule live on the main thread; hop there first if needed.
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            main.post { scan() }
+            return
+        }
         if (scanning || closed) return
         scanning = true
         rescanMs = RESCAN_MS
