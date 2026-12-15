@@ -291,12 +291,6 @@
     <ID>MagicNumber:NightMode.kt$NightMode$280.460</ID>
     <ID>MagicNumber:NightMode.kt$NightMode$357.528</ID>
     <ID>MagicNumber:NightMode.kt$NightMode$86_400_000.0</ID>
-    <ID>MagicNumber:PerfStats.kt$FrameRateCounter$1000</ID>
-    <ID>MagicNumber:PerfStats.kt$FrameRateCounter$1000f</ID>
-    <ID>MagicNumber:PerfStats.kt$FrameRateCounter$8f</ID>
-    <ID>MagicNumber:PerfStats.kt$PerfStats$11f</ID>
-    <ID>MagicNumber:PerfStats.kt$PerfStats$6</ID>
-    <ID>MagicNumber:PerfStats.kt$PerfStats.&lt;no name provided&gt;$500</ID>
     <ID>MagicNumber:PxcChannel.kt$PxcChannel$0x10430</ID>
     <ID>MagicNumber:PxcChannel.kt$PxcChannel$0x10750</ID>
     <ID>MagicNumber:PxcChannel.kt$PxcChannel$1000</ID>
@@ -424,13 +418,6 @@
     <ID>MagicNumber:SocketTransport.kt$SocketTransport$12</ID>
     <ID>MagicNumber:SocketTransport.kt$SocketTransport$400</ID>
     <ID>MagicNumber:SocketTransport.kt$SocketTransport$64</ID>
-    <ID>MagicNumber:Theme.kt$0xFF3A2408</ID>
-    <ID>MagicNumber:Theme.kt$0xFF3A2F1F</ID>
-    <ID>MagicNumber:Theme.kt$0xFFE0D6BC</ID>
-    <ID>MagicNumber:Theme.kt$0xFFE8DFC8</ID>
-    <ID>MagicNumber:Theme.kt$0xFFF5EDD8</ID>
-    <ID>MagicNumber:Theme.kt$0xFFF8F2E4</ID>
-    <ID>MagicNumber:Theme.kt$0xFFFFFFFF</ID>
     <ID>MagicNumber:UpdateChecker.kt$UpdateChecker$200</ID>
     <ID>MagicNumber:UpdateChecker.kt$UpdateChecker$299</ID>
     <ID>MagicNumber:UpdateChecker.kt$UpdateChecker$404</ID>
@@ -440,6 +427,13 @@
     <ID>MagicNumber:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$16</ID>
     <ID>MaxLineLength:DashParts.kt$Text(label.uppercase(), color = labelColor, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)</ID>
     <ID>MaxLineLength:DashParts.kt$fun</ID>
+    <ID>MagicNumber:Theme.kt$0xFF3A2408</ID>
+    <ID>MagicNumber:Theme.kt$0xFF3A2F1F</ID>
+    <ID>MagicNumber:Theme.kt$0xFFE0D6BC</ID>
+    <ID>MagicNumber:Theme.kt$0xFFE8DFC8</ID>
+    <ID>MagicNumber:Theme.kt$0xFFF5EDD8</ID>
+    <ID>MagicNumber:Theme.kt$0xFFF8F2E4</ID>
+    <ID>MagicNumber:Theme.kt$0xFFFFFFFF</ID>
     <ID>NestedBlockDepth:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun feed(aacFrame: ByteArray)</ID>
     <ID>NestedBlockDepth:AaTlsHandshake.kt$AaTlsHandshake$fun handshake()</ID>
     <ID>NestedBlockDepth:AaTlsReceiver.kt$AaTlsReceiver$private fun runListen(cfg: Config, identity: AaIdentity.Loaded)</ID>
@@ -452,7 +446,6 @@
     <ID>NestedBlockDepth:QdTransport.kt$QdTransport$private fun timerLoop()</ID>
     <ID>NestedBlockDepth:QdTransport.kt$QdTransport.VideoStream$override fun write(data: ByteArray)</ID>
     <ID>ReturnCount:AaSessionProbe.kt$AaSessionProbe$private fun attemptOnce(): Boolean</ID>
-    <ID>ReturnCount:AdbHandshakeProbe.kt$AdbHandshakeProbe$private fun parseAdbMessage(bytes: ByteArray): Pair&lt;AdbMessage, Int&gt;?</ID>
     <ID>ReturnCount:CarSession.kt$CarSession$fun start(): Boolean</ID>
     <ID>ReturnCount:MainActivity.kt$MainActivity$private fun maybeAutoStartOnAttach(intent: Intent?, recreated: Boolean = false)</ID>
     <ID>ReturnCount:MainActivity.kt$MainActivity$private fun maybeStartAaTls(intent: Intent?)</ID>
