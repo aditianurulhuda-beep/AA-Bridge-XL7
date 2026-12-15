@@ -29,20 +29,20 @@ buildCache {
     local {
         isEnabled = true
     }
-    val remoteUrl = providers.environmentVariable("BUILD_CACHE_URL").orNull?.takeIf { it.isNotBlank() }
-        ?: providers.gradleProperty("buildCacheRemoteUrl").orNull?.takeIf { it.isNotBlank() }
+    val remoteUrl = providers.environmentVariable("BUILD_CACHE_URL").getOrNull()?.takeIf { it.isNotBlank() }
+        ?: providers.gradleProperty("buildCacheRemoteUrl").getOrNull()?.takeIf { it.isNotBlank() }
     if (remoteUrl != null) {
         remote<HttpBuildCache> {
             url = uri(remoteUrl)
             // Push is enabled by EITHER source (env var or gradle property)
             // set to "true" (case-insensitive); unset/false means read-only.
-            isPush = providers.environmentVariable("BUILD_CACHE_PUSH").orNull.equals("true", ignoreCase = true) ||
-                providers.gradleProperty("buildCacheRemotePush").orNull.equals("true", ignoreCase = true)
+            isPush = providers.environmentVariable("BUILD_CACHE_PUSH").getOrNull().equals("true", ignoreCase = true) ||
+                providers.gradleProperty("buildCacheRemotePush").getOrNull().equals("true", ignoreCase = true)
             // Only configure credentials when both are present: setting null
             // credentials would be captured by the configuration cache and
             // could go stale if the env vars are set on a later build.
-            val cacheUsername = providers.environmentVariable("BUILD_CACHE_USERNAME").orNull
-            val cachePassword = providers.environmentVariable("BUILD_CACHE_PASSWORD").orNull
+            val cacheUsername = providers.environmentVariable("BUILD_CACHE_USERNAME").getOrNull()
+            val cachePassword = providers.environmentVariable("BUILD_CACHE_PASSWORD").getOrNull()
             if (cacheUsername != null && cachePassword != null) {
                 credentials {
                     username = cacheUsername

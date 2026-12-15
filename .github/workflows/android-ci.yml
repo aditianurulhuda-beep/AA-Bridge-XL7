@@ -176,6 +176,8 @@ jobs:
   offline:
     name: Offline Resolution
     runs-on: ubuntu-latest
+    # Push stays off in this job; the credentials are still passed because a
+    # configured cache server may require auth for reads as well.
     env:
       BUILD_CACHE_URL: ${{ vars.BUILD_CACHE_URL }}
       BUILD_CACHE_USERNAME: ${{ vars.BUILD_CACHE_USERNAME }}
@@ -192,6 +194,14 @@ jobs:
 
       - name: Cache Gradle dependencies
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Cache Android build-cache
+        uses: actions/cache@v4
+        with:
+          path: "~/.android/build-cache"
+          key: "android-build-cache-${{ runner.os }}-android34-${{ hashFiles('app/build.gradle.kts', 'build.gradle.kts', 'gradle.properties') }}"
+          restore-keys: |
+            android-build-cache-${{ runner.os }}-
 
       - name: Accept Android SDK licenses
         run: |
