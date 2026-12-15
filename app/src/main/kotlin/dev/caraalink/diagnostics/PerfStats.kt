@@ -1,3 +1,4 @@
+@file:Suppress("MagicNumber")
 package dev.caraalink.diagnostics
 
 import android.content.Context
