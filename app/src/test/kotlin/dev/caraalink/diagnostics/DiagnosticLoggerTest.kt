@@ -2,6 +2,7 @@ package dev.caraalink.diagnostics
 
 import android.content.Context
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -30,5 +31,26 @@ class DiagnosticLoggerTest {
             val mine = lines.filter { "[t$t] " in it }.map { it.substringAfter("line ").toInt() }
             assertEquals((0 until 500).toList(), mine)
         }
+    }
+
+    @Test
+    fun `recent lines keep the last 500 in file order and clear with the log`() {
+        val context = mock(Context::class.java)
+        `when`(context.getExternalFilesDir(null)).thenReturn(tmp.root)
+        DiagnosticLogger.clearAll(context)
+        assertTrue(DiagnosticLogger.recentLines().isEmpty())
+
+        val logger = DiagnosticLogger(context, "ring")
+        repeat(600) { logger.log("line $it") }
+        // latestLogFile drains the writer queue, so the ring has seen every line.
+        logger.latestLogFile()
+
+        val recent = DiagnosticLogger.recentLines()
+        assertEquals(DiagnosticLogger.RECENT_LINE_LIMIT, recent.size)
+        assertEquals((100 until 600).map { "line $it" }, recent.map { it.substringAfter("] ") })
+        assertTrue(recent.none { it.endsWith("\n") })
+
+        DiagnosticLogger.clearAll(context)
+        assertTrue(DiagnosticLogger.recentLines().isEmpty())
     }
 }
