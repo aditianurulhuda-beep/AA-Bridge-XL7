@@ -140,3 +140,26 @@ jobs:
 
       - name: Run detektMain (dead code detection with type resolution)
         run: ./gradlew detektMain --no-daemon
+
+  # Single required status check for the "main protection" ruleset: the four
+  # jobs above run in parallel, this one fan-ins their results. Branch
+  # protection keeps asking for one context ("build") instead of one per job,
+  # and renaming a job cannot leave the required check waiting forever.
+  # always() makes it report even when a dependency failed; the loop then
+  # turns that into a red check instead of a silently green one.
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    needs: [assemble-debug, test, lint, detekt]
+    if: always()
+    steps:
+      - name: Check every job passed
+        run: |
+          results="${{ join(needs.*.result, ' ') }}"
+          echo "job results: ${results:-<none>}"
+          for result in $results; do
+            if [ "$result" != "success" ]; then
+              echo "::error::a required job did not succeed ($result)"
+              exit 1
+            fi
+          done
