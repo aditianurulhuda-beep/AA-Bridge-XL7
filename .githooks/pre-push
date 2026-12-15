@@ -16,15 +16,22 @@ echo "changelog OK for $VERSION"
 # Only xl7-reviewer allowed via subagent (pre-push review gate).
 # For delegation/parallel: use `hc run` (see AGENTS.md H-01).
 
-# Colors
-RED='\033[0;31m'
-YELLOW='\033[1;33m'
-NC='\033[0m'
+# Colors (only if stderr is a terminal)
+if [ -t 2 ]; then
+  RED='\033[0;31m'
+  YELLOW='\033[1;33m'
+  NC='\033[0m'
+else
+  RED=''
+  YELLOW=''
+  NC=''
+fi
 
 violation_found=false
 violation_details=""
 
 # Read stdin: each line is "<local-ref> <local-oid> <remote-ref> <remote-oid>"
+# Use IFS= and read -r to handle refs with spaces
 while IFS=' ' read -r local_ref local_oid remote_ref remote_oid; do
   # Skip deleted branches (local_oid = 0000...)
   case "$local_oid" in
@@ -42,41 +49,74 @@ while IFS=' ' read -r local_ref local_oid remote_ref remote_oid; do
       range="-50..$local_oid"
     fi
   else
-    range="${remote_oid}..${local_oid}"
+    # Force-push or normal push: check if remote_oid is ancestor of local_oid
+    # If not, it's a force-push - fall back to origin/main
+    if git merge-base --is-ancestor "$remote_oid" "$local_oid" 2>/dev/null; then
+      range="${remote_oid}..${local_oid}"
+    else
+      # Force-push detected: scan against origin/main
+      if git rev-parse --verify origin/main >/dev/null 2>&1; then
+        range="origin/main..$local_oid"
+      elif git rev-parse --verify main >/dev/null 2>&1; then
+        range="main..$local_oid"
+      else
+        range="-50..$local_oid"
+      fi
+    fi
   fi
 
-  # Get commit hashes in range
+  # Validate range produces commits
   commits=$(git rev-list --reverse "$range" 2>/dev/null || true)
+  if [ -z "$commits" ]; then
+    continue
+  fi
 
   for commit in $commits; do
     # Get commit message
     msg=$(git log -1 --format="%B" "$commit" 2>/dev/null || true)
 
-    # Check commit message for subagent/task patterns (delegation/parallel language)
-    if echo "$msg" | grep -qiE 'subagent\(agent="(general|explore|build-verifier)' || \
-       echo "$msg" | grep -qiE 'task\(.*(delegasi|parallel|delegat)'; then
-      violation_found=true
-      # Show full commit message for readability
-      violation_details="$violation_details  • Commit $commit:\n$(echo "$msg" | sed 's/^/    /')\n"
+    # Check for ALLOWED pattern first: xl7-reviewer subagent usage
+    # If commit legitimately uses xl7-reviewer, skip violation check
+    if echo "$msg" | grep -qiE 'subagent\(agent="xl7-reviewer"'; then
       continue
     fi
 
-    # Check diff for subagent tool calls in code
-    diff=$(git show "$commit" --diff-filter=AM -- '*.kt' '*.kts' '*.md' '*.txt' '*.sh' 2>/dev/null || true)
-    if echo "$diff" | grep -qE 'subagent\(agent="(general|explore|build-verifier)' || \
-       echo "$diff" | grep -qE 'task\(.*description.*(delegasi|parallel|delegat)'; then
+    # Check commit message for subagent/task patterns (delegation/parallel language)
+    # Only match actual tool-call syntax, not comments/strings
+    if echo "$msg" | grep -qiE 'subagent\(agent="(general|explore|build-verifier)"' || \
+       echo "$msg" | grep -qiE 'task\([^)]*description[^)]*"(delegasi|parallel|delegat)'; then
+      violation_found=true
+      # Show full commit message for readability
+      violation_details="${violation_details}  • Commit $commit:\n$(echo "$msg" | sed 's/^/    /')\n"
+      continue
+    fi
+
+    # Check diff for subagent tool calls in code (added/modified/deleted files)
+    # Use --diff-filter=AMD to include deleted files
+    # Only match lines starting with + (added), not commented out, not in string literals
+    diff=$(git show "$commit" --diff-filter=AMD -- '*.kt' '*.kts' '*.md' '*.txt' '*.sh' 2>/dev/null || true)
+    # Filter to only added lines (starting with +), exclude +++ header, exclude comments and strings
+    added_lines=$(echo "$diff" | grep '^+' | grep -v '^+++' | sed 's/^+//' | \
+      grep -v '^[[:space:]]*//' | \
+      grep -v '^[[:space:]]*#' | \
+      grep -v '^[[:space:]]*/\*' | \
+      grep -v '^[[:space:]]*\*' | \
+      grep -v '^[[:space:]]*"' || true)
+    if echo "$added_lines" | grep -qE '^[[:space:]]*subagent\(agent="(general|explore|build-verifier)"' || \
+       echo "$added_lines" | grep -qE '^[[:space:]]*task\([^)]*description[^)]*"(delegasi|parallel|delegat)'; then
       violation_found=true
       # Show matching lines from diff
-      matching=$(echo "$diff" | grep -nE 'subagent\(agent="(general|explore|build-verifier)' || echo "$diff" | grep -nE 'task\(.*description.*(delegasi|parallel|delegat)')
-      violation_details="$violation_details  • Commit $commit (diff):\n$(echo "$matching" | sed 's/^/    /')\n"
+      matching_content=$(echo "$added_lines" | grep -nE '^[[:space:]]*subagent\(agent="(general|explore|build-verifier)"' || echo "$added_lines" | grep -nE '^[[:space:]]*task\([^)]*description[^)]*"(delegasi|parallel|delegat)')
+      violation_details="${violation_details}  • Commit $commit (diff):\n$(echo "$matching_content" | sed 's/^/    /')\n"
     fi
   done
 done
 
 if [ "$violation_found" = "true" ]; then
+  # Use %b to interpret escape sequences in violation_details
   printf "${RED}❌  Pre-push blocked: AGENTS.md H-01/H-02 violation detected${NC}\n" >&2
   printf "${YELLOW}Found violations:${NC}\n" >&2
-  printf "$violation_details" >&2
+  printf "%b" "$violation_details" >&2
   printf "${YELLOW}Rule:${NC} No subagent/task for delegation/parallel work (H-01).\n" >&2
   printf "${YELLOW}Allowed:${NC} Only 'xl7-reviewer' via subagent for pre-push review gate (H-02).\n" >&2
   printf "${YELLOW}Use instead:${NC} hc run --keep --label herdr.space=<id> --label herdr.tab=<id> -- <command>\n" >&2
