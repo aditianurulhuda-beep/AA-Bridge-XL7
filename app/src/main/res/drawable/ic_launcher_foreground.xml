@@ -3,50 +3,72 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- AA-Bridge XL7 brand logo mark (traced from generated_icon.png) -->
-    <!-- Elements: Android Auto triangle/arrow + Suzuki "S" + XL7 -->
-    <!-- Centered in 66dp safe zone (viewport ~21..87) -->
+    <!-- AA-Bridge XL7 brand logo mark (fixed per review) -->
+    <!-- All elements inside 66dp safe zone: viewport ~21..87 -->
+    <!-- Colors: Android Auto blue #21A7FC, Suzuki red #F2181D, White #FFFFFF -->
+    <!-- Background #8B7355 (from ic_launcher_background) -->
     
-    <!-- Android Auto triangle/arrow (primary symbol) -->
-    <!-- Outer triangle: #21A7FC (blue), Inner arrow: #FFFFFF (white) -->
+    <!-- Android Auto triangle/arrow (stroke-based, fits in safe zone) -->
+    <!-- Outer triangle stroke: #21A7FC, Inner arrow stroke: #FFFFFF -->
     <path
-        android:fillColor="#21A7FC"
-        android:pathData="M54,18 L32,54 L76,54 Z" />
+        android:fillColor="#00000000"
+        android:strokeColor="#21A7FC"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M54,24 L36,54 L72,54 Z" />
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,24 L40,50 L68,50 Z" />
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M54,28 L42,50 L66,50 Z" />
     
-    <!-- Suzuki "S" (red #F2181D) - centered below arrow -->
+    <!-- Suzuki "S" (stroke-based, evenOdd fill for proper counter) -->
     <path
         android:fillColor="#F2181D"
-        android:pathData="M42,62 
-            Q49,62 54,60 
-            Q59,58 59,53 
-            Q59,48 54,45 
-            Q49,42 42,44 
-            Q35,46 35,53 
-            Q35,60 38,62 
-            Q42,64 49,64 Z
-            M42,65 
-            Q49,65 54,63 
-            Q57,61 57,56 
-            Q57,51 54,48 
-            Q49,45 42,47 
-            Q35,49 35,56 
-            Q35,63 38,65 
-            Q42,67 49,67 Z" />
+        android:fillType="evenOdd"
+        android:pathData="M44,60 
+            Q50,60 54,58 
+            Q58,56 58,52 
+            Q58,48 54,46 
+            Q50,44 44,46 
+            Q38,48 38,52 
+            Q38,56 40,59 
+            Q44,62 50,62 Z
+            M44,63 
+            Q50,63 54,61 
+            Q56,59 56,55 
+            Q56,51 54,49 
+            Q50,47 44,49 
+            Q38,51 38,55 
+            Q38,59 40,61 
+            Q44,63 50,63 Z" />
     
-    <!-- XL7 (white, bold italic style) -->
-    <!-- X -->
+    <!-- XL7 (stroke-based letters, proper shapes) -->
+    <!-- X: two crossing diagonals -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M34,74 L34,86 L40,86 L40,80 L47,80 L47,86 L53,86 L53,74 L47,74 L47,78 L40,78 L40,74 Z" />
-    <!-- L -->
+        android:pathData="M36,74 L52,86 M36,86 L52,74" 
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:fillType="nonZero" />
+    <!-- L: vertical + bottom arm -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M57,74 L57,86 L63,86 L63,74 Z" />
-    <!-- 7 -->
+        android:pathData="M56,74 L56,86 L64,86" 
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:fillType="nonZero" />
+    <!-- 7: top bar + diagonal -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M67,74 L77,74 L71,74 L71,86 L77,86 Z" />
+        android:pathData="M68,74 L76,74 L68,86" 
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:fillType="nonZero" />
 </vector>

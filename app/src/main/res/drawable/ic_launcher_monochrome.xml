@@ -1,0 +1,52 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Monochrome silhouette for themed icons (Android 13+) -->
+    <!-- Single color (alpha only), combines all brand marks -->
+    <!-- Fits in 66dp safe zone: viewport ~21..87 -->
+    
+    <!-- Android Auto triangle/arrow -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,24 L36,54 L72,54 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,28 L42,50 L66,50 Z" />
+    
+    <!-- Suzuki "S" (simplified solid) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M44,60 
+            Q50,60 54,58 
+            Q58,56 58,52 
+            Q58,48 54,46 
+            Q50,44 44,46 
+            Q38,48 38,52 
+            Q38,56 40,59 
+            Q44,62 50,62 Z
+            M44,63 
+            Q50,63 54,61 
+            Q56,59 56,55 
+            Q56,51 54,49 
+            Q50,47 44,49 
+            Q38,51 38,55 
+            Q38,59 40,61 
+            Q44,63 50,63 Z" />
+    
+    <!-- XL7 (solid block letters) -->
+    <!-- X -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36,74 L36,86 L42,86 L42,80 L48,80 L48,86 L54,86 L54,74 L48,74 L48,78 L42,78 L42,74 Z" />
+    <!-- L -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M58,74 L58,86 L64,86 L64,74 Z" />
+    <!-- 7 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M68,74 L76,74 L76,77 L70,77 L70,86 L68,86 Z" />
+</vector>
