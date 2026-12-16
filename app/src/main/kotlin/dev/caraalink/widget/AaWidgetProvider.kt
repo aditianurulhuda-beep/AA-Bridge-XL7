@@ -7,9 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
 import dev.caraalink.aa.AndroidAutoServer
-import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionStateHolder
-import dev.caraalink.connection.WirelessPhase
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.aditixl7.R
 
@@ -49,24 +47,12 @@ class AaWidgetProvider : AppWidgetProvider() {
     /**
      * Tombol kanan (Connect/Disconnect): mulai atau hentikan LAN link ke head unit.
      *
-     * Saat link aktif (STREAMING) atau upaya koneksi sedang berjalan
-     * (SEARCHING/CONNECTING/RECONNECTING), tap menghentikan upaya tersebut
-     * (ACTION_STOP). Selain itu, tap memulai LAN (ACTION_START_LAN).
+     * Keputusan aksi diambil oleh [WidgetStateMapper] agar sinkron dengan
+     * teks dan background yang ditampilkan di widget.
      */
     private fun handleClickConnect(context: Context) {
-        val snapshot = ConnectionStateHolder.snapshot
-        val isActiveOrPending =
-            snapshot.phase == ConnectionPhase.STREAMING ||
-                snapshot.wireless in
-                    listOf(
-                        WirelessPhase.SEARCHING,
-                        WirelessPhase.CONNECTING,
-                        WirelessPhase.RECONNECTING,
-                    )
-        val intent = Intent(context, UsbLinkForegroundService::class.java).setAction(
-            if (isActiveOrPending) UsbLinkForegroundService.ACTION_STOP
-            else UsbLinkForegroundService.ACTION_START_LAN,
-        )
+        val state = WidgetStateMapper.from(ConnectionStateHolder.snapshot)
+        val intent = Intent(context, UsbLinkForegroundService::class.java).setAction(state.connectAction)
         context.startForegroundService(intent)
         WidgetUpdater.refreshAll(context)
     }
@@ -85,8 +71,7 @@ class AaWidgetProvider : AppWidgetProvider() {
             appWidgetId: Int,
         ) {
             val views = RemoteViews(context.packageName, R.layout.widget_aa_bridge)
-
-            val snapshot = ConnectionStateHolder.snapshot
+            val state = WidgetStateMapper.from(ConnectionStateHolder.snapshot)
 
             // --- Kiri: AA Server (selalu redirect ke pengaturan Android Auto) ---
             views.setInt(
@@ -100,25 +85,22 @@ class AaWidgetProvider : AppWidgetProvider() {
             )
 
             // --- Kanan: Connect / Disconnect ---
-            val isStreaming = snapshot.phase == ConnectionPhase.STREAMING
-            val isSearching =
-                snapshot.wireless in
-                    listOf(WirelessPhase.SEARCHING, WirelessPhase.CONNECTING, WirelessPhase.RECONNECTING)
-
-            val connectBgRes = when {
-                isStreaming -> R.drawable.widget_button_bg_primary
-                isSearching -> R.drawable.widget_button_bg_searching
-                else -> R.drawable.widget_button_bg_secondary
+            val (connectBgRes, connectTextRes) = when (state.connectPhase) {
+                ConnectPhase.CONNECTED -> Pair(
+                    R.drawable.widget_button_bg_primary,
+                    R.string.widget_disconnect,
+                )
+                ConnectPhase.SEARCHING -> Pair(
+                    R.drawable.widget_button_bg_searching,
+                    R.string.widget_searching,
+                )
+                ConnectPhase.DISCONNECTED -> Pair(
+                    R.drawable.widget_button_bg_secondary,
+                    R.string.widget_connect,
+                )
             }
             views.setInt(R.id.btn_connect, "setBackgroundResource", connectBgRes)
-            views.setTextViewText(
-                R.id.text_connect,
-                when {
-                    isStreaming -> context.getString(R.string.widget_disconnect)
-                    isSearching -> context.getString(R.string.widget_searching)
-                    else -> context.getString(R.string.widget_connect)
-                },
-            )
+            views.setTextViewText(R.id.text_connect, context.getString(connectTextRes))
 
             // --- PendingIntents ---
             val serverIntent = Intent(context, AaWidgetProvider::class.java).setAction(ACTION_CLICK_SERVER)
