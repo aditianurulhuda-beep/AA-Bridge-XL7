@@ -6,7 +6,6 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
-import androidx.core.content.ContextCompat
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionStateHolder
@@ -47,78 +46,97 @@ class AaWidgetProvider : AppWidgetProvider() {
         WidgetUpdater.refreshAll(context)
     }
 
-    /** Tombol kanan (Connect/Disconnect): mulai atau hentikan LAN link ke head unit. */
+    /**
+     * Tombol kanan (Connect/Disconnect): mulai atau hentikan LAN link ke head unit.
+     *
+     * Saat link aktif (STREAMING) atau upaya koneksi sedang berjalan
+     * (SEARCHING/CONNECTING/RECONNECTING), tap menghentikan upaya tersebut
+     * (ACTION_STOP). Selain itu, tap memulai LAN (ACTION_START_LAN).
+     */
     private fun handleClickConnect(context: Context) {
         val snapshot = ConnectionStateHolder.snapshot
-        val isConnected = snapshot.phase == ConnectionPhase.STREAMING
+        val isActiveOrPending =
+            snapshot.phase == ConnectionPhase.STREAMING ||
+                snapshot.wireless in
+                    listOf(
+                        WirelessPhase.SEARCHING,
+                        WirelessPhase.CONNECTING,
+                        WirelessPhase.RECONNECTING,
+                    )
         val intent = Intent(context, UsbLinkForegroundService::class.java).setAction(
-            if (isConnected) UsbLinkForegroundService.ACTION_STOP
+            if (isActiveOrPending) UsbLinkForegroundService.ACTION_STOP
             else UsbLinkForegroundService.ACTION_START_LAN,
         )
         context.startForegroundService(intent)
         WidgetUpdater.refreshAll(context)
     }
 
-    /** Membangun RemoteViews sesuai state terkini dan mempush ke semua instance widget. */
-    fun updateAppWidget(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetId: Int,
-    ) {
-        val views = RemoteViews(context.packageName, R.layout.widget_aa_bridge)
-
-        val serverRunning = AndroidAutoServer.isRunning()
-        val snapshot = ConnectionStateHolder.snapshot
-
-        // --- Kiri: AA Server ---
-        val serverBg = if (serverRunning) R.color.caraalink_primary else R.color.caraalink_text_secondary
-        views.setInt(R.id.btn_aa_server, "setBackgroundColor",
-            ContextCompat.getColor(context, serverBg))
-        views.setTextViewText(R.id.text_aa_server,
-            if (serverRunning) context.getString(R.string.widget_aa_server_on)
-            else context.getString(R.string.widget_aa_server_off))
-
-        // --- Kanan: Connect / Disconnect ---
-        val connectBg = when {
-            snapshot.phase == ConnectionPhase.STREAMING -> R.color.caraalink_primary
-            snapshot.wireless in
-                listOf(WirelessPhase.SEARCHING, WirelessPhase.CONNECTING,
-                    WirelessPhase.RECONNECTING) -> R.color.caraalink_text_secondary
-            else -> R.color.caraalink_text_secondary
-        }
-        views.setInt(R.id.btn_connect, "setBackgroundColor",
-            ContextCompat.getColor(context, connectBg))
-        views.setTextViewText(R.id.text_connect, when {
-            snapshot.phase == ConnectionPhase.STREAMING ->
-                context.getString(R.string.widget_disconnect)
-            snapshot.wireless in
-                listOf(WirelessPhase.SEARCHING, WirelessPhase.CONNECTING,
-                    WirelessPhase.RECONNECTING) ->
-                context.getString(R.string.widget_searching)
-            else -> context.getString(R.string.widget_connect)
-        })
-
-        // --- PendingIntents ---
-        val serverIntent = Intent(context, AaWidgetProvider::class.java).setAction(ACTION_CLICK_SERVER)
-        views.setOnClickPendingIntent(R.id.btn_aa_server,
-            PendingIntent.getBroadcast(context, REQUEST_SERVER, serverIntent, PendingIntent.FLAG_IMMUTABLE))
-
-        val connectIntent = Intent(context, AaWidgetProvider::class.java).setAction(ACTION_CLICK_CONNECT)
-        views.setOnClickPendingIntent(R.id.btn_connect,
-            PendingIntent.getBroadcast(context, REQUEST_CONNECT, connectIntent, PendingIntent.FLAG_IMMUTABLE))
-
-        appWidgetManager.updateAppWidget(appWidgetId, views)
-    }
-
     companion object {
-        /** Memperbarui semua instance widget (dipanggil WidgetUpdater dan UsbLinkForegroundService). */
-        fun refreshAll(context: Context) {
-            WidgetUpdater.refreshAll(context)
+        private const val ACTION_CLICK_SERVER = "dev.caraalink.widget.action.CLICK_SERVER"
+        private const val ACTION_CLICK_CONNECT = "dev.caraalink.widget.action.CLICK_CONNECT"
+
+        private const val REQUEST_SERVER = 101
+        private const val REQUEST_CONNECT = 102
+
+        /** Membangun RemoteViews sesuai state terkini dan mempush ke satu instance widget. */
+        fun updateAppWidget(
+            context: Context,
+            appWidgetManager: AppWidgetManager,
+            appWidgetId: Int,
+        ) {
+            val views = RemoteViews(context.packageName, R.layout.widget_aa_bridge)
+
+            val serverRunning = AndroidAutoServer.isRunning()
+            val snapshot = ConnectionStateHolder.snapshot
+
+            // --- Kiri: AA Server ---
+            views.setInt(
+                R.id.btn_aa_server,
+                "setBackgroundResource",
+                if (serverRunning) R.drawable.widget_button_bg_primary
+                else R.drawable.widget_button_bg_secondary,
+            )
+            views.setTextViewText(
+                R.id.text_aa_server,
+                if (serverRunning) context.getString(R.string.widget_aa_server_on)
+                else context.getString(R.string.widget_aa_server_off),
+            )
+
+            // --- Kanan: Connect / Disconnect ---
+            val isStreaming = snapshot.phase == ConnectionPhase.STREAMING
+            val isSearching =
+                snapshot.wireless in
+                    listOf(WirelessPhase.SEARCHING, WirelessPhase.CONNECTING, WirelessPhase.RECONNECTING)
+
+            val connectBgRes = when {
+                isStreaming -> R.drawable.widget_button_bg_primary
+                isSearching -> R.drawable.widget_button_bg_searching
+                else -> R.drawable.widget_button_bg_secondary
+            }
+            views.setInt(R.id.btn_connect, "setBackgroundResource", connectBgRes)
+            views.setTextViewText(
+                R.id.text_connect,
+                when {
+                    isStreaming -> context.getString(R.string.widget_disconnect)
+                    isSearching -> context.getString(R.string.widget_searching)
+                    else -> context.getString(R.string.widget_connect)
+                },
+            )
+
+            // --- PendingIntents ---
+            val serverIntent = Intent(context, AaWidgetProvider::class.java).setAction(ACTION_CLICK_SERVER)
+            views.setOnClickPendingIntent(
+                R.id.btn_aa_server,
+                PendingIntent.getBroadcast(context, REQUEST_SERVER, serverIntent, PendingIntent.FLAG_IMMUTABLE),
+            )
+
+            val connectIntent = Intent(context, AaWidgetProvider::class.java).setAction(ACTION_CLICK_CONNECT)
+            views.setOnClickPendingIntent(
+                R.id.btn_connect,
+                PendingIntent.getBroadcast(context, REQUEST_CONNECT, connectIntent, PendingIntent.FLAG_IMMUTABLE),
+            )
+
+            appWidgetManager.updateAppWidget(appWidgetId, views)
         }
     }
 }
-
-private const val ACTION_CLICK_SERVER = "dev.caraalink.widget.action.CLICK_SERVER"
-private const val ACTION_CLICK_CONNECT = "dev.caraalink.widget.action.CLICK_CONNECT"
-private const val REQUEST_SERVER = 101
-private const val REQUEST_CONNECT = 102

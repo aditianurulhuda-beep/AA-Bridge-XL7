@@ -221,5 +221,4 @@
     <string name="widget_connect">Sambungkan</string>
     <string name="widget_disconnect">Putuskan</string>
     <string name="widget_searching">Mencari…</string>
-    <string name="widget_connected">Terhubung</string>
 </resources>

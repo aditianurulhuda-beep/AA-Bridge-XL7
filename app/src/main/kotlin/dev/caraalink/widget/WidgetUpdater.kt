@@ -3,6 +3,7 @@ package dev.caraalink.widget
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
+import dev.caraalink.service.UsbLinkForegroundService
 
 /**
  * Memperbarui semua instance widget [AaWidgetProvider] agar refleksi state
@@ -10,11 +11,16 @@ import android.content.Context
  *
  * Dipanggil dari:
  * - [AaWidgetProvider] setelah tombol widget ditekan
- * - [dev.caraalink.service.UsbLinkForegroundService.onConnectionSnapshot] saat
- *   fase koneksi berubah
+ * - [UsbLinkForegroundService.onConnectionSnapshot] saat
+ *   fase atau fase wireless koneksi berubah
  */
 object WidgetUpdater {
     fun refreshAll(context: Context) {
-        AaWidgetProvider.refreshAll(context)
+        val appWidgetManager = AppWidgetManager.getInstance(context)
+        val component = ComponentName(context, AaWidgetProvider::class.java)
+        val ids = appWidgetManager.getAppWidgetIds(component)
+        for (id in ids) {
+            AaWidgetProvider.updateAppWidget(context, appWidgetManager, id)
+        }
     }
 }

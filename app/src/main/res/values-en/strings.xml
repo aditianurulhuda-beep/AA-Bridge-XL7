@@ -223,5 +223,4 @@
     <string name="widget_connect">Connect</string>
     <string name="widget_disconnect">Disconnect</string>
     <string name="widget_searching">Searching…</string>
-    <string name="widget_connected">Connected</string>
 </resources>
