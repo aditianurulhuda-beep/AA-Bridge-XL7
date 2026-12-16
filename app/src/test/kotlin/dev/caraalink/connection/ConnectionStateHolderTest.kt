@@ -1,23 +1,23 @@
 package dev.caraalink.connection
 
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.yield
-import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Test
 
 class ConnectionStateHolderTest {
 
-    @Test
-    fun newCollectorReceivesCurrentValueImmediately() = runBlocking {
-        // Reset to known state
-        ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.DISCONNECTED) }
+    @Before
+    fun reset() {
+        ConnectionStateHolder.update { ConnectionSnapshot() }
+    }
 
+    @Test
+    fun newCollectorReceivesCurrentValueImmediately() = runTest {
         // First collector gets current value
         val firstValue = ConnectionStateHolder.state.first()
         assertEquals(ConnectionPhase.DISCONNECTED, firstValue.phase)
@@ -31,39 +31,30 @@ class ConnectionStateHolderTest {
     }
 
     @Test
-    fun equalSnapshotUpdateDoesNotEmit() = runBlocking {
-        val dispatcher = StandardTestDispatcher()
-        runBlocking {
-            ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ATTACHED) }
+    fun equalSnapshotUpdateDoesNotEmit() = runTest {
+        ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ATTACHED) }
 
-            // Collect the flow - StateFlow emits synchronously to new collectors
-            val emissions = mutableListOf<ConnectionSnapshot>()
-            val job = launch {
-                ConnectionStateHolder.state.collect { emissions.add(it) }
-            }
-
-            // Yield to let the collector receive the initial value
-            yield()
-
-            // First emission should be ATTACHED
-            assertEquals(1, emissions.size)
-            assertEquals(ConnectionPhase.ATTACHED, emissions[0].phase)
-
-            // Update with an equal snapshot (same phase, same everything)
-            ConnectionStateHolder.update { it.copy() }
-
-            // Yield to process any potential emissions
-            yield()
-
-            // StateFlow conflation: equal values don't emit
-            assertEquals(1, emissions.size)
-
-            job.cancel()
+        // Collect the flow - StateFlow emits synchronously to new collectors
+        val emissions = mutableListOf<ConnectionSnapshot>()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) {
+            ConnectionStateHolder.state.collect { emissions.add(it) }
         }
+
+        // First emission should be ATTACHED
+        assertEquals(1, emissions.size)
+        assertEquals(ConnectionPhase.ATTACHED, emissions[0].phase)
+
+        // Update with an equal snapshot (same phase, same everything)
+        ConnectionStateHolder.update { it.copy() }
+
+        // StateFlow conflation: equal values don't emit
+        assertEquals(1, emissions.size)
+
+        job.cancel()
     }
 
     @Test
-    fun updateComposesFromLatestValue() = runBlocking {
+    fun updateComposesFromLatestValue() = runTest {
         ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.DISCONNECTED, reconnectAttempts = 0) }
 
         // Simulate concurrent updates by chaining them
@@ -77,7 +68,28 @@ class ConnectionStateHolderTest {
     }
 
     @Test
-    fun updateIsAtomicAndOrderIndependent() = runBlocking {
+    fun updateCasRetriesUnderContention() = runTest {
+        // Two transforms that interleave: both read, both compute, both write
+        // MutableStateFlow.update uses CAS; second writer retries on collision
+        ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.DISCONNECTED, reconnectAttempts = 0) }
+
+        // Run two transforms concurrently
+        val deferred1 = async(UnconfinedTestDispatcher(testScheduler)) {
+            repeat(100) { ConnectionStateHolder.update { it.copy(reconnectAttempts = it.reconnectAttempts + 1) } }
+        }
+        val deferred2 = async(UnconfinedTestDispatcher(testScheduler)) {
+            repeat(100) { ConnectionStateHolder.update { it.copy(reconnectAttempts = it.reconnectAttempts + 1) } }
+        }
+
+        deferred1.await()
+        deferred2.await()
+
+        // 200 increments composed atomically via CAS retries
+        assertEquals(200, ConnectionStateHolder.snapshot.reconnectAttempts)
+    }
+
+    @Test
+    fun updateIsAtomicAndOrderIndependent() = runTest {
         ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.DISCONNECTED, bytesRead = 0, bytesWritten = 0) }
 
         // Two sequential updates modifying different fields
@@ -91,7 +103,7 @@ class ConnectionStateHolderTest {
     }
 
     @Test
-    fun snapshotGetterReturnsLatestValue() = runBlocking {
+    fun snapshotGetterReturnsLatestValue() = runTest {
         ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.SNIFFING) }
 
         // snapshot getter should reflect the latest update
@@ -102,16 +114,13 @@ class ConnectionStateHolderTest {
     }
 
     @Test
-    fun distinctChangesAreEmitted() = runBlocking {
+    fun distinctChangesAreEmitted() = runTest {
         ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.DISCONNECTED) }
 
         val emissions = mutableListOf<ConnectionSnapshot>()
-        val job = launch {
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) {
             ConnectionStateHolder.state.collect { emissions.add(it) }
         }
-
-        // Yield to let the collector receive the initial value
-        yield()
 
         // First emission should be DISCONNECTED
         assertEquals(1, emissions.size)
@@ -119,15 +128,35 @@ class ConnectionStateHolderTest {
 
         // Change to ATTACHED
         ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ATTACHED) }
-        yield()
         assertEquals(2, emissions.size)
         assertEquals(ConnectionPhase.ATTACHED, emissions[1].phase)
 
         // Change to STREAMING
         ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.STREAMING) }
-        yield()
         assertEquals(3, emissions.size)
         assertEquals(ConnectionPhase.STREAMING, emissions[2].phase)
+
+        job.cancel()
+    }
+
+    @Test
+    fun slowCollectorSeesOnlyLatestValue() = runTest {
+        ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.DISCONNECTED) }
+
+        // Fast updates before collector starts
+        ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ATTACHED) }
+        ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.SNIFFING) }
+        ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.STREAMING) }
+
+        // Slow collector starts after all updates
+        val emissions = mutableListOf<ConnectionSnapshot>()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) {
+            ConnectionStateHolder.state.collect { emissions.add(it) }
+        }
+
+        // StateFlow conflation: collector sees only the latest value (STREAMING)
+        assertEquals(1, emissions.size)
+        assertEquals(ConnectionPhase.STREAMING, emissions[0].phase)
 
         job.cancel()
     }
