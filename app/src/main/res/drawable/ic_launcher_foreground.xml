@@ -5,60 +5,49 @@
     android:viewportWidth="1024"
     android:viewportHeight="1024">
 
-    <!-- AA-inspired blue navigation mark -->
+    <!-- Android Auto-inspired upward chevron -->
     <path
-        android:fillColor="#42A5F5"
-        android:pathData="M512,184 L700,404 L618,404 L512,280 L406,404 L324,404 Z" />
+        android:fillColor="#2196F3"
+        android:pathData="M512,112
+            C480,112 451,128 433,155
+            L184,530
+            C166,557 160,589 171,618
+            C182,647 209,666 241,666
+            L783,666
+            C815,666 842,647 853,618
+            C864,589 858,557 840,530
+            L591,155
+            C573,128 544,112 512,112 Z
+            M512,268
+            L731,598
+            L293,598 Z" />
+
+    <!-- XL7 wordmark, custom geometric italic lettering -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M512,276 L618,400 L568,400 L512,334 L456,400 L406,400 Z" />
+        android:pathData="M128,754
+            L253,754
+            L303,817
+            L382,754
+            L510,754
+            L372,862
+            L445,954
+            L316,954
+            L267,892
+            L188,954
+            L58,954
+            L198,846 Z
 
-    <!-- Suzuki-inspired red S -->
-    <path
-        android:fillColor="#E53935"
-        android:pathData="M685,468
-            C651,438 608,422 556,422
-            L468,422
-            C372,422 322,465 322,530
-            C322,583 363,612 442,632
-            L558,662
-            C582,668 594,679 594,694
-            C594,711 578,722 548,722
-            L455,722
-            C411,722 374,708 340,681
-            L290,739
-            C335,778 389,798 456,798
-            L558,798
-            C654,798 706,754 706,686
-            C706,633 666,602 587,581
-            L470,551
-            C445,544 433,534 433,520
-            C433,505 448,496 474,496
-            L557,496
-            C600,496 634,508 665,532 Z" />
+            M487,754
+            L617,754
+            L520,954
+            L390,954 Z
 
-    <!-- XL7 wordmark as vector paths; no external font required -->
-    <group
-        android:pivotX="512"
-        android:pivotY="512"
-        android:scaleY="0.77"
-        android:translateY="118">
-
-        <!-- X -->
-        <path
-            android:fillColor="#FFFFFF"
-            android:pathData="M248,830 L315,830 L350,866 L390,830 L464,830
-                L390,892 L442,950 L366,950 L334,914 L291,950 L216,950
-                L294,888 Z" />
-        <!-- L -->
-        <path
-            android:fillColor="#FFFFFF"
-            android:pathData="M488,830 L558,830 L521,916 L601,916 L586,950
-                L436,950 Z" />
-        <!-- 7 -->
-        <path
-            android:fillColor="#FFFFFF"
-            android:pathData="M630,830 L820,830 L806,862 L704,950
-                L626,950 L738,866 L615,866 Z" />
-    </group>
+            M641,754
+            L961,754
+            L932,813
+            L779,954
+            L641,954
+            L801,814
+            L612,814 Z" />
 </vector>
