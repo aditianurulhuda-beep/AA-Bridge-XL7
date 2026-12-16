@@ -32,6 +32,17 @@ object AppSettings {
     enum class UiOrientation { AUTO, LANDSCAPE, PORTRAIT }
     enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+    /** Reads an enum pref stored as the lowercase enum name; [default] on missing/unknown values. */
+    private inline fun <reified T : Enum<T>> enumPref(context: Context, key: String, default: T): T =
+        enumValue(prefs(context).getString(key, null), default)
+
+    private inline fun <reified T : Enum<T>> enumValue(raw: String?, default: T): T =
+        enumValues<T>().firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: default
+
+    /** Writes an enum pref as the lowercase enum name, matching every existing stored value. */
+    private inline fun <reified T : Enum<T>> setEnum(context: Context, key: String, value: T) =
+        prefs(context).edit { putString(key, value.name.lowercase()) }
+
     fun setupComplete(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.SETUP_COMPLETE, false)
     fun setSetupComplete(context: Context, value: Boolean) =
         prefs(context).edit { putBoolean(PreferenceKeys.SETUP_COMPLETE, value) }
@@ -129,10 +140,7 @@ object AppSettings {
     }
 
     fun resolutionMode(context: Context): ResolutionMode =
-        when (prefs(context).getString(PreferenceKeys.VIDEO_RESOLUTION_MODE, "auto")) {
-            "custom" -> ResolutionMode.CUSTOM
-            else -> ResolutionMode.AUTO
-        }
+        enumPref(context, PreferenceKeys.VIDEO_RESOLUTION_MODE, ResolutionMode.AUTO)
 
     /** Only meaningful when [resolutionMode] is CUSTOM; null falls back to AUTO behavior. */
     fun customResolution(context: Context): Pair<Int, Int>? {
@@ -150,19 +158,9 @@ object AppSettings {
      * car is wrong/unavailable.
      */
     fun carOrientation(context: Context): CarOrientation =
-        when (prefs(context).getString(PreferenceKeys.CAR_ORIENTATION, "auto")) {
-            "landscape" -> CarOrientation.LANDSCAPE
-            "portrait" -> CarOrientation.PORTRAIT
-            else -> CarOrientation.AUTO
-        }
+        enumPref(context, PreferenceKeys.CAR_ORIENTATION, CarOrientation.AUTO)
     fun setCarOrientation(context: Context, value: CarOrientation) =
-        prefs(context).edit {
-            putString(PreferenceKeys.CAR_ORIENTATION, when (value) {
-                CarOrientation.AUTO -> "auto"
-                CarOrientation.LANDSCAPE -> "landscape"
-                CarOrientation.PORTRAIT -> "portrait"
-            })
-        }
+        setEnum(context, PreferenceKeys.CAR_ORIENTATION, value)
 
     fun frameRate(context: Context): Int =
         prefs(context).getString(PreferenceKeys.VIDEO_FRAME_RATE, VideoConstants.DEFAULT_FRAME_RATE.toString())
@@ -210,12 +208,7 @@ object AppSettings {
 
     // ---- Setters for the (migrated) advanced/video settings ----
     fun setResolutionMode(context: Context, value: ResolutionMode) =
-        prefs(context).edit {
-            putString(PreferenceKeys.VIDEO_RESOLUTION_MODE, when (value) {
-                ResolutionMode.AUTO -> "auto"
-                ResolutionMode.CUSTOM -> "custom"
-            })
-        }
+        setEnum(context, PreferenceKeys.VIDEO_RESOLUTION_MODE, value)
 
     fun setCustomResolution(context: Context, width: Int, height: Int) =
         prefs(context).edit {
@@ -251,12 +244,7 @@ object AppSettings {
         prefs(context).edit { putBoolean(PreferenceKeys.VIDEO_DOWNSCALE_720P, value) }
 
     fun setAaFillMode(context: Context, value: AaFillMode) =
-        prefs(context).edit {
-            putString(PreferenceKeys.AA_FILL_MODE, when (value) {
-                AaFillMode.FIT -> "fit"
-                AaFillMode.FILL -> "fill"
-            })
-        }
+        setEnum(context, PreferenceKeys.AA_FILL_MODE, value)
 
     fun setUpdateAutoCheck(context: Context, value: Boolean) =
         prefs(context).edit { putBoolean(PreferenceKeys.UPDATE_AUTO_CHECK, value) }
@@ -316,39 +304,17 @@ object AppSettings {
      * clipping some of AA's UI off the top/bottom or sides.
      */
     fun aaFillMode(context: Context): AaFillMode =
-        when (prefs(context).getString(PreferenceKeys.AA_FILL_MODE, "fit")) {
-            "fill" -> AaFillMode.FILL
-            else -> AaFillMode.FIT
-        }
+        enumPref(context, PreferenceKeys.AA_FILL_MODE, AaFillMode.FIT)
 
     fun uiOrientation(context: Context): UiOrientation =
-        when (prefs(context).getString(PreferenceKeys.UI_ORIENTATION, "auto")) {
-            "landscape" -> UiOrientation.LANDSCAPE
-            "portrait" -> UiOrientation.PORTRAIT
-            else -> UiOrientation.AUTO
-        }
+        enumPref(context, PreferenceKeys.UI_ORIENTATION, UiOrientation.AUTO)
     fun setUiOrientation(context: Context, value: UiOrientation) =
-        prefs(context).edit {
-            putString(PreferenceKeys.UI_ORIENTATION, when (value) {
-                UiOrientation.AUTO -> "auto"
-                UiOrientation.LANDSCAPE -> "landscape"
-                UiOrientation.PORTRAIT -> "portrait"
-            })
-        }
+        setEnum(context, PreferenceKeys.UI_ORIENTATION, value)
 
     fun aaAudioRoute(context: Context): AaAudioRoute =
-        when (prefs(context).getString(PreferenceKeys.AA_AUDIO_ROUTE, "phone_direct")) {
-            "device_only" -> AaAudioRoute.DEVICE_ONLY
-            "bt_preferred" -> AaAudioRoute.BT_PREFERRED
-            else -> AaAudioRoute.PHONE_DIRECT
-        }
-    fun setAaAudioRoute(context: Context, value: AaAudioRoute) = prefs(context).edit {
-        putString(PreferenceKeys.AA_AUDIO_ROUTE, when (value) {
-            AaAudioRoute.DEVICE_ONLY -> "device_only"
-            AaAudioRoute.BT_PREFERRED -> "bt_preferred"
-            AaAudioRoute.PHONE_DIRECT -> "phone_direct"
-        })
-    }
+        enumPref(context, PreferenceKeys.AA_AUDIO_ROUTE, AaAudioRoute.PHONE_DIRECT)
+    fun setAaAudioRoute(context: Context, value: AaAudioRoute) =
+        setEnum(context, PreferenceKeys.AA_AUDIO_ROUTE, value)
 
 
     fun updateAutoCheck(context: Context): Boolean =
@@ -360,20 +326,10 @@ object AppSettings {
     fun setChangelogLastSeenVersion(context: Context, value: String) =
         prefs(context).edit { putString(PreferenceKeys.CHANGELOG_LAST_SEEN_VERSION, value) }
     fun connectionModeOverride(context: Context): ConnectionMode =
-        when (prefs(context).getString(PreferenceKeys.CONNECTION_MODE_OVERRIDE, "auto")) {
-            "usb" -> ConnectionMode.USB
-            "wireless" -> ConnectionMode.WIRELESS
-            else -> ConnectionMode.AUTO
-        }
+        enumPref(context, PreferenceKeys.CONNECTION_MODE_OVERRIDE, ConnectionMode.AUTO)
 
     fun setConnectionModeOverride(context: Context, mode: ConnectionMode) =
-        prefs(context).edit {
-            putString(PreferenceKeys.CONNECTION_MODE_OVERRIDE, when (mode) {
-                ConnectionMode.AUTO -> "auto"
-                ConnectionMode.USB -> "usb"
-                ConnectionMode.WIRELESS -> "wireless"
-            })
-        }
+        setEnum(context, PreferenceKeys.CONNECTION_MODE_OVERRIDE, mode)
 
     /** True when Wi-Fi is turned on (regardless of whether connected to a network). */
     fun isWifiEnabled(context: Context): Boolean {
@@ -487,20 +443,10 @@ object AppSettings {
 
     /** Same mapping as [themeMode], for callers that already hold the preferences. */
     fun themeMode(preferences: SharedPreferences): ThemeMode =
-        when (preferences.getString(PreferenceKeys.THEME_MODE, "system")) {
-            "light" -> ThemeMode.LIGHT
-            "dark" -> ThemeMode.DARK
-            else -> ThemeMode.SYSTEM
-        }
+        enumValue(preferences.getString(PreferenceKeys.THEME_MODE, null), ThemeMode.SYSTEM)
 
     fun setThemeMode(context: Context, value: ThemeMode) =
-        prefs(context).edit {
-            putString(PreferenceKeys.THEME_MODE, when (value) {
-                ThemeMode.SYSTEM -> "system"
-                ThemeMode.LIGHT -> "light"
-                ThemeMode.DARK -> "dark"
-            })
-        }
+        setEnum(context, PreferenceKeys.THEME_MODE, value)
 
     /**
      * A context whose resources use [lang] (a BCP-47 tag: "en" or "id").

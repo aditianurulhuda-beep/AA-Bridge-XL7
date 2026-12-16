@@ -1,13 +1,9 @@
 package dev.caraalink.service
 
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.bluetooth.BluetoothAdapter
 import android.content.BroadcastReceiver
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -23,10 +19,8 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
-import android.service.quicksettings.TileService
 import android.view.KeyEvent
 import android.util.Log
-import androidx.core.app.NotificationCompat
 import dev.caraalink.MainActivity
 import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionSnapshot
@@ -35,12 +29,10 @@ import dev.aditixl7.R
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.connection.CarLink
 import dev.caraalink.connection.WirelessPhase
-import dev.caraalink.QsLinkTileService
 import dev.caraalink.diagnostics.AdbHandshakeProbe
 import dev.caraalink.diagnostics.ConnectionMetrics
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.diagnostics.TransportKind
-import dev.caraalink.link.QdTransport
 import dev.caraalink.link.SocketTransport
 import dev.caraalink.wireless.CarHello
 import dev.caraalink.wireless.CarMatch
@@ -61,8 +53,6 @@ import java.net.InetAddress
 import dev.caraalink.diagnostics.UsbSnifferDiagnostic
 import dev.caraalink.ui.LaunchSourceHolder
 import dev.caraalink.ui.isCarConnected
-import android.Manifest
-import android.content.pm.PackageManager
 import dev.caraalink.aa.AaSessionProbe
 
 /**
@@ -82,22 +72,6 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
     private var pendingAccessory: UsbAccessory? = null
     private var resumeActiveMode: ((UsbAccessory) -> Unit)? = null
     private var detachStopRunnable: Runnable? = null
-    // Confirmed from real logs (chatgpt-status.md "EIO" findings): the
-    // Mirror transport dies with "read failed: EIO" after sustained use,
-    // at a different request count every time -- not a fixed timeout or
-    // counter, looks like CarbitLink itself dropping the link. Previously
-    // this always fell straight to stopSelfCleanly(), which is the actual
-    // mechanism behind the long-standing "have to manually toggle head
-    // unit server" complaint. The accessory is usually still physically
-    // attached when this happens (unlike a real unplug, which the
-    // detachReceiver below already handles separately with its own grace
-    // period) -- reusing the already-granted [pendingAccessory] avoids
-    // re-triggering Android's accessory chooser (see maybeScheduleReconnect's
-    // comment for why a *fresh* openAccessory() retry loop was avoided
-    // before). Capped and backed off so a permanently-dead link still gives
-    // up instead of retrying forever.
-    private var transportReconnectAttempts = 0
-    private var transportReconnectRunnable: Runnable? = null
     private var stopping = false
     // Background standby (QS toggle): stay alive watching for the network
     // that last carried a successful connection, then start one LAN search.
@@ -113,9 +87,6 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
             onServerDead = { notifyRetryConnect(getString(R.string.notif_standby_server_dead)) },
         )
     }
-    /** Last tile-relevant snapshot combo already sent to the QS tile listener. */
-    private var lastTileVisualKey: String? = null
-
     /**
      * USB metrics may only consume a pending attempt after the phase has
      * been seen non-streaming for this attempt — a cable session replacing
@@ -126,19 +97,41 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
     @Volatile
     private var usbMetricsArmed = false
 
-    // Foreground-type policy (OPTIMIZATION_ANALYSIS §2.1): the microphone
-    // type is declared only while an AA session is up -- never for standby,
-    // wireless search, or the USB diagnostics. Written from the AA probe
-    // thread (via the session callback), reconciled on the main handler.
-    @Volatile private var aaSessionActive = false
-    @Volatile private var foregroundMic = false
-    @Volatile private var foregroundWireless = false
-    @Volatile private var foregroundStarted = false
-    @Volatile private var serviceEnded = false
-
     private val wirelessLog by lazy { DiagnosticLogger(this, "wireless") }
     private val phoneLog by lazy { DiagnosticLogger(this, "phone") }
     private val mediaLog by lazy { DiagnosticLogger(this, "media") }
+
+    /** Foreground-type policy; the microphone type is declared only while an AA session is up. */
+    private val foregroundPolicy by lazy {
+        ForegroundTypePolicy(
+            this,
+            isStandby = { standbyMode },
+            targetName = { wirelessController.targetName },
+            log = { phoneLog.log(it) },
+        )
+    }
+
+    /** Foreground notification + Quick Settings tile sync. */
+    private val statusNotifier by lazy {
+        FgsStatusNotifier(
+            this,
+            isStandby = { standbyMode },
+            targetName = { wirelessController.targetName },
+        )
+    }
+
+    /** Backoff/cap scheduler for cable reconnects after a transport I/O failure. */
+    private val reconnectScheduler by lazy {
+        TransportReconnectScheduler(
+            handler,
+            isStopping = { stopping },
+            onRetry = { accessory ->
+                ConnectionMetrics.recordRetryAttempt(this)
+                beginSession(accessory)
+            },
+            onGiveUp = { stopSelfCleanly() },
+        )
+    }
 
     /** Wireless discovery/hello/reconnect lifecycle; this service stays its Host. */
     private val wirelessController: WirelessSessionController by lazy {
@@ -166,7 +159,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
             handler.post { if (session === endedSession) onEnded(reason, end) }
         }
 
-    override fun startForegroundWireless() = startForegroundSession(wireless = true)
+    override fun startForegroundWireless() = foregroundPolicy.startSession(wireless = true)
 
     override fun needsLocationForWireless(): Boolean = needsLocationForWifiDirect()
 
@@ -210,7 +203,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
 
         // Phase-only effects: run for ANY link that reaches STREAMING (cable or wireless).
         if (snapshot.phase == ConnectionPhase.STREAMING) {
-            handler.post { transportReconnectAttempts = 0 }
+            handler.post { reconnectScheduler.reset() }
             AppSettings.setCarConnectedOnce(this)
         }
 
@@ -228,17 +221,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
      * re-listen (which re-renders via `QsLinkTileService.onStartListening`)
      * whenever a tile-visible part of the snapshot changes.
      */
-    private fun requestQsTileSync(snapshot: ConnectionSnapshot) {
-        val key = "${snapshot.phase}|${snapshot.link}|${snapshot.wireless}|$standbyMode"
-        if (key == lastTileVisualKey) return
-        lastTileVisualKey = key
-        runCatching {
-            TileService.requestListeningState(
-                this,
-                ComponentName(this, QsLinkTileService::class.java),
-            )
-        }
-    }
+    private fun requestQsTileSync(snapshot: ConnectionSnapshot) = statusNotifier.syncQsTile(snapshot)
 
     // Shouldn't keep running (and showing a notification) indefinitely once
     // actually unplugged from the car -- 30s grace in case it's a brief
@@ -289,7 +272,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
 
     override fun onCreate() {
         super.onCreate()
-        createNotificationChannel()
+        statusNotifier.createChannel()
         registerReceiver(screenReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF).apply {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_USER_PRESENT)
@@ -373,9 +356,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         // attach) -- not an internal transport-failure retry -- so the
         // backoff/stop state from any earlier reconnect attempt no longer
         // applies.
-        transportReconnectRunnable?.let { handler.removeCallbacks(it) }
-        transportReconnectRunnable = null
-        transportReconnectAttempts = 0
+        reconnectScheduler.reset()
         stopping = false
         // CRASH SEEN ON REAL HARDWARE (claude/roadmap.md): starting a
         // connectedDevice-typed foreground service throws SecurityException
@@ -383,7 +364,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         // unplugged between the intent being sent and this running). Don't
         // let that take the whole app down.
         val started = try {
-            startForegroundSession()
+            foregroundPolicy.startSession()
             true
         } catch (e: SecurityException) {
             Log.w(TAG, "startForeground(connectedDevice) refused -- accessory permission likely lapsed", e)
@@ -436,8 +417,8 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
             accessory,
             keepAndroidAuto,
             onAaSessionActiveChanged = { active ->
-                aaSessionActive = active
-                handler.post { reconcileForegroundMicType() }
+                foregroundPolicy.setAaSessionActive(active)
+                handler.post { foregroundPolicy.reconcileMic() }
             },
         ) { reason, end -> onEnded(s, reason, end) }
         return s
@@ -493,7 +474,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
     }
 
     override fun onDestroy() {
-        serviceEnded = true
+        foregroundPolicy.markEnded()
         ConnectionMetrics.recordAttemptEnded(this)
         // Abnormal destroys skip cleanUp(): never leak the standby watcher,
         // its receivers, or its recheck loop past the service's life.
@@ -537,98 +518,11 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         stopSelfCleanly()
     }
 
-    /**
-     * (Re)declares the foreground types for a session start: connectedDevice
-     * always, location for Wi-Fi Direct (see [foregroundTypes]), and the
-     * microphone type only while an AA session is up ([micTypeWanted]) --
-     * standby, wireless search and the USB diagnostics never declare it.
-     * Later session flips redeclare via [reconcileForegroundMicType].
-     */
-    private fun startForegroundSession(wireless: Boolean = false) {
-        foregroundWireless = wireless
-        // Android 13+ grants the microphone type to a session start even
-        // before the FGS runs (the C2D type is exempt); on older releases
-        // every type must already be granted, so keep it out until a
-        // redeclare can add it for an active AA session.
-        applyForegroundTypes(wireless, withMic = sdkAllowsStartWithMic(Build.VERSION.SDK_INT))
-    }
-
-    /** The microphone type matters only while an AA session is up (§2.1). */
-    private fun micTypeWanted(): Boolean =
-        aaSessionActive &&
-            // The microphone type only exists from Android 11; on 10 it's an undeclared type and throws.
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-            checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
-            PackageManager.PERMISSION_GRANTED
-
-    /**
-     * Applies the microphone part of the type policy after an AA session flip.
-     * Runs off a probe callback, so a refusal here must not take the app down:
-     * the service keeps its previous types and the next session start retries.
-     */
-    private fun reconcileForegroundMicType() {
-        if (!foregroundStarted || serviceEnded) return
-        val wantMic = micTypeWanted()
-        if (wantMic == foregroundMic) return
-        runCatching { applyForegroundTypes(foregroundWireless, withMic = wantMic) }
-            .onFailure {
-                Log.w(TAG, "foreground type reconcile failed -- keeping previous types", it)
-                phoneLog.log("foreground type reconcile failed: ${it.javaClass.simpleName}")
-            }
-    }
-
-    /**
-     * Android 14 refuses a microphone-typed start from the background
-     * (transport reconnects run there), so a refused microphone type falls
-     * back to the remaining types rather than failing the session; a refusal
-     * of the connectedDevice/location base still propagates to the caller
-     * (see handleStart).
-     */
-    private fun applyForegroundTypes(wireless: Boolean, withMic: Boolean) {
-        val notification = FgsNotifications.build(
-            this,
-            ConnectionStateHolder.snapshot,
-            standbyMode,
-            wirelessController.targetName,
-        )
-        val fineLocation = hasFineLocation()
-        val base = foregroundTypes(wireless, Build.VERSION.SDK_INT, fineLocation, withMic = false)
-        if (withMic) {
-            try {
-                startForeground(
-                    NOTIFICATION_ID,
-                    notification,
-                    foregroundTypes(wireless, Build.VERSION.SDK_INT, fineLocation, withMic = true),
-                )
-                foregroundMic = true
-                foregroundStarted = true
-                phoneLog.log("foreground microphone type declared (AA session active)")
-                return
-            } catch (e: SecurityException) {
-                Log.w(TAG, "startForeground with microphone refused -- retrying without it", e)
-            }
-            try {
-                startForeground(NOTIFICATION_ID, notification, base)
-                foregroundMic = false
-                foregroundStarted = true
-                phoneLog.log("foreground without microphone (microphone type refused)")
-                return
-            } catch (e: SecurityException) {
-                Log.w(TAG, "startForeground refused without the microphone type too", e)
-            }
-            throw SecurityException("startForeground refused")
-        }
-        startForeground(NOTIFICATION_ID, notification, base)
-        foregroundMic = false
-        foregroundStarted = true
-        phoneLog.log("foreground without microphone (aaSessionActive=$aaSessionActive)")
-    }
-
     private fun needsLocationForWifiDirect() = Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2
 
     private fun hasFineLocation() =
-        checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED
+        checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
 
     // --- wireless lifecycle lives in WirelessSessionController (this service is its Host) ---
 
@@ -641,27 +535,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
 
 
     private fun scheduleTransportReconnect() {
-        val accessory = pendingAccessory ?: return
-        val qd = accessory.manufacturer == QdTransport.MANUFACTURER
-        // QDLink keeps trying while plugged in; an unplug still stops the service through detachReceiver.
-        if (!qd && transportReconnectAttempts >= MAX_TRANSPORT_RECONNECT_ATTEMPTS) {
-            Log.w(TAG, "scheduleTransportReconnect: giving up after $transportReconnectAttempts attempts")
-            stopSelfCleanly()
-            return
-        }
-        transportReconnectAttempts++
-        val delayMs = if (qd) QD_RECONNECT_DELAYS_MS[minOf(transportReconnectAttempts, QD_RECONNECT_DELAYS_MS.size) - 1]
-            else TRANSPORT_RECONNECT_BASE_DELAY_MS * (1L shl (transportReconnectAttempts - 1))
-        Log.i(TAG, "scheduleTransportReconnect: attempt $transportReconnectAttempts in ${delayMs}ms")
-        val runnable = Runnable {
-            transportReconnectRunnable = null
-            if (!stopping) {
-                ConnectionMetrics.recordRetryAttempt(this)
-                beginSession(accessory)
-            }
-        }
-        transportReconnectRunnable = runnable
-        handler.postDelayed(runnable, delayMs)
+        pendingAccessory?.let { reconnectScheduler.schedule(it) }
     }
 
     private var cleaningUp = false
@@ -684,11 +558,11 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         // per-network attempt budget for every entry path, including the
         // ACTION_STOP exit which never passes through disableStandby().
         AppSettings.setStandbyFailures(this, 0)
-        startForegroundSession(wireless = true)
+        foregroundPolicy.startSession(wireless = true)
         standbyWatcher.register()
         if (standbyMode) standbyWatcher.maybeTrigger()
         // No snapshot change may follow (trigger waits), so sync the tile explicitly.
-        lastTileVisualKey = null
+        statusNotifier.resetQsTileKey()
         requestQsTileSync(ConnectionStateHolder.snapshot)
     }
 
@@ -699,20 +573,19 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         // re-arming is a fresh user decision.
         AppSettings.setStandbyFailures(this, 0)
         standbyWatcher.unregister()
-        lastTileVisualKey = null
+        statusNotifier.resetQsTileKey()
         requestQsTileSync(ConnectionStateHolder.snapshot)
     }
 
     private fun cleanUp() {
-        serviceEnded = true
+        foregroundPolicy.markEnded()
         standbyWatcher.unregister()
         standbyMode = false
         AppSettings.setStandbyEnabled(this, false)
         // The service is gone: any pending metrics attempt is over.
         ConnectionMetrics.recordAttemptEnded(this)
         wirelessController.standbyTriggeredAttempt = false
-        transportReconnectRunnable?.let { handler.removeCallbacks(it) }
-        transportReconnectRunnable = null
+        reconnectScheduler.cancel()
         wirelessController.closeWireless(disconnect = true)
         session?.stop()
         session = null
@@ -747,22 +620,9 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         wakeLock = null
     }
 
-    private fun createNotificationChannel() {
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            getString(R.string.fgs_channel),
-            NotificationManager.IMPORTANCE_LOW,
-        )
-        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
-    }
-
     private fun updateNotification(snapshot: ConnectionSnapshot) {
         maybeScheduleReconnect(snapshot)
-        val manager = getSystemService(NotificationManager::class.java)
-        manager.notify(
-            NOTIFICATION_ID,
-            FgsNotifications.build(this, snapshot, standbyMode, wirelessController.targetName),
-        )
+        statusNotifier.updateNotification(snapshot)
     }
 
 
@@ -771,15 +631,8 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
     companion object {
         private const val TAG = "UsbLinkForegroundService"
         internal const val CHANNEL_ID = "usb_link"
-        private const val NOTIFICATION_ID = 1
-        private const val MAX_TRANSPORT_RECONNECT_ATTEMPTS = 4
-        private const val TRANSPORT_RECONNECT_BASE_DELAY_MS = 2_000L
+        internal const val NOTIFICATION_ID = 1
         private const val WIRELESS_RECONNECT_DELAY_MS = 5_000L
-        /**
-         * QDLink ignores a cable session within 6 s of the last one (Shams-eldin's Emgrand Auto,
-         * from QDLink's code).
-         */
-        private val QD_RECONNECT_DELAYS_MS = longArrayOf(6_000, 6_000, 10_000, 30_000, 60_000)
         internal const val OPEN_TO_RECONNECT_ID = 4
 
         // Distinct PendingIntent identities (request code + action) per

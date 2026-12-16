@@ -59,10 +59,6 @@ class CarSession(
      */
     private var retryCount = 0
 
-    /** Identity of the head unit we last completed a handshake with, used to detect a head unit restart. */
-    private var lastSeenHuid: String? = null
-    private var lastSeenUuid: String? = null
-
     /** When true, the next transport open should treat the AA session as stale and restart it from scratch. */
     private var aaSessionInvalidated = false
 
@@ -84,6 +80,9 @@ class CarSession(
 
     /** AA session lifecycle (open/poll/watchdog); assigned below once the pump exists for its stats. */
     private lateinit var aaController: AaSessionController
+
+    /** CLIENT_INFO handling: head unit identity tracking and state publication. */
+    private val clientInfo = CarClientInfoHandler(logger) { aaSessionInvalidated = true }
 
     init {
         aaController = AaSessionController(
@@ -238,36 +237,8 @@ class CarSession(
     }
 
     private fun onClientInfo(info: JSONObject) {
-        val huid = info.optString("HUID").ifBlank { null }
-        val uuid = info.optString("uuid").ifBlank { null }
-
-        // Detect a head unit restart: HUID or UUID changed since last handshake.
-        // When the head unit loses power, it generates a fresh session identity;
-        // if we still carry the old AA session state, the head unit will reject
-        // it and the screen stays black. Mark the AA session stale so it gets
-        // torn down and rebuilt on the next transport open.
-        val isNewHeadUnit = (lastSeenHuid != null && lastSeenHuid != huid)
-            || (lastSeenUuid != null && lastSeenUuid != uuid)
-        if (isNewHeadUnit && transport != null) {
-            logger.log("Head unit identity changed (HUID: $lastSeenHuid -> $huid, UUID: $lastSeenUuid -> $uuid) " +
-                "-- marking AA session stale for restart")
-            aaSessionInvalidated = true
-        }
-
-        lastSeenHuid = huid
-        lastSeenUuid = uuid
-
-        logger.log("Head unit: ${info.optString("HUName")} screenType=${info.optInt("screenType")} " +
-            "mirror=${info.optBoolean("supportScreenMirroring")} touch=${info.optBoolean("supportScreenTouch")}")
-        ConnectionStateHolder.update {
-            val attached = if (
-                it.phase == ConnectionPhase.DISCONNECTED ||
-                it.phase == ConnectionPhase.ERROR
-            ) ConnectionPhase.ATTACHED else it.phase
-            it.copy(carName = info.optString("carBrand").ifBlank { null }, phase = attached, lastError = null)
-        }
+        clientInfo.handle(info, hasTransport = transport != null)
     }
-
 
 
 

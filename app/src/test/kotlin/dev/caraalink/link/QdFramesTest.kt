@@ -108,7 +108,7 @@ class QdFramesTest {
     @Test
     fun watchdogEndsOnlySessionsTheCarStoppedServing() {
         fun w(now: Long, lastRead: Long = now, spoke: Boolean = true, info: Boolean = true, writeSince: Long = 0) =
-            QdTransport.watchdog(
+            QdWatchdog.check(
                 now,
                 startedAt = 0,
                 lastReadAt = lastRead,
