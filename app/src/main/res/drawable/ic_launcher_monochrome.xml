@@ -11,7 +11,7 @@
         android:pivotY="512"
         android:scaleX="0.5"
         android:scaleY="0.5"
-        android:translateY="56">
+        android:translateY="108">
 
         <!-- Upper A.E.F. chevron only, so the cut-out stays visible in a silhouette -->
         <path
