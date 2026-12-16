@@ -3,13 +3,16 @@ package dev.caraalink.diagnostics
 import android.app.Activity
 import android.graphics.Color
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.util.TypedValue
 import android.widget.LinearLayout
 import android.widget.TextView
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.ConnectionStateHolder
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 
 /**
  * Live view of [ConnectionStateHolder] — phase, accessory identity, byte
@@ -19,11 +22,7 @@ import dev.caraalink.connection.ConnectionStateHolder
 class ConnectionDiagnosticsActivity : Activity() {
 
     private lateinit var statusView: TextView
-    private val mainHandler = Handler(Looper.getMainLooper())
-
-    private val listener: (ConnectionSnapshot) -> Unit = { snapshot ->
-        mainHandler.post { render(snapshot) }
-    }
+    private var collectJob: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,12 +52,16 @@ class ConnectionDiagnosticsActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        ConnectionStateHolder.addListener(listener)
         render(ConnectionStateHolder.snapshot)
+        // drop(1): the current snapshot was just rendered above; collect changes only.
+        collectJob = CoroutineScope(Dispatchers.Main).launch {
+            ConnectionStateHolder.state.drop(1).collect { render(it) }
+        }
     }
 
     override fun onPause() {
-        ConnectionStateHolder.removeListener(listener)
+        collectJob?.cancel()
+        collectJob = null
         super.onPause()
     }
 

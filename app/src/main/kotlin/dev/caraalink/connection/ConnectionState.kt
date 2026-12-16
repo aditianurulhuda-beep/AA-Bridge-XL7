@@ -2,6 +2,9 @@ package dev.caraalink.connection
 
 import dev.caraalink.wireless.NearbyDevice
 import dev.caraalink.wireless.RememberedCar
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * Lifecycle state of the USB link to the head unit. Shared between the
@@ -46,25 +49,16 @@ data class ConnectionSnapshot(
  * still an early scaffold.
  */
 object ConnectionStateHolder {
-    @Volatile
-    var snapshot: ConnectionSnapshot = ConnectionSnapshot()
-        private set
+    private val mutableState = MutableStateFlow(ConnectionSnapshot())
 
-    private val listeners = mutableListOf<(ConnectionSnapshot) -> Unit>()
+    /** Hot state stream: collectors immediately receive the current snapshot, then every change. */
+    val state: StateFlow<ConnectionSnapshot> = mutableState
 
-    @Synchronized
+    /** Latest snapshot for one-shot reads; prefer collecting [state] for ongoing observation. */
+    val snapshot: ConnectionSnapshot
+        get() = mutableState.value
+
     fun update(transform: (ConnectionSnapshot) -> ConnectionSnapshot) {
-        snapshot = transform(snapshot)
-        listeners.toList().forEach { it(snapshot) }
-    }
-
-    @Synchronized
-    fun addListener(listener: (ConnectionSnapshot) -> Unit) {
-        listeners.add(listener)
-    }
-
-    @Synchronized
-    fun removeListener(listener: (ConnectionSnapshot) -> Unit) {
-        listeners.remove(listener)
+        mutableState.update { transform(it) }
     }
 }

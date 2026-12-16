@@ -5,6 +5,7 @@ import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.ConnectionStateHolder
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 
 /**
@@ -17,7 +18,7 @@ import kotlinx.coroutines.withContext
 interface LinkEnvironment {
     suspend fun serverRunning(): Boolean
     fun snapshot(): ConnectionSnapshot
-    fun observeConnection(listener: (ConnectionSnapshot) -> Unit): () -> Unit
+    val connectionState: StateFlow<ConnectionSnapshot>
 }
 
 object RealLinkEnvironment : LinkEnvironment {
@@ -29,10 +30,7 @@ object RealLinkEnvironment : LinkEnvironment {
 
     override fun snapshot(): ConnectionSnapshot = ConnectionStateHolder.snapshot
 
-    override fun observeConnection(listener: (ConnectionSnapshot) -> Unit): () -> Unit {
-        ConnectionStateHolder.addListener(listener)
-        return { ConnectionStateHolder.removeListener(listener) }
-    }
+    override val connectionState: StateFlow<ConnectionSnapshot> = ConnectionStateHolder.state
 }
 
 /**

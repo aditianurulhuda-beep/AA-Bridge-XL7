@@ -13,6 +13,8 @@ import dev.caraalink.settings.AppSettings
 import dev.caraalink.settings.PreferenceKeys
 import dev.caraalink.settings.edit
 import dev.caraalink.settings.prefs
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -59,24 +61,19 @@ class FakeLinkEnvironment(
     initialSnapshot: ConnectionSnapshot = ConnectionSnapshot(),
     private val serverGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null,
 ) : LinkEnvironment {
-    private var current: ConnectionSnapshot = initialSnapshot
-    private val listeners = mutableListOf<(ConnectionSnapshot) -> Unit>()
+    private val mutableState = MutableStateFlow(initialSnapshot)
+
+    override val connectionState: StateFlow<ConnectionSnapshot> = mutableState
 
     fun emit(next: ConnectionSnapshot) {
-        current = next
-        listeners.toList().forEach { it(next) }
+        mutableState.value = next
     }
 
     override suspend fun serverRunning(): Boolean {
         serverGate?.await()
         return running
     }
-    override fun snapshot(): ConnectionSnapshot = current
-
-    override fun observeConnection(listener: (ConnectionSnapshot) -> Unit): () -> Unit {
-        listeners += listener
-        return { listeners -= listener }
-    }
+    override fun snapshot(): ConnectionSnapshot = mutableState.value
 }
 
 /**
