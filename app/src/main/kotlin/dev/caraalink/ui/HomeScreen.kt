@@ -38,7 +38,6 @@ import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.WirelessPhase
 import dev.caraalink.diagnostics.ConnectionMetrics
 import dev.caraalink.settings.AppSettings
-import dev.caraalink.ui.theme.Dash
 import dev.caraalink.wireless.LanNetworkMode
 import dev.caraalink.wireless.WifiGateway
 import dev.caraalink.wireless.LanNetworkModeDetector
