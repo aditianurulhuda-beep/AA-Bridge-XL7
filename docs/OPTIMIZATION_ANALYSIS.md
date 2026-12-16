@@ -28,7 +28,7 @@ The codebase is well-structured for a forked project with clear separation of co
 | Extract `HomeScreen` (~1358 lines) | **Done** — split into `HomePolling.kt`, `HomeAutoStart.kt`, `PrereqFlowState.kt`, `HomeRing.kt`, `HomeModeTiles.kt`, `HomeActions.kt`, `HomeConnection.kt`; `HomeScreen.kt` now holds only the `HomeScreen` composable (423 lines) | `ui/HomeScreen.kt` (+ the seven files above) |
 | Background mDNS cache for wireless | **Done, different approach** — `#33`: `CarAddressCache` (address scoped to its network) + `NetworkWatcher` re-resolves on address change only while a LAN session streams; no continuous background discovery (battery) | `wireless/CarAddressCache.kt`, `wireless/NetworkWatcher.kt` |
 | Dynamic bitrate adaptation | **Done (already in code; doc previously misstated it as fixed)** — push-mode lag lowers bitrate ×0.7 and restores it | `link/MirrorFramePump.kt:208-213`, `video/CarVideoEncoder.kt:34` |
-| `StateFlow` migration (`ConnectionStateHolder`) | Not started — still `object` + `@Volatile snapshot` + listeners | `connection/ConnectionState.kt:48` |
+| `StateFlow` migration (`ConnectionStateHolder`) | **Done** — `#41`, `MutableStateFlow` + `update{}`/`snapshot` API, four consumers migrated (`UsbLinkForegroundService`, `ConnectionDiagnosticsActivity`, `AutoClose`, `HomePolling` via `LinkEnvironment.connectionState`) | `connection/ConnectionState.kt` |
 | FGS microphone type only during an active AA session (§2.1) | **Done** — declared when the AA session comes up, dropped when it ends; standby, wireless search and the USB diagnostics never declare it | `service/UsbLinkForegroundService.kt`, `aa/AaSessionProbe.kt` |
 | Home polling: server backoff + event-driven connectivity (§2.2) | **Done** — server poll backs off 2 s → 10 s after 30 s waiting; hotspot/Bluetooth/Wi-Fi/mode refresh from `NetworkCallback` + AP/Bluetooth state broadcasts, no polling | `ui/HomePolling.kt` |
 | `DiagnosticLogger` ring buffer (§2.3) | **Done** — last 500 written lines kept in memory (`recentLines()`), cleared with the log; no UI consumer yet | `diagnostics/DiagnosticLogger.kt` |
@@ -175,7 +175,7 @@ Done since the first draft of this section:
 | Pattern | Location | Issue |
 |---------|----------|-------|
 | **God Object** | `CarSession` (426 lines) | Owns transport, encoder, display, AA controller, reconnect, PXC, features — **no planned split (telaah, 2026-12-16)**; see §4.1 |
-| **Shared Mutable State** | `ConnectionStateHolder` (object, still listener-based — not yet migrated) | Process-wide singleton; hard to test; use `StateFlow`/`SharedFlow` |
+| **Shared Mutable State** | `ConnectionStateHolder` (object, **migrated to `MutableStateFlow` in `#41`**) | Process-wide singleton; `StateFlow` now enables testable consumers; `update{}`/`snapshot` API preserved |
 | **Callback Hell** | `AaSessionController` → `AaSessionProbe` → `AaTlsChannel` → `AaFraming` | **Rejected (telaah, 2026-12-16)**: session critical path — coroutines `Channel`/`Flow` rewrite has hardware-only validation risk and no user benefit |
 | **Manual Protobuf** | `AaServiceDiscovery.build()`, `AaDiscoveryServices` | **Deferred (telaah, 2026-12-16)** — see §1.2; revisit only if wire bugs recur |
 
@@ -222,7 +222,7 @@ Done since the first draft of this section:
 | **P1** | Split CI into parallel jobs | Low | Medium (CI time) | Build | ✅ `#26` |
 | **P2** | Add background mDNS cache for wireless | Medium | High (reconnect speed) | Feature | ✅ `#33` — via `CarAddressCache` + `NetworkWatcher`, no continuous listener (battery) |
 | **P2** | Dynamic bitrate adaptation | Medium | Medium (video quality) | Feature | ✅ already in code (push-mode reaction in `MirrorFramePump`) |
-| **P2** | Migrate `ConnectionStateHolder` to `StateFlow` | Medium | Medium (testability) | Architecture | open |
+| **P2** | Migrate `ConnectionStateHolder` to `StateFlow` | Medium | Medium (testability) | Architecture | ✅ `#41` |
 | **P3** | Protobuf schema (Wire/Protobuf Lite) | High | Low (maintainability) | Code Quality | **deferred (telaah, 2026-12-16)** — see §1.2 |
 | **P3** | Audio over Bluetooth to car | High | High (UX) | Feature | ✅ already in code — `AaAudioPlayer` routes to the car's A2DP when BT-preferred (not over the CarbitLink wire) |
 

@@ -3,13 +3,15 @@ package dev.caraalink.diagnostics
 import android.app.Activity
 import android.graphics.Color
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.util.TypedValue
 import android.widget.LinearLayout
 import android.widget.TextView
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.ConnectionStateHolder
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.launch
 
 /**
  * Live view of [ConnectionStateHolder] — phase, accessory identity, byte
@@ -19,11 +21,8 @@ import dev.caraalink.connection.ConnectionStateHolder
 class ConnectionDiagnosticsActivity : Activity() {
 
     private lateinit var statusView: TextView
-    private val mainHandler = Handler(Looper.getMainLooper())
-
-    private val listener: (ConnectionSnapshot) -> Unit = { snapshot ->
-        mainHandler.post { render(snapshot) }
-    }
+    private val mainScope = MainScope()
+    private var collectJob: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,6 +44,8 @@ class ConnectionDiagnosticsActivity : Activity() {
             })
             addView(statusView)
         })
+        // Initial render; the collector below will emit the current value immediately,
+        // then changes, so no gap and no lost updates.
         render(ConnectionStateHolder.snapshot)
     }
 
@@ -53,13 +54,28 @@ class ConnectionDiagnosticsActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        ConnectionStateHolder.addListener(listener)
-        render(ConnectionStateHolder.snapshot)
+        // Collect from the current snapshot (no drop(1)), so no gap between
+        // initial render and first collected emission. drop(1) would lose any
+        // change between the two lines. Error handling keeps the collector alive.
+        collectJob = mainScope.launch {
+            ConnectionStateHolder.state
+                .catch { e ->
+                    DiagnosticLogger(this@ConnectionDiagnosticsActivity, "ConnDiag")
+                        .log("collect error: ${e.message}")
+                }
+                .collect { render(it) }
+        }
     }
 
     override fun onPause() {
-        ConnectionStateHolder.removeListener(listener)
+        collectJob?.cancel()
+        collectJob = null
         super.onPause()
+    }
+
+    override fun onDestroy() {
+        mainScope.coroutineContext[Job]?.cancel()
+        super.onDestroy()
     }
 
     private fun render(snapshot: ConnectionSnapshot) {
