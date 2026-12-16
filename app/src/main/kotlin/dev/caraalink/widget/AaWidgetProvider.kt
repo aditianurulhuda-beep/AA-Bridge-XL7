@@ -35,7 +35,7 @@ class AaWidgetProvider : AppWidgetProvider() {
         }
     }
 
-    /** Dibuka saat tombol kiri (AA Server) ditekan: buka pengaturan Android Auto agar user dapat nyalakan/matikan server. */
+    /** Tombol kiri (AA Server): buka pengaturan Android Auto agar user dapat nyalakan/matikan server. */
     private fun handleClickServer(context: Context) {
         val opened = AndroidAutoServer.openSettings(context)
         if (!opened) {
@@ -47,7 +47,7 @@ class AaWidgetProvider : AppWidgetProvider() {
         WidgetUpdater.refreshAll(context)
     }
 
-    /** Dibuka saat tombol kanan (Connect/Disconnect) ditekan: mulai atau hentikan LAN link ke head unit. */
+    /** Tombol kanan (Connect/Disconnect): mulai atau hentikan LAN link ke head unit. */
     private fun handleClickConnect(context: Context) {
         val snapshot = ConnectionStateHolder.snapshot
         val isConnected = snapshot.phase == ConnectionPhase.STREAMING
