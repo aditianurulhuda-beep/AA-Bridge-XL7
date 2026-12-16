@@ -188,11 +188,12 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
 
         // Edge-triggered: wireless budget refill fires only on the transition
         // into STREAMING with WIRELESS link (not on every STREAMING snapshot).
-        if (previousPhase != ConnectionPhase.STREAMING &&
+        val isWirelessStreamingTransition =
+            previousPhase != ConnectionPhase.STREAMING &&
             snapshot.phase == ConnectionPhase.STREAMING &&
             snapshot.link == CarLink.WIRELESS &&
             snapshot.wireless != WirelessPhase.IDLE
-        ) {
+        if (isWirelessStreamingTransition) {
             handler.post { wirelessController.onWirelessStreaming() }
         }
 
