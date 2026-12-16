@@ -12,7 +12,7 @@
         android:scaleX="0.5"
         android:scaleY="0.5">
 
-        <!-- A.E.F.-inspired layered chevron emblem -->
+        <!-- Upper A.E.F. chevron only, so the cut-out stays visible in a silhouette -->
         <path
             android:fillColor="#FFFFFF"
             android:fillType="evenOdd"
@@ -30,18 +30,6 @@
                 L512,125
                 L735,310
                 L690,355
-                Z" />
-
-        <!-- Lower, wide A.E.F. chevron -->
-        <path
-            android:fillColor="#FFFFFF"
-            android:pathData="
-                M512,320
-                L930,620
-                L980,760
-                L512,430
-                L44,760
-                L94,620
                 Z" />
 
         <!-- XL7 wordmark, retained from the original vector drawable -->
@@ -65,9 +53,7 @@
                 M487,754
                 L617,754
                 L520,954
-                L650,954
-                L620,1016
-                L360,1016
+                L390,954
                 Z
 
                 M641,754
