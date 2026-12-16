@@ -1,8 +1,10 @@
 package dev.caraalink.connection
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -68,24 +70,22 @@ class ConnectionStateHolderTest {
     }
 
     @Test
-    fun updateCasRetriesUnderContention() = runTest {
-        // Two transforms that interleave: both read, both compute, both write
-        // MutableStateFlow.update uses CAS; second writer retries on collision
+    fun updateCasRetriesUnderContention() = runBlocking {
+        // Two transforms that interleave on real threads: both read, both compute, both write.
+        // MutableStateFlow.update uses CAS; the losing writer retries on collision.
         ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.DISCONNECTED, reconnectAttempts = 0) }
 
-        // Run two transforms concurrently
-        val deferred1 = async(UnconfinedTestDispatcher(testScheduler)) {
-            repeat(100) { ConnectionStateHolder.update { it.copy(reconnectAttempts = it.reconnectAttempts + 1) } }
+        val job1 = launch(Dispatchers.Default) {
+            repeat(1000) { ConnectionStateHolder.update { it.copy(reconnectAttempts = it.reconnectAttempts + 1) } }
         }
-        val deferred2 = async(UnconfinedTestDispatcher(testScheduler)) {
-            repeat(100) { ConnectionStateHolder.update { it.copy(reconnectAttempts = it.reconnectAttempts + 1) } }
+        val job2 = launch(Dispatchers.Default) {
+            repeat(1000) { ConnectionStateHolder.update { it.copy(reconnectAttempts = it.reconnectAttempts + 1) } }
         }
+        job1.join()
+        job2.join()
 
-        deferred1.await()
-        deferred2.await()
-
-        // 200 increments composed atomically via CAS retries
-        assertEquals(200, ConnectionStateHolder.snapshot.reconnectAttempts)
+        // 2000 increments composed atomically via CAS retries
+        assertEquals(2000, ConnectionStateHolder.snapshot.reconnectAttempts)
     }
 
     @Test
@@ -140,7 +140,7 @@ class ConnectionStateHolderTest {
     }
 
     @Test
-    fun slowCollectorSeesOnlyLatestValue() = runTest {
+    fun lateCollectorSeesOnlyLatestValue() = runTest {
         ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.DISCONNECTED) }
 
         // Fast updates before collector starts
@@ -148,7 +148,7 @@ class ConnectionStateHolderTest {
         ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.SNIFFING) }
         ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.STREAMING) }
 
-        // Slow collector starts after all updates
+        // Late collector starts after all updates
         val emissions = mutableListOf<ConnectionSnapshot>()
         val job = launch(UnconfinedTestDispatcher(testScheduler)) {
             ConnectionStateHolder.state.collect { emissions.add(it) }
