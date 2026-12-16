@@ -36,6 +36,7 @@ class AaAudioPlayer(
         private const val TAG = "AaAudioPlayer"
         private const val MIN_BUFFER_BYTES = 4096
         private const val LOW_END_BUFFER_MULTIPLIER = 4
+        private const val DEFAULT_BUFFER_MULTIPLIER = 2
         private const val DEQUEUE_TIMEOUT_US = 10_000L
     }
 
@@ -90,7 +91,7 @@ class AaAudioPlayer(
             )
             .setBufferSizeInBytes(
                 minBuf.coerceAtLeast(MIN_BUFFER_BYTES) *
-                    if (AppSettings.isLowEndDevice(context)) LOW_END_BUFFER_MULTIPLIER else 2,
+                    if (AppSettings.isLowEndDevice(context)) LOW_END_BUFFER_MULTIPLIER else DEFAULT_BUFFER_MULTIPLIER,
             )
             .setTransferMode(AudioTrack.MODE_STREAM)
             .build()

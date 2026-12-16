@@ -302,7 +302,7 @@ internal class AaChannelHandler(
             micCapture?.stop()
             micCapture = AaMicCapture(context) { pcm ->
                 val payload = ByteArray(TIMESTAMP_BYTES + pcm.size)
-                var ts = System.nanoTime() / MICROS_PER_MILLI
+                var ts = System.nanoTime() / NANOS_PER_MICRO
                 for (i in TIMESTAMP_BYTES - 1 downTo 0) {
                     payload[i] = (ts and BYTE_MASK).toByte()
                     ts = ts shr BYTE_BITS
@@ -347,7 +347,7 @@ internal class AaChannelHandler(
         private const val TIMESTAMP_BYTES = 8
         private const val BYTE_BITS = 8
         private const val BYTE_MASK = 0xFFL
-        private const val MICROS_PER_MILLI = 1000L
+        private const val NANOS_PER_MICRO = 1000L
         private const val FIELD_CONFIGURATION_INDICES = 3
         private const val FIELD_VIDEO_FOCUS_REASON = 3
     }
