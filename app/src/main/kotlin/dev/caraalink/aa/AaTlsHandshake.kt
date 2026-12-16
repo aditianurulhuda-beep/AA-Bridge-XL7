@@ -30,7 +30,7 @@ class AaTlsHandshake(
             if (record.isEmpty()) return
             val message = AaFraming.controlMessage(AaFraming.MSG_ENCAPSULATED_SSL, record)
             logger.log("TX ENCAPSULATED_SSL (${record.size}B)")
-            logger.logBytes("TX", record, minOf(record.size, 64))
+            logger.logBytes("TX", record, minOf(record.size, LOG_TX_BYTES))
             output.write(message)
             output.flush()
         }
@@ -51,7 +51,7 @@ class AaTlsHandshake(
         }
 
         var rounds = 0
-        while (running() && rounds++ < 120) {
+        while (running() && rounds++ < MAX_ROUNDS) {
             when (engine.handshakeStatus) {
                 SSLEngineResult.HandshakeStatus.NEED_TASK -> engine.delegatedTask?.run()
 
@@ -117,6 +117,12 @@ class AaTlsHandshake(
             "RX #$index ch=${AaFraming.channelName(f.channelId)}(${f.channelId}) " +
                 "type=${AaFraming.frameTypeName(f.frameType)} $enc $mtype size=${f.frameSize}$named"
         )
-        if (f.payload.isNotEmpty()) logger.logBytes("RX", f.payload, minOf(f.payload.size, 256))
+        if (f.payload.isNotEmpty()) logger.logBytes("RX", f.payload, minOf(f.payload.size, LOG_RX_BYTES))
+    }
+
+    private companion object {
+        private const val LOG_TX_BYTES = 64
+        private const val LOG_RX_BYTES = 256
+        private const val MAX_ROUNDS = 120
     }
 }

@@ -166,7 +166,7 @@ internal class AaChannelHandler(
         val config = AaProtobuf.Writer()
             .int(1, 2) // status = STATUS_READY
             .int(2, AaSessionProbe.maxUnackedForChannel(channelId))
-            .int(3, 0) // configuration_indices[0]
+            .int(FIELD_CONFIGURATION_INDICES, 0) // configuration_indices[0]
             .build()
         val responseId = if (channelId == AaServiceDiscovery.CHANNEL_MEDIA_SOURCE_MICROPHONE) {
             AaFraming.MSG_MEDIA_SETUP
@@ -201,10 +201,10 @@ internal class AaChannelHandler(
         // handleMediaWithTimestampIndication(): payload is an
         // 8-byte big-endian Timestamp (microseconds) followed
         // by the raw H.264 Annex-B bytes.
-        if (chBody.size > 8) {
+        if (chBody.size > TIMESTAMP_BYTES) {
             var ts = 0L
-            for (i in 0 until 8) ts = (ts shl 8) or (chBody[i].toLong() and 0xFF)
-            val frame = chBody.copyOfRange(8, chBody.size)
+            for (i in 0 until TIMESTAMP_BYTES) ts = (ts shl BYTE_BITS) or (chBody[i].toLong() and BYTE_MASK)
+            val frame = chBody.copyOfRange(TIMESTAMP_BYTES, chBody.size)
             if (AaFraming.containsIdr(frame)) videoSinkState.cachedKeyframe = frame
             onVideoFrame()
             mediaExecutor.execute { videoSinkState.videoSink?.invoke(ts, frame) }
@@ -257,8 +257,8 @@ internal class AaChannelHandler(
                     ).also { audioPlayer = it }
                 audioExecutor.execute { player.setCodecConfig(chBody) }
             }
-        } else if (chBody.size > 8) {
-            val pcm = chBody.copyOfRange(8, chBody.size)
+        } else if (chBody.size > TIMESTAMP_BYTES) {
+            val pcm = chBody.copyOfRange(TIMESTAMP_BYTES, chBody.size)
             audioExecutor.execute { audioPlayer?.feed(pcm) }
         }
         // Audio's own MEDIA_SETUP grants max_unacked=1 same as
@@ -275,7 +275,7 @@ internal class AaChannelHandler(
         // also send one at startup, so it only counts once video has arrived on this connection.
         val fields = AaProtobuf.parse(chBody)
         val mode = fields.firstOrNull { it.number == 2 }?.varint
-        val reason = fields.firstOrNull { it.number == 3 }?.varint
+        val reason = fields.firstOrNull { it.number == FIELD_VIDEO_FOCUS_REASON }?.varint
         logger.log("RX VIDEO_FOCUS_REQUEST mode=$mode reason=$reason")
         if (mode == 2L && reason != 1L && hasVideoThisConnection()) {
             onVideoFocusExit()
@@ -301,10 +301,13 @@ internal class AaChannelHandler(
         if (open) {
             micCapture?.stop()
             micCapture = AaMicCapture(context) { pcm ->
-                val payload = ByteArray(8 + pcm.size)
-                var ts = System.nanoTime() / 1000
-                for (i in 7 downTo 0) { payload[i] = (ts and 0xFF).toByte(); ts = ts shr 8 }
-                pcm.copyInto(payload, 8)
+                val payload = ByteArray(TIMESTAMP_BYTES + pcm.size)
+                var ts = System.nanoTime() / MICROS_PER_MILLI
+                for (i in TIMESTAMP_BYTES - 1 downTo 0) {
+                    payload[i] = (ts and BYTE_MASK).toByte()
+                    ts = ts shr BYTE_BITS
+                }
+                pcm.copyInto(payload, TIMESTAMP_BYTES)
                 runCatching {
                     channel.sendChannelSpecific(channelId, AaFraming.MSG_MEDIA_DATA, payload)
                 }
@@ -341,5 +344,11 @@ internal class AaChannelHandler(
 
     private companion object {
         const val SENSOR_NIGHT_MODE = 10L
+        private const val TIMESTAMP_BYTES = 8
+        private const val BYTE_BITS = 8
+        private const val BYTE_MASK = 0xFFL
+        private const val MICROS_PER_MILLI = 1000L
+        private const val FIELD_CONFIGURATION_INDICES = 3
+        private const val FIELD_VIDEO_FOCUS_REASON = 3
     }
 }

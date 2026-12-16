@@ -132,7 +132,7 @@ class LanLink(
      */
     private fun probeSubnet(local: Inet4Address, gateway: Inet4Address?) {
         val hosts = subnetHosts(local, gateway)
-        val pool = Executors.newFixedThreadPool(8)
+        val pool = Executors.newFixedThreadPool(PROBE_THREADS)
         val done = CountDownLatch(hosts.size)
         logger.log("LAN: probing ${hosts.size} addresses on port ${CarHello.PORT}")
         hosts.forEach { host ->
@@ -144,14 +144,15 @@ class LanLink(
                 }
             }
         }
-        runCatching { done.await(20, TimeUnit.SECONDS) }.logSwallowedFailure(context, "lan-link")
+        runCatching { done.await(PROBE_TIMEOUT_SECONDS, TimeUnit.SECONDS) }
+            .logSwallowedFailure(context, "lan-link")
         pool.shutdownNow()
     }
 
     private fun portOpen(host: String, port: Int): Boolean {
         val socket = Socket()
         return try {
-            socket.connect(InetSocketAddress(host, port), 400)
+            socket.connect(InetSocketAddress(host, port), PROBE_CONNECT_TIMEOUT_MS)
             true
         } catch (_: Exception) {
             false
@@ -213,13 +214,18 @@ class LanLink(
 
     companion object {
         private const val MDNS_HEAD_START_MS = 1500L
+        private const val PROBE_THREADS = 8
+        private const val PROBE_TIMEOUT_SECONDS = 20L
+        private const val PROBE_CONNECT_TIMEOUT_MS = 400
+        private const val IPV4_PREFIX_BYTES = 3
+        private const val SUBNET_HOST_LAST = 254
 
         /** All /24 hosts except the phone itself and the gateway. */
         internal fun subnetHosts(local: Inet4Address, gateway: Inet4Address?): List<String> {
             val base = (gateway ?: local).address.copyOf()
-            val prefix = base.copyOfRange(0, 3)
+            val prefix = base.copyOfRange(0, IPV4_PREFIX_BYTES)
             val skip = setOf(local.hostAddress, gateway?.hostAddress)
-            return (1..254).mapNotNull { last ->
+            return (1..SUBNET_HOST_LAST).mapNotNull { last ->
                 InetAddress.getByAddress(byteArrayOf(prefix[0], prefix[1], prefix[2], last.toByte())).hostAddress
             }.filter { it !in skip }
         }

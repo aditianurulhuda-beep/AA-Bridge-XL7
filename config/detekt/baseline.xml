@@ -1,6 +1,6 @@
 <?xml version="1.0" ?>
 <SmellBaseline>
-  <ManuallySuppressedIssues></ManuallySuppressedIssues>
+  <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>CyclomaticComplexMethod:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun setCodecConfig(csd0: ByteArray)</ID>
     <ID>CyclomaticComplexMethod:AaFraming.kt$AaFraming$fun controlMessageName(id: Int): String</ID>
@@ -15,417 +15,32 @@
     <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$private fun maybeStartAaTls(intent: Intent?)</ID>
     <ID>CyclomaticComplexMethod:MirrorChannels.kt$MirrorControlChannel$private fun handle(stream: MirrorStream, type: Int, body: ByteArray)</ID>
-    <ID>CyclomaticComplexMethod:QdTransport.kt$QdReader$fun feed(data: ByteArray, len: Int)</ID>
+    <ID>CyclomaticComplexMethod:QdProtocol.kt$QdReader$fun feed(data: ByteArray, len: Int)</ID>
     <ID>CyclomaticComplexMethod:QdTransport.kt$QdTransport$private fun onBin(b: ByteArray, extra: ByteArray)</ID>
     <ID>CyclomaticComplexMethod:QdTransport.kt$QdTransport$private fun onCommand(msg: JSONObject)</ID>
     <ID>LongMethod:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun setCodecConfig(csd0: ByteArray)</ID>
     <ID>LongMethod:AaCarPresentation.kt$AaCarPresentation$@SuppressLint("ClickableViewAccessibility") override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:AaSessionProbe.kt$AaSessionProbe$private fun attemptOnce(): Boolean</ID>
-    <ID>LongMethod:DashParts.kt$@Composable fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier = Modifier, onClick: (() -&gt; Unit)? = null)</ID>
+    <ID>LongMethod:DashParts.kt$@Composable fun StatusRing( mode: RingMode, icon: Painter, label: String, modifier: Modifier = Modifier, onClick: (() -&gt; Unit)? = null, )</ID>
     <ID>LongMethod:HomeScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun HomeScreen( onOpenSettings: () -&gt; Unit, onPermissionsRevoked: () -&gt; Unit = {}, connectRequested: Boolean = false, connectRequestedAtMs: Long = 0L, onConnectConsumed: () -&gt; Unit = {}, )</ID>
     <ID>LongMethod:MainActivity.kt$MainActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:SetupScreen.kt$@Composable fun SetupScreen(onDone: () -&gt; Unit, activity: Activity)</ID>
     <ID>LongParameterList:AaCarPresentation.kt$AaCarPresentation$( context: Context, display: Display, private val videoWidth: Int, private val videoHeight: Int, /** * What we told AA to pad the frame with (see AaServiceDiscovery's * autoMargin()) -- confirmed from mrmees/open-android-auto's own docs * (docs/video-resolution.md, GPL-3.0, facts only): the phone renders * its UI into a CENTERED sub-region of the frame and fills the margin * itself with black, and the head unit is expected to crop that black * out, not just scale the whole (content+black) frame to fit. We were * doing the latter -- scaling the full frame shrinks the actual * content more than necessary, which is the "could be sized bigger" * extra black space reported live. Zero when autoCrop/margins aren't * in use (e.g. FILL mode, which sends no margin at all). */ private val widthMargin: Int = 0, private val heightMargin: Int = 0, private val onSurface: (Surface?) -&gt; Unit, private val onTouch: (pointers: List&lt;Triple&lt;Int, Int, Int&gt;&gt;, actionIndex: Int, action: Int) -&gt; Unit, )</ID>
+    <ID>LongParameterList:AaChannelHandler.kt$AaChannelHandler$( private val context: Context, private val preview: Boolean, private val logger: DiagnosticLogger, private val videoSinkState: AaVideoSink, private val avAckManager: AaAvAckManager, private val nightModeSender: NightModeSender, private val mediaExecutor: Executor, private val audioExecutor: Executor, private val isPhoneMediaAudio: () -&gt; Boolean, /** Called for each video DATA frame after its timestamp prefix is stripped. */ private val onVideoFrame: () -&gt; Unit, /** True once video has arrived on this connection (see the focus-request comment). */ private val hasVideoThisConnection: () -&gt; Boolean, /** Called when the phone sends a NATIVE video focus request (driver exit). */ private val onVideoFocusExit: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:AaControlMessageHandler.kt$AaControlMessageHandler$( private val context: Context, private val preview: Boolean, private val logger: DiagnosticLogger, /** Service discovery was answered: the session is established. */ private val onEstablished: () -&gt; Unit, private val onPhoneMediaAudio: (Boolean) -&gt; Unit, /** The phone asked to end the session (no auto-reconnect). */ private val onShutdownRequested: () -&gt; Unit, /** The phone acknowledged our graceful ShutdownRequest. */ private val onShutdownAcked: () -&gt; Unit, )</ID>
     <ID>LongParameterList:AaFraming.kt$AaFraming$( channelId: Int, frameType: Int, encryption: Int, messageType: Int, payload: ByteArray, totalSize: Int = payload.size, )</ID>
     <ID>LongParameterList:CarDisplay.kt$CarDisplay$( videoWidth: Int, videoHeight: Int, widthMargin: Int = 0, heightMargin: Int = 0, onSurface: (Surface?) -&gt; Unit, onTouch: (pointers: List&lt;Triple&lt;Int, Int, Int&gt;&gt;, actionIndex: Int, action: Int) -&gt; Unit, )</ID>
-    <ID>LongParameterList:HomeModeTiles.kt$( label: String, iconRes: Int, on: Boolean, onClick: () -&gt; Unit, warning: Boolean = false, modifier: Modifier = Modifier, )</ID>
-    <ID>LongParameterList:QdTransport.kt$QdFrames$(w: Int, h: Int, encodingType: Int, fps: Int, bitRate: Int, interval: Int)</ID>
-    <ID>LongParameterList:QdTransport.kt$QdTransport.Companion$( now: Long, startedAt: Long, lastReadAt: Long, carSpoke: Boolean, carInfo: Boolean, writeSince: Long, )</ID>
-    <ID>LongParameterList:StandbyDecisionTest.kt$StandbyDecisionTest$( linkNone: Boolean = true, wirelessIdle: Boolean = true, cooldownElapsed: Boolean = true, serverRunning: Boolean = true, bluetoothEnabled: Boolean = true, lanReady: Boolean = true, gatewayMatches: Boolean = true, withinAttemptBudget: Boolean = true, )</ID>
+    <ID>LongParameterList:QdProtocol.kt$QdFrames$(w: Int, h: Int, encodingType: Int, fps: Int, bitRate: Int, interval: Int)</ID>
+    <ID>LongParameterList:QdWatchdog.kt$QdWatchdog$( now: Long, startedAt: Long, lastReadAt: Long, carSpoke: Boolean, carInfo: Boolean, writeSince: Long, )</ID>
     <ID>LoopWithTooManyJumpStatements:AaTlsChannel.kt$AaTlsChannel$while</ID>
     <ID>LoopWithTooManyJumpStatements:AaTlsHandshake.kt$AaTlsHandshake$while</ID>
     <ID>LoopWithTooManyJumpStatements:AaTlsReceiver.kt$AaTlsReceiver$while</ID>
     <ID>LoopWithTooManyJumpStatements:AdbHandshakeProbe.kt$AdbHandshakeProbe$while</ID>
     <ID>LoopWithTooManyJumpStatements:AdbTransport.kt$AdbTransport$while</ID>
     <ID>LoopWithTooManyJumpStatements:PxcChannel.kt$PxcChannel$while</ID>
-    <ID>LoopWithTooManyJumpStatements:QdTransport.kt$QdReader$while</ID>
+    <ID>LoopWithTooManyJumpStatements:QdProtocol.kt$QdReader$while</ID>
     <ID>LoopWithTooManyJumpStatements:SocketTransport.kt$SocketTransport$while</ID>
     <ID>LoopWithTooManyJumpStatements:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$while</ID>
-    <ID>MagicNumber:AaAudioPlayer.kt$AaAudioPlayer$10_000</ID>
-    <ID>MagicNumber:AaAudioPlayer.kt$AaAudioPlayer$4</ID>
-    <ID>MagicNumber:AaAudioPlayer.kt$AaAudioPlayer$4096</ID>
-    <ID>MagicNumber:AaFraming.kt$AaFraming$0x03</ID>
-    <ID>MagicNumber:AaFraming.kt$AaFraming$0x04</ID>
-    <ID>MagicNumber:AaFraming.kt$AaFraming$0x08</ID>
-    <ID>MagicNumber:AaFraming.kt$AaFraming$0xFF</ID>
-    <ID>MagicNumber:AaFraming.kt$AaFraming$16</ID>
-    <ID>MagicNumber:AaFraming.kt$AaFraming$24</ID>
-    <ID>MagicNumber:AaFraming.kt$AaFraming$256</ID>
-    <ID>MagicNumber:AaFraming.kt$AaFraming$3</ID>
-    <ID>MagicNumber:AaFraming.kt$AaFraming$4</ID>
-    <ID>MagicNumber:AaFraming.kt$AaFraming$5</ID>
-    <ID>MagicNumber:AaFraming.kt$AaFraming$6</ID>
-    <ID>MagicNumber:AaFraming.kt$AaFraming$8</ID>
-    <ID>MagicNumber:AaMicCapture.kt$AaMicCapture$0xFF</ID>
-    <ID>MagicNumber:AaMicCapture.kt$AaMicCapture$4</ID>
-    <ID>MagicNumber:AaMicCapture.kt$AaMicCapture$50</ID>
-    <ID>MagicNumber:AaMicCapture.kt$AaMicCapture$8</ID>
-    <ID>MagicNumber:AaProtobuf.kt$AaProtobuf$0x7</ID>
-    <ID>MagicNumber:AaProtobuf.kt$AaProtobuf$0x7F</ID>
-    <ID>MagicNumber:AaProtobuf.kt$AaProtobuf$0x80</ID>
-    <ID>MagicNumber:AaProtobuf.kt$AaProtobuf$0xFF</ID>
-    <ID>MagicNumber:AaProtobuf.kt$AaProtobuf$3</ID>
-    <ID>MagicNumber:AaProtobuf.kt$AaProtobuf$4</ID>
-    <ID>MagicNumber:AaProtobuf.kt$AaProtobuf$63</ID>
-    <ID>MagicNumber:AaProtobuf.kt$AaProtobuf$7</ID>
-    <ID>MagicNumber:AaProtobuf.kt$AaProtobuf$8</ID>
-    <ID>MagicNumber:AaProtobuf.kt$AaProtobuf.Writer$0x7F</ID>
-    <ID>MagicNumber:AaProtobuf.kt$AaProtobuf.Writer$0x80</ID>
-    <ID>MagicNumber:AaProtobuf.kt$AaProtobuf.Writer$3</ID>
-    <ID>MagicNumber:AaProtobuf.kt$AaProtobuf.Writer$7</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$10</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$11</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$12</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$13</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$14</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$15</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$16</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$17</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$3</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$30</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$4</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$5</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$6</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$60</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$7</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$8</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery$9</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R1080X1920$1080</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R1080X1920$1920</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R1080X1920$7</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R1280X720$1280</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R1280X720$720</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R1440X2560$1440</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R1440X2560$2560</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R1440X2560$8</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R1920X1080$1080</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R1920X1080$1920</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R1920X1080$3</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R2160X3840$2160</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R2160X3840$3840</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R2160X3840$9</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R2560X1440$1440</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R2560X1440$2560</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R2560X1440$4</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R3840X2160$2160</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R3840X2160$3840</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R3840X2160$5</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R720X1280$1280</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R720X1280$6</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R720X1280$720</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R800X480$480</ID>
-    <ID>MagicNumber:AaServiceDiscovery.kt$AaServiceDiscovery.AaResolution.R800X480$800</ID>
-    <ID>MagicNumber:AaSessionProbe.kt$AaSessionProbe$0xFF</ID>
-    <ID>MagicNumber:AaSessionProbe.kt$AaSessionProbe$1000</ID>
-    <ID>MagicNumber:AaSessionProbe.kt$AaSessionProbe$256</ID>
-    <ID>MagicNumber:AaSessionProbe.kt$AaSessionProbe$3</ID>
-    <ID>MagicNumber:AaSessionProbe.kt$AaSessionProbe$4</ID>
-    <ID>MagicNumber:AaSessionProbe.kt$AaSessionProbe$4L</ID>
-    <ID>MagicNumber:AaSessionProbe.kt$AaSessionProbe$5_000</ID>
-    <ID>MagicNumber:AaSessionProbe.kt$AaSessionProbe$6</ID>
-    <ID>MagicNumber:AaSessionProbe.kt$AaSessionProbe$7</ID>
-    <ID>MagicNumber:AaSessionProbe.kt$AaSessionProbe$8</ID>
-    <ID>MagicNumber:AaTlsChannel.kt$AaTlsChannel$0x03</ID>
-    <ID>MagicNumber:AaTlsChannel.kt$AaTlsChannel$0x04</ID>
-    <ID>MagicNumber:AaTlsChannel.kt$AaTlsChannel$0x08</ID>
-    <ID>MagicNumber:AaTlsChannel.kt$AaTlsChannel$0xFF</ID>
-    <ID>MagicNumber:AaTlsChannel.kt$AaTlsChannel$1024</ID>
-    <ID>MagicNumber:AaTlsChannel.kt$AaTlsChannel$512</ID>
-    <ID>MagicNumber:AaTlsChannel.kt$AaTlsChannel$6</ID>
-    <ID>MagicNumber:AaTlsChannel.kt$AaTlsChannel$64</ID>
-    <ID>MagicNumber:AaTlsHandshake.kt$AaTlsHandshake$120</ID>
-    <ID>MagicNumber:AaTlsHandshake.kt$AaTlsHandshake$256</ID>
-    <ID>MagicNumber:AaTlsHandshake.kt$AaTlsHandshake$64</ID>
-    <ID>MagicNumber:AaTlsReceiver.kt$AaTlsReceiver$1024</ID>
-    <ID>MagicNumber:AaTlsReceiver.kt$AaTlsReceiver$16</ID>
-    <ID>MagicNumber:AaTlsReceiver.kt$AaTlsReceiver$256</ID>
-    <ID>MagicNumber:AaTlsReceiver.kt$AaTlsReceiver$4</ID>
-    <ID>MagicNumber:AaTlsReceiver.kt$AaTlsReceiver$500</ID>
-    <ID>MagicNumber:AaTlsReceiver.kt$AaTlsReceiver.Config$1024</ID>
-    <ID>MagicNumber:AaTlsReceiver.kt$AaTlsReceiver.Config$64</ID>
-    <ID>MagicNumber:AaTouchSender.kt$AaTouchSender$1000</ID>
-    <ID>MagicNumber:AaTouchSender.kt$AaTouchSender$3</ID>
-    <ID>MagicNumber:AaVersionProbe.kt$AaVersionProbe$0x03</ID>
-    <ID>MagicNumber:AaVersionProbe.kt$AaVersionProbe$0x04</ID>
-    <ID>MagicNumber:AaVersionProbe.kt$AaVersionProbe$0x08</ID>
-    <ID>MagicNumber:AaVersionProbe.kt$AaVersionProbe$0xFF</ID>
-    <ID>MagicNumber:AaVersionProbe.kt$AaVersionProbe$512</ID>
-    <ID>MagicNumber:AaVersionProbe.kt$AaVersionProbe$6</ID>
-    <ID>MagicNumber:AaVersionProbe.kt$AaVersionProbe.Companion$4</ID>
-    <ID>MagicNumber:AaVersionProbe.kt$AaVersionProbe.Companion$6</ID>
-    <ID>MagicNumber:AdbHandshakeProbe.kt$AdbHandshakeProbe$0xFF</ID>
-    <ID>MagicNumber:AdbHandshakeProbe.kt$AdbHandshakeProbe$1024</ID>
-    <ID>MagicNumber:AdbHandshakeProbe.kt$AdbHandshakeProbe$12</ID>
-    <ID>MagicNumber:AdbHandshakeProbe.kt$AdbHandshakeProbe$16</ID>
-    <ID>MagicNumber:AdbHandshakeProbe.kt$AdbHandshakeProbe$20</ID>
-    <ID>MagicNumber:AdbHandshakeProbe.kt$AdbHandshakeProbe$24</ID>
-    <ID>MagicNumber:AdbHandshakeProbe.kt$AdbHandshakeProbe$4</ID>
-    <ID>MagicNumber:AdbHandshakeProbe.kt$AdbHandshakeProbe$50</ID>
-    <ID>MagicNumber:AdbHandshakeProbe.kt$AdbHandshakeProbe$8</ID>
-    <ID>MagicNumber:AdbHandshakeProbe.kt$AdbHandshakeProbe.Companion$16</ID>
-    <ID>MagicNumber:AdbHandshakeProbe.kt$AdbHandshakeProbe.Companion$24</ID>
-    <ID>MagicNumber:AdbHandshakeProbe.kt$AdbHandshakeProbe.Companion$3</ID>
-    <ID>MagicNumber:AdbHandshakeProbe.kt$AdbHandshakeProbe.Companion$8</ID>
-    <ID>MagicNumber:AdbTransport.kt$AdbTransport$0x1000</ID>
-    <ID>MagicNumber:AdbTransport.kt$AdbTransport$0xFF</ID>
-    <ID>MagicNumber:AdbTransport.kt$AdbTransport$1024</ID>
-    <ID>MagicNumber:AdbTransport.kt$AdbTransport$12</ID>
-    <ID>MagicNumber:AdbTransport.kt$AdbTransport$16</ID>
-    <ID>MagicNumber:AdbTransport.kt$AdbTransport$20</ID>
-    <ID>MagicNumber:AdbTransport.kt$AdbTransport$24</ID>
-    <ID>MagicNumber:AdbTransport.kt$AdbTransport$300</ID>
-    <ID>MagicNumber:AdbTransport.kt$AdbTransport$4</ID>
-    <ID>MagicNumber:AdbTransport.kt$AdbTransport$4096</ID>
-    <ID>MagicNumber:AdbTransport.kt$AdbTransport$50</ID>
-    <ID>MagicNumber:AdbTransport.kt$AdbTransport$8</ID>
-    <ID>MagicNumber:AdbTransport.kt$AdbTransport.Companion$16</ID>
-    <ID>MagicNumber:AdbTransport.kt$AdbTransport.Companion$24</ID>
-    <ID>MagicNumber:AdbTransport.kt$AdbTransport.Companion$3</ID>
-    <ID>MagicNumber:AdbTransport.kt$AdbTransport.Companion$8</ID>
-    <ID>MagicNumber:AppSettings.kt$AppSettings$1024</ID>
-    <ID>MagicNumber:AppSettings.kt$AppSettings$1024.0</ID>
-    <ID>MagicNumber:AppSettings.kt$AppSettings$4</ID>
-    <ID>MagicNumber:AppSettings.kt$AppSettings$4.0</ID>
-    <ID>MagicNumber:CarHello.kt$CarHello$10</ID>
-    <ID>MagicNumber:CarHello.kt$CarHello$1000</ID>
-    <ID>MagicNumber:CarHello.kt$CarHello$16</ID>
-    <ID>MagicNumber:CarHello.kt$CarHello$3000</ID>
-    <ID>MagicNumber:CarHello.kt$CarHello$4096</ID>
-    <ID>MagicNumber:CarHello.kt$CarHello$5000</ID>
-    <ID>MagicNumber:CarSession.kt$CarSession$1000</ID>
-    <ID>MagicNumber:CarSession.kt$CarSession$30</ID>
-    <ID>MagicNumber:CarStatusPresentation.kt$CarStatusPresentation$10</ID>
-    <ID>MagicNumber:CarStatusPresentation.kt$CarStatusPresentation$12</ID>
-    <ID>MagicNumber:CarStatusPresentation.kt$CarStatusPresentation$16</ID>
-    <ID>MagicNumber:CarStatusPresentation.kt$CarStatusPresentation$18</ID>
-    <ID>MagicNumber:CarStatusPresentation.kt$CarStatusPresentation$18f</ID>
-    <ID>MagicNumber:CarStatusPresentation.kt$CarStatusPresentation$20f</ID>
-    <ID>MagicNumber:CarStatusPresentation.kt$CarStatusPresentation$22f</ID>
-    <ID>MagicNumber:CarStatusPresentation.kt$CarStatusPresentation$24</ID>
-    <ID>MagicNumber:CarStatusPresentation.kt$CarStatusPresentation$30f</ID>
-    <ID>MagicNumber:CarStatusPresentation.kt$CarStatusPresentation$32</ID>
-    <ID>MagicNumber:CarStatusPresentation.kt$CarStatusPresentation$40</ID>
-    <ID>MagicNumber:CarStatusPresentation.kt$CarStatusPresentation$48</ID>
-    <ID>MagicNumber:CarVideoEncoder.kt$CarVideoEncoder$100_000L</ID>
-    <ID>MagicNumber:CarVideoEncoder.kt$CarVideoEncoder$1920</ID>
-    <ID>MagicNumber:CarVideoEncoder.kt$CarVideoEncoder$3</ID>
-    <ID>MagicNumber:ConnectionDiagnosticsActivity.kt$ConnectionDiagnosticsActivity$16f</ID>
-    <ID>MagicNumber:ConnectionDiagnosticsActivity.kt$ConnectionDiagnosticsActivity$20</ID>
-    <ID>MagicNumber:ConnectionDiagnosticsActivity.kt$ConnectionDiagnosticsActivity$24</ID>
-    <ID>MagicNumber:ConnectionDiagnosticsActivity.kt$ConnectionDiagnosticsActivity$26f</ID>
-    <ID>MagicNumber:ConnectionDiagnosticsActivity.kt$ConnectionDiagnosticsActivity$6</ID>
-    <ID>MagicNumber:DashParts.kt$0.3f</ID>
-    <ID>MagicNumber:DashParts.kt$0xFF1F1F1F</ID>
-    <ID>MagicNumber:DashParts.kt$0xFF33302A</ID>
-    <ID>MagicNumber:DashParts.kt$0xFF4A463C</ID>
-    <ID>MagicNumber:DashParts.kt$0xFF4A4A4A</ID>
-    <ID>MagicNumber:DashParts.kt$0xFF6E6A60</ID>
-    <ID>MagicNumber:DashParts.kt$0xFF8D887C</ID>
-    <ID>MagicNumber:DashParts.kt$0xFF9CA3AF</ID>
-    <ID>MagicNumber:DashParts.kt$1.12f</ID>
-    <ID>MagicNumber:DashParts.kt$1.9f</ID>
-    <ID>MagicNumber:DashParts.kt$3.2f</ID>
-    <ID>MagicNumber:DashParts.kt$360f</ID>
-    <ID>MagicNumber:DashParts.kt$900</ID>
-    <ID>MagicNumber:HomeModeTiles.kt$0xFF9A9388</ID>
-    <ID>MagicNumber:HomeModeTiles.kt$0xFFEF4444</ID>
-    <ID>MagicNumber:HomeScreen.kt$1000</ID>
-    <ID>MagicNumber:HomeScreen.kt$2000</ID>
-    <ID>MagicNumber:HomeAutoStart.kt$&lt;no name provided&gt;$10_000</ID>
-    <ID>MagicNumber:HomeAutoStart.kt$&lt;no name provided&gt;$13</ID>
-    <ID>MagicNumber:HomeAutoStart.kt$&lt;no name provided&gt;$5000</ID>
-    <ID>MagicNumber:LanLink.kt$LanLink$20</ID>
-    <ID>MagicNumber:LanLink.kt$LanLink$400</ID>
-    <ID>MagicNumber:LanLink.kt$LanLink$8</ID>
-    <ID>MagicNumber:LanLink.kt$LanLink.Companion$254</ID>
-    <ID>MagicNumber:LanLink.kt$LanLink.Companion$3</ID>
-    <ID>MagicNumber:MirrorChannels.kt$8</ID>
-    <ID>MagicNumber:MirrorChannels.kt$CaptureConfig.Companion$0xFFFF</ID>
-    <ID>MagicNumber:MirrorChannels.kt$CaptureConfig.Companion$8</ID>
-    <ID>MagicNumber:MirrorChannels.kt$MirrorControlChannel$0x11</ID>
-    <ID>MagicNumber:MirrorChannels.kt$MirrorControlChannel$0x31</ID>
-    <ID>MagicNumber:MirrorChannels.kt$MirrorControlChannel$0x41</ID>
-    <ID>MagicNumber:MirrorChannels.kt$MirrorControlChannel$0x71</ID>
-    <ID>MagicNumber:MirrorChannels.kt$MirrorControlChannel$0xFFFF</ID>
-    <ID>MagicNumber:MirrorChannels.kt$MirrorControlChannel$10</ID>
-    <ID>MagicNumber:MirrorChannels.kt$MirrorControlChannel$3</ID>
-    <ID>MagicNumber:MirrorChannels.kt$MirrorControlChannel$4</ID>
-    <ID>MagicNumber:MirrorChannels.kt$MirrorControlChannel$5002</ID>
-    <ID>MagicNumber:MirrorChannels.kt$MirrorControlChannel$8</ID>
-    <ID>MagicNumber:MirrorChannels.kt$MirrorControlChannel$9</ID>
-    <ID>MagicNumber:MirrorChannels.kt$MirrorDataChannel$0x7F02</ID>
-    <ID>MagicNumber:MirrorChannels.kt$MirrorDataChannel.Companion$4</ID>
-    <ID>MagicNumber:MirrorChannels.kt$Queued$1_000_000</ID>
-    <ID>MagicNumber:MirrorChannels.kt$ReqFramer$0xFFFF</ID>
-    <ID>MagicNumber:MirrorChannels.kt$ReqFramer$8</ID>
-    <ID>MagicNumber:NightMode.kt$NightMode$0.0000004</ID>
-    <ID>MagicNumber:NightMode.kt$NightMode$0.020</ID>
-    <ID>MagicNumber:NightMode.kt$NightMode$0.833</ID>
-    <ID>MagicNumber:NightMode.kt$NightMode$0.9856003</ID>
-    <ID>MagicNumber:NightMode.kt$NightMode$0.9856474</ID>
-    <ID>MagicNumber:NightMode.kt$NightMode$1.915</ID>
-    <ID>MagicNumber:NightMode.kt$NightMode$15</ID>
-    <ID>MagicNumber:NightMode.kt$NightMode$18.697374558</ID>
-    <ID>MagicNumber:NightMode.kt$NightMode$23.439</ID>
-    <ID>MagicNumber:NightMode.kt$NightMode$24.06570982441908</ID>
-    <ID>MagicNumber:NightMode.kt$NightMode$2440587.5</ID>
-    <ID>MagicNumber:NightMode.kt$NightMode$2451545.0</ID>
-    <ID>MagicNumber:NightMode.kt$NightMode$280.460</ID>
-    <ID>MagicNumber:NightMode.kt$NightMode$357.528</ID>
-    <ID>MagicNumber:NightMode.kt$NightMode$86_400_000.0</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel$0x10430</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel$0x10750</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel$1000</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel$12</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel$16</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel$300</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel$4</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel$48</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel$8</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel.Companion$0x102B0</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel.Companion$0x30020</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel.Companion$0x30030</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel.Companion$0x30040</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel.Companion$0x40010</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel.Companion$0x60000000</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel.Companion$126</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel.Companion$16</ID>
-    <ID>MagicNumber:PxcChannel.kt$PxcChannel.Companion$32</ID>
-    <ID>MagicNumber:QdTransport.kt$QdBin$0x1021</ID>
-    <ID>MagicNumber:QdTransport.kt$QdBin$0x8000</ID>
-    <ID>MagicNumber:QdTransport.kt$QdBin$0xFF</ID>
-    <ID>MagicNumber:QdTransport.kt$QdBin$0xFFFF</ID>
-    <ID>MagicNumber:QdTransport.kt$QdBin$12</ID>
-    <ID>MagicNumber:QdTransport.kt$QdBin$14</ID>
-    <ID>MagicNumber:QdTransport.kt$QdBin$16</ID>
-    <ID>MagicNumber:QdTransport.kt$QdBin$16000</ID>
-    <ID>MagicNumber:QdTransport.kt$QdBin$28</ID>
-    <ID>MagicNumber:QdTransport.kt$QdBin$3</ID>
-    <ID>MagicNumber:QdTransport.kt$QdBin$32</ID>
-    <ID>MagicNumber:QdTransport.kt$QdBin$4</ID>
-    <ID>MagicNumber:QdTransport.kt$QdBin$5</ID>
-    <ID>MagicNumber:QdTransport.kt$QdBin$64</ID>
-    <ID>MagicNumber:QdTransport.kt$QdBin$68</ID>
-    <ID>MagicNumber:QdTransport.kt$QdBin$72</ID>
-    <ID>MagicNumber:QdTransport.kt$QdBin$76</ID>
-    <ID>MagicNumber:QdTransport.kt$QdBin$8</ID>
-    <ID>MagicNumber:QdTransport.kt$QdFrames$128</ID>
-    <ID>MagicNumber:QdTransport.kt$QdFrames$3</ID>
-    <ID>MagicNumber:QdTransport.kt$QdFrames$32</ID>
-    <ID>MagicNumber:QdTransport.kt$QdFrames$4</ID>
-    <ID>MagicNumber:QdTransport.kt$QdFrames$512</ID>
-    <ID>MagicNumber:QdTransport.kt$QdFrames$64</ID>
-    <ID>MagicNumber:QdTransport.kt$QdFrames$90</ID>
-    <ID>MagicNumber:QdTransport.kt$QdReader$0xFF</ID>
-    <ID>MagicNumber:QdTransport.kt$QdReader$0xFFFF</ID>
-    <ID>MagicNumber:QdTransport.kt$QdReader$10</ID>
-    <ID>MagicNumber:QdTransport.kt$QdReader$13</ID>
-    <ID>MagicNumber:QdTransport.kt$QdReader$3</ID>
-    <ID>MagicNumber:QdTransport.kt$QdReader$4</ID>
-    <ID>MagicNumber:QdTransport.kt$QdReader$8</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$0x8000</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$0x8001</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$0xFFFF</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$10</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$1000</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$104</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$11</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$128</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$132</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$15</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$16</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$16000</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$180</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$184</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$188</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$192</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$196</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$200</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$204</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$208</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$24</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$28</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$3</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$300</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$32</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$4</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$480</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$4_000_000</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$5</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$500</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$6</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$60</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$64</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$66</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$68</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$7</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$70</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$72</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$76</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$80</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$800</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport$96</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.Companion$1000</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$100</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$104</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$1080</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$116</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$120</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$132</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$136</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$140</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$148</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$152</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$180</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$184</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$188</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$192</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$1920</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$196</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$200</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$204</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$208</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$24</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$28</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$3</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$4</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$7</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$8</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$88</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$90</ID>
-    <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$92</ID>
-    <ID>MagicNumber:SetupScreen.kt$5</ID>
-    <ID>MagicNumber:SocketTransport.kt$SocketTransport$1024</ID>
-    <ID>MagicNumber:SocketTransport.kt$SocketTransport$11</ID>
-    <ID>MagicNumber:SocketTransport.kt$SocketTransport$12</ID>
-    <ID>MagicNumber:SocketTransport.kt$SocketTransport$400</ID>
-    <ID>MagicNumber:SocketTransport.kt$SocketTransport$64</ID>
-    <ID>MagicNumber:UpdateChecker.kt$UpdateChecker$200</ID>
-    <ID>MagicNumber:UpdateChecker.kt$UpdateChecker$299</ID>
-    <ID>MagicNumber:UpdateChecker.kt$UpdateChecker$404</ID>
-    <ID>MagicNumber:UpdateChecker.kt$UpdateChecker$5000</ID>
-    <ID>MagicNumber:UsbLinkForegroundService.kt$UsbLinkForegroundService.&lt;no name provided&gt;$30_000L</ID>
-    <ID>MagicNumber:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$1024</ID>
-    <ID>MagicNumber:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$16</ID>
-    <ID>MaxLineLength:DashParts.kt$Text(label.uppercase(), color = labelColor, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)</ID>
-    <ID>MaxLineLength:DashParts.kt$fun</ID>
-    <ID>MagicNumber:Theme.kt$0xFF3A2408</ID>
-    <ID>MagicNumber:Theme.kt$0xFF3A2F1F</ID>
-    <ID>MagicNumber:Theme.kt$0xFFE0D6BC</ID>
-    <ID>MagicNumber:Theme.kt$0xFFE8DFC8</ID>
-    <ID>MagicNumber:Theme.kt$0xFFF5EDD8</ID>
-    <ID>MagicNumber:Theme.kt$0xFFF8F2E4</ID>
-    <ID>MagicNumber:Theme.kt$0xFFFFFFFF</ID>
-    <ID>MagicNumber:Theme.kt$0xFF001F1E</ID>
-    <ID>MagicNumber:Theme.kt$0xFFA7F3EE</ID>
-    <ID>MagicNumber:Theme.kt$0xFF001F24</ID>
-    <ID>MagicNumber:Theme.kt$0xFF2E1A00</ID>
-    <ID>MagicNumber:Theme.kt$0xFFFFDFAA</ID>
-    <ID>MagicNumber:Theme.kt$0xFF690005</ID>
-    <ID>MagicNumber:Theme.kt$0xFF121518</ID>
-    <ID>MagicNumber:Theme.kt$0xFF1A1D21</ID>
-    <ID>MagicNumber:Theme.kt$0xFF2C3038</ID>
-    <ID>MagicNumber:Theme.kt$0xFF3A3F47</ID>
     <ID>NestedBlockDepth:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun feed(aacFrame: ByteArray)</ID>
     <ID>NestedBlockDepth:AaTlsHandshake.kt$AaTlsHandshake$fun handshake()</ID>
     <ID>NestedBlockDepth:AaTlsReceiver.kt$AaTlsReceiver$private fun runListen(cfg: Config, identity: AaIdentity.Loaded)</ID>
@@ -441,7 +56,7 @@
     <ID>ReturnCount:CarSession.kt$CarSession$fun start(): Boolean</ID>
     <ID>ReturnCount:MainActivity.kt$MainActivity$private fun maybeAutoStartOnAttach(intent: Intent?, recreated: Boolean = false)</ID>
     <ID>ReturnCount:MainActivity.kt$MainActivity$private fun maybeStartAaTls(intent: Intent?)</ID>
-    <ID>ReturnCount:QdTransport.kt$QdReader$fun feed(data: ByteArray, len: Int)</ID>
+    <ID>ReturnCount:QdProtocol.kt$QdReader$fun feed(data: ByteArray, len: Int)</ID>
     <ID>ThrowsCount:AaTlsHandshake.kt$AaTlsHandshake$fun handshake()</ID>
     <ID>TooGenericExceptionCaught:AaAudioPlayer.kt$AaAudioPlayer$e: Exception</ID>
     <ID>TooGenericExceptionCaught:AaSessionProbe.kt$AaSessionProbe$e: Exception</ID>
@@ -456,6 +71,7 @@
     <ID>TooGenericExceptionCaught:HomeScreen.kt$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:MainActivity.kt$MainActivity$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:UsbAccessoryConnection.kt$UsbAccessoryConnection.Companion$e: Exception</ID>
+    <ID>TooManyFunctions:AaChannelHandler.kt$AaChannelHandler</ID>
     <ID>TooManyFunctions:AaFraming.kt$AaFraming</ID>
     <ID>TooManyFunctions:AaSessionController.kt$AaSessionController</ID>
     <ID>TooManyFunctions:AaSessionProbe.kt$AaSessionProbe</ID>
@@ -466,9 +82,8 @@
     <ID>TooManyFunctions:DashParts.kt$dev.caraalink.ui.DashParts.kt</ID>
     <ID>TooManyFunctions:MainActivity.kt$MainActivity : AppCompatActivity</ID>
     <ID>TooManyFunctions:MirrorFramePump.kt$MirrorFramePump</ID>
-    <ID>TooManyFunctions:QdTransport.kt$QdBin</ID>
+    <ID>TooManyFunctions:QdProtocol.kt$QdBin</ID>
     <ID>TooManyFunctions:QdTransport.kt$QdTransport : CarTransport</ID>
-    <ID>TooManyFunctions:SettingsScreen.kt$dev.caraalink.ui.SettingsScreen.kt</ID>
     <ID>TooManyFunctions:UpdateChecker.kt$UpdateChecker</ID>
     <ID>TooManyFunctions:UsbLinkForegroundService.kt$UsbLinkForegroundService : ServiceHost</ID>
     <ID>TooManyFunctions:WirelessSessionController.kt$WirelessSessionController</ID>

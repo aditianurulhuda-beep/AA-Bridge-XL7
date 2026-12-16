@@ -55,14 +55,14 @@ class SocketTransport(
     private fun bindWithRetry(port: Int): ServerSocket? {
         var result: ServerSocket? = null
         var attempt = 0
-        while (attempt < 12 && result == null) {
+        while (attempt < BIND_ATTEMPTS && result == null) {
             try {
                 result = ServerSocket().apply { reuseAddress = true; bind(InetSocketAddress(port)) }
             } catch (e: IOException) {
                 // MIUI can hold a just-closed port for a few seconds; give it
                 // up to ~5 s before giving up on this port.
-                if (attempt == 11) logger.log("listen on $port failed: ${e.message}")
-                try { Thread.sleep(400) } catch (_: InterruptedException) { return null }
+                if (attempt == BIND_ATTEMPTS - 1) logger.log("listen on $port failed: ${e.message}")
+                try { Thread.sleep(BIND_RETRY_MS) } catch (_: InterruptedException) { return null }
             }
             attempt++
         }
@@ -121,7 +121,7 @@ class SocketTransport(
 
     private fun readLoop(stream: SocketStream, handler: AdbTransport.StreamHandler, port: Int) {
         synchronized(dispatch) { handler.onOpen(stream) }
-        val buf = ByteArray(64 * 1024)
+        val buf = ByteArray(READ_BUFFER_BYTES)
         var reads = 0
         var reason = "car closed tcp:$port"
         var end = TransportEnd.CAR_CLOSED
@@ -188,6 +188,10 @@ class SocketTransport(
         /** The car only reaches us over Wi-Fi Direct; anyone on the phone's other networks is refused. */
         internal fun acceptsInterface(name: String?): Boolean =
             interfaceNameAccepted(name, listOf("p2p"))
+
+        private const val BIND_ATTEMPTS = 12
+        private const val BIND_RETRY_MS = 400L
+        private const val READ_BUFFER_BYTES = 64 * 1024
 
         const val PXC_PORT = 10922
         val PORTS = listOf(PXC_PORT, 10921, 10920)

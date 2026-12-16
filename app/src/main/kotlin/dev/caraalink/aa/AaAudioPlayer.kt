@@ -34,6 +34,9 @@ class AaAudioPlayer(
 
     companion object {
         private const val TAG = "AaAudioPlayer"
+        private const val MIN_BUFFER_BYTES = 4096
+        private const val LOW_END_BUFFER_MULTIPLIER = 4
+        private const val DEQUEUE_TIMEOUT_US = 10_000L
     }
 
     private var codec: MediaCodec? = null
@@ -85,7 +88,10 @@ class AaAudioPlayer(
                     .setChannelMask(channelMask)
                     .build(),
             )
-            .setBufferSizeInBytes(minBuf.coerceAtLeast(4096) * if (AppSettings.isLowEndDevice(context)) 4 else 2)
+            .setBufferSizeInBytes(
+                minBuf.coerceAtLeast(MIN_BUFFER_BYTES) *
+                    if (AppSettings.isLowEndDevice(context)) LOW_END_BUFFER_MULTIPLIER else 2,
+            )
             .setTransferMode(AudioTrack.MODE_STREAM)
             .build()
         // CarbitLink's own wire protocol doesn't carry audio to the car at
@@ -178,7 +184,7 @@ class AaAudioPlayer(
         val t = track
         if (c == null || t == null) return
         try {
-            val inIndex = c.dequeueInputBuffer(10_000)
+            val inIndex = c.dequeueInputBuffer(DEQUEUE_TIMEOUT_US)
             if (inIndex >= 0) {
                 val buffer = c.getInputBuffer(inIndex) ?: return
                 buffer.clear()

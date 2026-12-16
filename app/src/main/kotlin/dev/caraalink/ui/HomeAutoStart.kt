@@ -24,6 +24,10 @@ import android.net.NetworkRequest
 import android.net.wifi.WifiManager
 import android.net.Network
 
+private const val AUTO_START_COOLDOWN_MS = 10_000L
+private const val WIFI_AP_STATE_ENABLED = 13
+private const val HOTSPOT_JOIN_DELAY_MS = 5000L
+
 /** Auto-starts when Wi-Fi becomes available, if enabled and ready. Cooldown 10s. */
 @Composable
 internal fun rememberAutoStartOnNetwork(
@@ -50,7 +54,7 @@ internal fun rememberAutoStartOnNetwork(
                     val currentGw = wm?.dhcpInfo?.gateway?.let { WifiGateway.format(it) }.orEmpty()
                     if (lastGw.isNotEmpty() && currentGw.isNotEmpty() && lastGw != currentGw) return
                     val now = System.currentTimeMillis()
-                    if (now - lastAutoStart < 10_000) return
+                    if (now - lastAutoStart < AUTO_START_COOLDOWN_MS) return
                     lastAutoStart = now
                     onStart()
                 }
@@ -78,10 +82,10 @@ internal fun rememberAutoStartOnHotspotTurnedOn(enabled: Boolean, displayState: 
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(ctx: Context, intent: Intent) {
                     val state = intent.getIntExtra(WifiManager.EXTRA_WIFI_STATE, -1)
-                    if (state == 13) { // WIFI_AP_STATE_ENABLED
+                    if (state == WIFI_AP_STATE_ENABLED) {
                         pendingJob?.cancel()
                         pendingJob = scope.launch {
-                            kotlinx.coroutines.delay(5000)
+                            kotlinx.coroutines.delay(HOTSPOT_JOIN_DELAY_MS)
                             if (AppSettings.isLanReady(ctx) && currentDisplayState == HomeState.READY) {
                                 onStart()
                             }
