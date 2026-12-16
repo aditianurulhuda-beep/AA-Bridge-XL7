@@ -1,6 +1,6 @@
 # AA-Bridge XL7 — Optimization Analysis
 
-*Generated from codebase review on 2026-12-16; status table refreshed again the same day after PRs #26–#33 and verified against the tree at `main` 5077a0a (including corrections where the original draft misstated code that already existed, §1.1/§5.2/§5.3). §3 additionally updated for the AGP 8.7.3 / Kotlin 2.0.21 / Gradle 8.10.2 tooling upgrade.*
+*Generated from codebase review on 2026-12-16; status table refreshed again the same day after PRs #26–#33 and verified against the tree at `main` 5077a0a (including corrections where the original draft misstated code that already existed, §1.1/§5.2). §3 additionally updated for the AGP 8.7.3 / Kotlin 2.0.21 / Gradle 8.10.2 tooling upgrade. The HomeScreen extraction and rejected-item cleanup are verified against this branch — re-verify against this PR's merge commit on the next refresh.*
 
 ---
 
@@ -18,16 +18,15 @@ The codebase is well-structured for a forked project with clear separation of co
 | Split CI into parallel jobs (P1) | **Done** — `#26`; plus a `build` fan-in gate job | `.github/workflows/android-ci.yml` |
 | `KEY_REPEAT_PREVIOUS_FRAME_AFTER` 100 ms → 500 ms | **Done** — `#28`, named constant `REPEAT_PREVIOUS_FRAME_AFTER_US` | `video/CarVideoEncoder.kt` |
 | `WirelessLink` rescan exponential backoff | **Done** — `#28`, 8 s → 16 s → 32 s, reset on peer | `wireless/WirelessLink.kt` |
-| Remove `@Synchronized` from `AaTlsChannel.wrap/unwrap` (P0) | **Rejected** — an `SSLEngine` is *not* safe for concurrent `wrap`/`unwrap`; the lock is required. Do not retry. | `aa/AaTlsChannel.kt:163,179` |
 | `LanLink` subnet probe 8 → 4 threads | Not started — still `newFixedThreadPool(8)` | `wireless/LanLink.kt:135` |
 | Gradle `parallel` + `caching` + configuration cache | **Done** — `#32`, all enabled; tooling upgraded (AGP 8.7.3 / Kotlin 2.0.21 + built-in Compose plugin / Gradle 8.10.2); remote HTTP build cache wired in settings (activates via `BUILD_CACHE_URL`, dormant until a cache server is configured); CI gains a separate `~/.android/build-cache` cache and an offline-resolution job | `gradle.properties:4-6`, `settings.gradle.kts`, `.github/workflows/android-ci.yml` |
 | Cache Robolectric `android-all` in CI | **Done** — `#31`, `~/.m2/repository/org/robolectric` cached in the Unit Tests job | `.github/workflows/android-ci.yml:72-80` |
-| Extract `HomeScreen` (~1358 lines) | Not started — still 1358 lines | `ui/HomeScreen.kt` |
+| Extract `HomeScreen` (~1358 lines) | **Done** — split into `HomePolling.kt`, `HomeAutoStart.kt`, `PrereqFlowState.kt`, `HomeRing.kt`, `HomeModeTiles.kt`, `HomeActions.kt`, `HomeConnection.kt`; `HomeScreen.kt` now holds only the `HomeScreen` composable (423 lines) | `ui/HomeScreen.kt` (+ the seven files above) |
 | Background mDNS cache for wireless | **Done, different approach** — `#33`: `CarAddressCache` (address scoped to its network) + `NetworkWatcher` re-resolves on address change only while a LAN session streams; no continuous background discovery (battery) | `wireless/CarAddressCache.kt`, `wireless/NetworkWatcher.kt` |
 | Dynamic bitrate adaptation | **Done (already in code; doc previously misstated it as fixed)** — push-mode lag lowers bitrate ×0.7 and restores it | `link/MirrorFramePump.kt:208-213`, `video/CarVideoEncoder.kt:34` |
 | `StateFlow` migration (`ConnectionStateHolder`) | Not started — still `object` + `@Volatile snapshot` + listeners | `connection/ConnectionState.kt:48` |
 | FGS microphone type only during an active AA session (§2.1) | **Done** — declared when the AA session comes up, dropped when it ends; standby, wireless search and the USB diagnostics never declare it | `service/UsbLinkForegroundService.kt`, `aa/AaSessionProbe.kt` |
-| Home polling: server backoff + event-driven connectivity (§2.2) | **Done** — server poll backs off 2 s → 10 s after 30 s waiting; hotspot/Bluetooth/Wi-Fi/mode refresh from `NetworkCallback` + AP/Bluetooth state broadcasts, no polling | `ui/HomeScreen.kt` |
+| Home polling: server backoff + event-driven connectivity (§2.2) | **Done** — server poll backs off 2 s → 10 s after 30 s waiting; hotspot/Bluetooth/Wi-Fi/mode refresh from `NetworkCallback` + AP/Bluetooth state broadcasts, no polling | `ui/HomePolling.kt` |
 | `DiagnosticLogger` ring buffer (§2.3) | **Done** — last 500 written lines kept in memory (`recentLines()`), cleared with the log; no UI consumer yet | `diagnostics/DiagnosticLogger.kt` |
 
 Sections below keep their original analysis; treat "Current" values marked ✅ as already changed.
@@ -57,6 +56,7 @@ Sections below keep their original analysis; treat "Current" values marked ✅ a
 | **TLS Wrap/Unwrap** | `AaTlsChannel.wrap()`/`unwrap()` synchronized on channel instance; single `SSLEngine` | **Keep the lock.** `SSLEngine` is not thread-safe for concurrent `wrap`/`unwrap`; parallelising needs one engine per direction (new handshake) — not worth it | Correctness |
 | **Frame Logging** | `AaTlsChannel.receiveMessage()` already guards video, media-audio and microphone channels (`aa/AaTlsChannel.kt:132-134`); remaining channels still log per frame via `DiagnosticLogger`'s single-thread executor (flush on queue empty) | Extend the guard to sensor/input channels if they ever become high-volume; no batching change needed | Prevents frame drops under load |
 | **Protobuf Parsing** | `AaProtobuf` hand-rolled parser; `AaServiceDiscovery.build()` writes protobuf manually | Consider `Wire` or `Protobuf Java Lite` for schema safety; current approach is fast but fragile | Maintainability, fewer wire bugs |
+| **Audio over CarbitLink wire** | CarbitLink's wire protocol carries no audio packets; AA audio already reaches the car over its own Bluetooth (`AaAudioPlayer` prefers a connected A2DP device when BT-preferred, phone speaker as forced fallback) | **Blocked — do not retry from this app.** The head unit's CarbitLink client has no audio path in its mirror protocol (native CarbitLink likewise pairs Bluetooth A2DP separately). Revisit only if a capture of native CarbitLink traffic proves the head unit accepts audio packets | Blocked upstream |
 
 ### 1.3 Wireless Discovery (LAN/Wi-Fi Direct)
 
@@ -80,8 +80,8 @@ Sections below keep their original analysis; treat "Current" values marked ✅ a
 
 | Component | Poll Interval | Optimization |
 |-----------|---------------|--------------|
-| `HomeScreen.rememberServerRunning` | `CarSession.SERVER_POLL_MS` (2s) while the server is up or newly waited-for; loop is `RESUMED`-gated via `repeatOnLifecycle` | ✅ Backoff done: after 30s of waiting for the AA server the poll interval backs off to 10s (`serverPollIntervalMs`); it returns to 2s as soon as the server is seen |
-| `HomeScreen.rememberConnectivityState` | Event-driven, no polling | ✅ Done: `ConnectivityManager.NetworkCallback` (default + Wi-Fi registrations) for station changes, plus `WIFI_AP_STATE_CHANGED` and `BluetoothAdapter.ACTION_STATE_CHANGED` broadcasts for the two inputs callbacks cannot see (the AP toggle never surfaces as a client network). Any event refreshes all four inputs. Registrations live with the composition, so changes while backgrounded are reflected on return |
+| `HomePolling.rememberServerRunning` | `CarSession.SERVER_POLL_MS` (2s) while the server is up or newly waited-for; loop is `RESUMED`-gated via `repeatOnLifecycle` | ✅ Backoff done: after 30s of waiting for the AA server the poll interval backs off to 10s (`serverPollIntervalMs`); it returns to 2s as soon as the server is seen |
+| `HomePolling.rememberConnectivityState` | Event-driven, no polling | ✅ Done: `ConnectivityManager.NetworkCallback` (default + Wi-Fi registrations) for station changes, plus `WIFI_AP_STATE_CHANGED` and `BluetoothAdapter.ACTION_STATE_CHANGED` broadcasts for the two inputs callbacks cannot see (the AP toggle never surfaces as a client network). Any event refreshes all four inputs. Registrations live with the composition, so changes while backgrounded are reflected on return |
 | `WirelessLink.rescan` | ✅ backoff 8 s → 16 s → 32 s (`#28`), reset on peer | Pause when app backgrounded — still open |
 | `AaSessionController.watchdogTick` | 5s | Already adaptive stall threshold; good |
 
@@ -151,7 +151,7 @@ Done since the first draft of this section:
 
 | File | Lines | Extraction Candidates |
 |------|-------|----------------------|
-| `HomeScreen.kt` | 1358 | `HomePrereqsFlow`, `HomeModeTiles`, `HomeRing`, `HomeActions`, `HomeAutoStart` |
+| `HomeScreen.kt` | ~~1358~~ → 423 | ✅ Extracted: `PrereqFlowState.kt`, `HomeModeTiles.kt`, `HomeRing.kt`, `HomeActions.kt`, `HomeAutoStart.kt` (plus `HomePolling.kt`, `HomeConnection.kt`) |
 | `CarSession.kt` | 426 | `CarSessionReconnect`, `CarSessionVideo`, `CarSessionInput` |
 | `AaSessionController.kt` | 360 | `AaWatchdog`, `AaServerPoll`, `AaSurfaceManager` |
 | `AaServiceDiscovery.kt` | 419 | `AaResolutionPicker`, `AaConfigBuilder`, `AaMarginCalculator` |
@@ -190,14 +190,9 @@ Done since the first draft of this section:
 - **Current**: ✅ Adaptive bitrate already implemented (this section previously misstated the bitrate as fixed). In push mode `MirrorFramePump` watches backlog age: past half the max lag it cuts the bitrate ×0.7 via `CarVideoEncoder.setBitRate()` (live `codec.setParameters`), and restores the configured bitrate when the link clears
 - **Optimization**: None pending for push mode; pull mode has no bitrate reaction (the car drives frame requests there)
 
-### 5.3 Audio
+### 5.3 Auto-Start Reliability
 
-- **Current**: ✅ AA audio already reaches the car over its own Bluetooth (this section previously called `AaAudioPlayer` a stub — it is not). For the real car, playback explicitly prefers a connected A2DP device when the "Mic / speaker for Android Auto" setting is BT-preferred, with the phone speaker as forced fallback; Car Preview always plays on the phone speaker. CarbitLink's wire protocol itself carries no audio packets (framing unconfirmed), so BT pairing is the path
-- **Optimization**: Audio over the CarbitLink wire is **blocked, not pending**: the head unit's CarbitLink client has no audio path in its mirror protocol (native CarbitLink likewise pairs Bluetooth A2DP separately), so it cannot be implemented from this app alone. Revisit only if a capture of native CarbitLink traffic proves the head unit accepts audio packets
-
-### 5.4 Auto-Start Reliability
-
-- **Current**: `rememberAutoStartOnNetwork` + `rememberAutoStartOnHotspotTurnedOn` in Home only — still not moved
+- **Current**: `rememberAutoStartOnNetwork` + `rememberAutoStartOnHotspotTurnedOn` (in `HomeAutoStart.kt`, called only from `HomeScreen`) — still not moved
 - **Optimization**: Move to `StandbyWatcher`/`UsbLinkForegroundService` so it works when app closed (already has `StandbyBootReceiver`)
 
 ---
@@ -219,8 +214,7 @@ Done since the first draft of this section:
 | Priority | Item | Effort | Impact | Category | Status |
 |----------|------|--------|--------|----------|--------|
 | **P0** | Switch `AaVideoDecoder` to callback-based input | Low | High (battery, frame drops) | Performance | ✅ `#27` |
-| ~~P0~~ | ~~Remove `@Synchronized` from `AaTlsChannel.wrap/unwrap`~~ | — | — | Performance | ❌ rejected: `SSLEngine` is not thread-safe |
-| **P1** | Extract `HomeScreen` into 5+ composables | Medium | High (maintainability) | Code Quality | open |
+| **P1** | Extract `HomeScreen` into 5+ composables | Medium | High (maintainability) | Code Quality | ✅ done — split into seven files; `HomeScreen.kt` is now 423 lines |
 | **P1** | Enable Gradle Configuration Cache | Medium | High (build speed) | Build | ✅ `#32` (with parallel + local build cache) |
 | **P1** | Split CI into parallel jobs | Low | Medium (CI time) | Build | ✅ `#26` |
 | **P2** | Add background mDNS cache for wireless | Medium | High (reconnect speed) | Feature | ✅ `#33` — via `CarAddressCache` + `NetworkWatcher`, no continuous listener (battery) |
@@ -234,7 +228,7 @@ Done since the first draft of this section:
 ## 8. Quick Wins
 
 1. ✅ **`AaVideoDecoder.kt`**: callback-based input instead of polling — `#27`
-2. **`HomeScreen.kt`**: Extract `ModeAndTiles`, `RingTitleBlock`, `HomeActions` into separate files — still open (1358 lines)
+2. ✅ **`HomeScreen.kt`**: Extracted `ModeAndTiles`, `RingTitleBlock`, `HomeActions` (and the polling/auto-start/prereq-flow/ring/connection groups) into separate files — `HomeScreen.kt` is now 423 lines
 3. ✅ **`gradle.properties`**: `org.gradle.parallel=true` + `org.gradle.caching=true` (+ configuration cache) — `#32`
 4. ✅ **`.github/workflows/android-ci.yml`**: 4 parallel jobs — `#26`
 5. ✅ **`CarVideoEncoder.kt`**: `KEY_REPEAT_PREVIOUS_FRAME_AFTER` 500 ms — `#28`

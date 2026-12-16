@@ -28,7 +28,7 @@
     <ID>LongParameterList:AaCarPresentation.kt$AaCarPresentation$( context: Context, display: Display, private val videoWidth: Int, private val videoHeight: Int, /** * What we told AA to pad the frame with (see AaServiceDiscovery's * autoMargin()) -- confirmed from mrmees/open-android-auto's own docs * (docs/video-resolution.md, GPL-3.0, facts only): the phone renders * its UI into a CENTERED sub-region of the frame and fills the margin * itself with black, and the head unit is expected to crop that black * out, not just scale the whole (content+black) frame to fit. We were * doing the latter -- scaling the full frame shrinks the actual * content more than necessary, which is the "could be sized bigger" * extra black space reported live. Zero when autoCrop/margins aren't * in use (e.g. FILL mode, which sends no margin at all). */ private val widthMargin: Int = 0, private val heightMargin: Int = 0, private val onSurface: (Surface?) -&gt; Unit, private val onTouch: (pointers: List&lt;Triple&lt;Int, Int, Int&gt;&gt;, actionIndex: Int, action: Int) -&gt; Unit, )</ID>
     <ID>LongParameterList:AaFraming.kt$AaFraming$( channelId: Int, frameType: Int, encryption: Int, messageType: Int, payload: ByteArray, totalSize: Int = payload.size, )</ID>
     <ID>LongParameterList:CarDisplay.kt$CarDisplay$( videoWidth: Int, videoHeight: Int, widthMargin: Int = 0, heightMargin: Int = 0, onSurface: (Surface?) -&gt; Unit, onTouch: (pointers: List&lt;Triple&lt;Int, Int, Int&gt;&gt;, actionIndex: Int, action: Int) -&gt; Unit, )</ID>
-    <ID>LongParameterList:HomeScreen.kt$( label: String, iconRes: Int, on: Boolean, onClick: () -&gt; Unit, warning: Boolean = false, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:HomeModeTiles.kt$( label: String, iconRes: Int, on: Boolean, onClick: () -&gt; Unit, warning: Boolean = false, modifier: Modifier = Modifier, )</ID>
     <ID>LongParameterList:QdTransport.kt$QdFrames$(w: Int, h: Int, encodingType: Int, fps: Int, bitRate: Int, interval: Int)</ID>
     <ID>LongParameterList:QdTransport.kt$QdTransport.Companion$( now: Long, startedAt: Long, lastReadAt: Long, carSpoke: Boolean, carInfo: Boolean, writeSince: Long, )</ID>
     <ID>LongParameterList:StandbyDecisionTest.kt$StandbyDecisionTest$( linkNone: Boolean = true, wirelessIdle: Boolean = true, cooldownElapsed: Boolean = true, serverRunning: Boolean = true, bluetoothEnabled: Boolean = true, lanReady: Boolean = true, gatewayMatches: Boolean = true, withinAttemptBudget: Boolean = true, )</ID>
@@ -245,13 +245,13 @@
     <ID>MagicNumber:DashParts.kt$3.2f</ID>
     <ID>MagicNumber:DashParts.kt$360f</ID>
     <ID>MagicNumber:DashParts.kt$900</ID>
-    <ID>MagicNumber:HomeScreen.kt$0xFF9A9388</ID>
-    <ID>MagicNumber:HomeScreen.kt$0xFFEF4444</ID>
+    <ID>MagicNumber:HomeModeTiles.kt$0xFF9A9388</ID>
+    <ID>MagicNumber:HomeModeTiles.kt$0xFFEF4444</ID>
     <ID>MagicNumber:HomeScreen.kt$1000</ID>
     <ID>MagicNumber:HomeScreen.kt$2000</ID>
-    <ID>MagicNumber:HomeScreen.kt$&lt;no name provided&gt;$10_000</ID>
-    <ID>MagicNumber:HomeScreen.kt$&lt;no name provided&gt;$13</ID>
-    <ID>MagicNumber:HomeScreen.kt$&lt;no name provided&gt;$5000</ID>
+    <ID>MagicNumber:HomeAutoStart.kt$&lt;no name provided&gt;$10_000</ID>
+    <ID>MagicNumber:HomeAutoStart.kt$&lt;no name provided&gt;$13</ID>
+    <ID>MagicNumber:HomeAutoStart.kt$&lt;no name provided&gt;$5000</ID>
     <ID>MagicNumber:LanLink.kt$LanLink$20</ID>
     <ID>MagicNumber:LanLink.kt$LanLink$400</ID>
     <ID>MagicNumber:LanLink.kt$LanLink$8</ID>
@@ -460,6 +460,7 @@
     <ID>TooGenericExceptionCaught:CarSession.kt$CarSession$e: Exception</ID>
     <ID>TooGenericExceptionCaught:CarVideoEncoder.kt$CarVideoEncoder$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ConnectionHistory.kt$ConnectionHistory$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:HomePolling.kt$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:HomeScreen.kt$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:MainActivity.kt$MainActivity$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:UsbAccessoryConnection.kt$UsbAccessoryConnection.Companion$e: Exception</ID>
@@ -471,7 +472,6 @@
     <ID>TooManyFunctions:AppSettings.kt$AppSettings</ID>
     <ID>TooManyFunctions:CarSession.kt$CarSession : MirrorHost</ID>
     <ID>TooManyFunctions:DashParts.kt$dev.caraalink.ui.DashParts.kt</ID>
-    <ID>TooManyFunctions:HomeScreen.kt$dev.caraalink.ui.HomeScreen.kt</ID>
     <ID>TooManyFunctions:MainActivity.kt$MainActivity : AppCompatActivity</ID>
     <ID>TooManyFunctions:MirrorFramePump.kt$MirrorFramePump</ID>
     <ID>TooManyFunctions:QdTransport.kt$QdBin</ID>
