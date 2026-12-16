@@ -10,121 +10,182 @@ import org.junit.Test
 class WidgetStateMapperTest {
 
     @Test
-    fun disconnectedIdleMapsToDisconnected() {
+    fun disconnectedIdleServerOffMapsToDisconnected() {
         val snapshot = ConnectionSnapshot(
             phase = ConnectionPhase.DISCONNECTED,
             wireless = WirelessPhase.IDLE,
         )
-        val state = WidgetStateMapper.from(snapshot)
+        val state = WidgetStateMapper.from(snapshot, serverRunning = false)
 
         assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
         assertEquals(UsbLinkForegroundService.ACTION_START_LAN, state.connectAction)
     }
 
     @Test
-    fun streamingMapsToConnected() {
-        val snapshot = ConnectionSnapshot(
-            phase = ConnectionPhase.STREAMING,
-            wireless = WirelessPhase.IDLE,
-        )
-        val state = WidgetStateMapper.from(snapshot)
-
-        assertEquals(ConnectPhase.CONNECTED, state.connectPhase)
-        assertEquals(UsbLinkForegroundService.ACTION_STOP, state.connectAction)
-    }
-
-    @Test
-    fun searchingWirelessMapsToSearching() {
+    fun searchingWirelessServerOffStillDisconnected() {
+        // AA server belum aktif → jangan pernah menunjukkan SEARCHING meski wireless sedang mencari
         val snapshot = ConnectionSnapshot(
             phase = ConnectionPhase.DISCONNECTED,
             wireless = WirelessPhase.SEARCHING,
         )
-        val state = WidgetStateMapper.from(snapshot)
+        val state = WidgetStateMapper.from(snapshot, serverRunning = false)
 
-        assertEquals(ConnectPhase.SEARCHING, state.connectPhase)
-        assertEquals(UsbLinkForegroundService.ACTION_STOP, state.connectAction)
+        assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
+        assertEquals(UsbLinkForegroundService.ACTION_START_LAN, state.connectAction)
     }
 
     @Test
-    fun connectingWirelessMapsToSearching() {
+    fun connectingWirelessServerOffStillDisconnected() {
         val snapshot = ConnectionSnapshot(
             phase = ConnectionPhase.DISCONNECTED,
             wireless = WirelessPhase.CONNECTING,
         )
-        val state = WidgetStateMapper.from(snapshot)
+        val state = WidgetStateMapper.from(snapshot, serverRunning = false)
 
-        assertEquals(ConnectPhase.SEARCHING, state.connectPhase)
-        assertEquals(UsbLinkForegroundService.ACTION_STOP, state.connectAction)
+        assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
+        assertEquals(UsbLinkForegroundService.ACTION_START_LAN, state.connectAction)
     }
 
     @Test
-    fun reconnectingWirelessMapsToSearching() {
+    fun reconnectingWirelessServerOffStillDisconnected() {
         val snapshot = ConnectionSnapshot(
             phase = ConnectionPhase.DISCONNECTED,
             wireless = WirelessPhase.RECONNECTING,
         )
-        val state = WidgetStateMapper.from(snapshot)
-
-        assertEquals(ConnectPhase.SEARCHING, state.connectPhase)
-        assertEquals(UsbLinkForegroundService.ACTION_STOP, state.connectAction)
-    }
-
-    @Test
-    fun notFoundWirelessMapsToDisconnected() {
-        val snapshot = ConnectionSnapshot(
-            phase = ConnectionPhase.DISCONNECTED,
-            wireless = WirelessPhase.NOT_FOUND,
-        )
-        val state = WidgetStateMapper.from(snapshot)
+        val state = WidgetStateMapper.from(snapshot, serverRunning = false)
 
         assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
         assertEquals(UsbLinkForegroundService.ACTION_START_LAN, state.connectAction)
     }
 
     @Test
-    fun wifiOffWirelessMapsToDisconnected() {
-        val snapshot = ConnectionSnapshot(
-            phase = ConnectionPhase.DISCONNECTED,
-            wireless = WirelessPhase.WIFI_OFF,
-        )
-        val state = WidgetStateMapper.from(snapshot)
-
-        assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
-        assertEquals(UsbLinkForegroundService.ACTION_START_LAN, state.connectAction)
-    }
-
-    @Test
-    fun streamingTakesPriorityOverSearchingWireless() {
-        // Karena phase STREAMING dicek sebelum wireless, streaming menang.
+    fun streamingServerOffStillDisconnected() {
+        // Jika server mati, tidak bisa STREAMING. Tapi jika snapshot aneh, tetap DISCONNECTED.
         val snapshot = ConnectionSnapshot(
             phase = ConnectionPhase.STREAMING,
-            wireless = WirelessPhase.SEARCHING,
+            wireless = WirelessPhase.IDLE,
         )
-        val state = WidgetStateMapper.from(snapshot)
+        val state = WidgetStateMapper.from(snapshot, serverRunning = false)
+
+        assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
+        assertEquals(UsbLinkForegroundService.ACTION_START_LAN, state.connectAction)
+    }
+
+    @Test
+    fun disconnectedIdleServerOnMapsToDisconnected() {
+        val snapshot = ConnectionSnapshot(
+            phase = ConnectionPhase.DISCONNECTED,
+            wireless = WirelessPhase.IDLE,
+        )
+        val state = WidgetStateMapper.from(snapshot, serverRunning = true)
+
+        assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
+        assertEquals(UsbLinkForegroundService.ACTION_START_LAN, state.connectAction)
+    }
+
+    @Test
+    fun streamingServerOnMapsToConnected() {
+        val snapshot = ConnectionSnapshot(
+            phase = ConnectionPhase.STREAMING,
+            wireless = WirelessPhase.IDLE,
+        )
+        val state = WidgetStateMapper.from(snapshot, serverRunning = true)
 
         assertEquals(ConnectPhase.CONNECTED, state.connectPhase)
         assertEquals(UsbLinkForegroundService.ACTION_STOP, state.connectAction)
     }
 
     @Test
-    fun attachedPhaseMapsToDisconnected() {
+    fun searchingWirelessServerOnMapsToSearching() {
         val snapshot = ConnectionSnapshot(
-            phase = ConnectionPhase.ATTACHED,
-            wireless = WirelessPhase.IDLE,
+            phase = ConnectionPhase.DISCONNECTED,
+            wireless = WirelessPhase.SEARCHING,
         )
-        val state = WidgetStateMapper.from(snapshot)
+        val state = WidgetStateMapper.from(snapshot, serverRunning = true)
+
+        assertEquals(ConnectPhase.SEARCHING, state.connectPhase)
+        assertEquals(UsbLinkForegroundService.ACTION_STOP, state.connectAction)
+    }
+
+    @Test
+    fun connectingWirelessServerOnMapsToSearching() {
+        val snapshot = ConnectionSnapshot(
+            phase = ConnectionPhase.DISCONNECTED,
+            wireless = WirelessPhase.CONNECTING,
+        )
+        val state = WidgetStateMapper.from(snapshot, serverRunning = true)
+
+        assertEquals(ConnectPhase.SEARCHING, state.connectPhase)
+        assertEquals(UsbLinkForegroundService.ACTION_STOP, state.connectAction)
+    }
+
+    @Test
+    fun reconnectingWirelessServerOnMapsToSearching() {
+        val snapshot = ConnectionSnapshot(
+            phase = ConnectionPhase.DISCONNECTED,
+            wireless = WirelessPhase.RECONNECTING,
+        )
+        val state = WidgetStateMapper.from(snapshot, serverRunning = true)
+
+        assertEquals(ConnectPhase.SEARCHING, state.connectPhase)
+        assertEquals(UsbLinkForegroundService.ACTION_STOP, state.connectAction)
+    }
+
+    @Test
+    fun notFoundWirelessServerOnMapsToDisconnected() {
+        val snapshot = ConnectionSnapshot(
+            phase = ConnectionPhase.DISCONNECTED,
+            wireless = WirelessPhase.NOT_FOUND,
+        )
+        val state = WidgetStateMapper.from(snapshot, serverRunning = true)
 
         assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
         assertEquals(UsbLinkForegroundService.ACTION_START_LAN, state.connectAction)
     }
 
     @Test
-    fun errorPhaseMapsToDisconnected() {
+    fun wifiOffWirelessServerOnMapsToDisconnected() {
+        val snapshot = ConnectionSnapshot(
+            phase = ConnectionPhase.DISCONNECTED,
+            wireless = WirelessPhase.WIFI_OFF,
+        )
+        val state = WidgetStateMapper.from(snapshot, serverRunning = true)
+
+        assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
+        assertEquals(UsbLinkForegroundService.ACTION_START_LAN, state.connectAction)
+    }
+
+    @Test
+    fun streamingTakesPriorityOverSearchingWirelessServerOn() {
+        val snapshot = ConnectionSnapshot(
+            phase = ConnectionPhase.STREAMING,
+            wireless = WirelessPhase.SEARCHING,
+        )
+        val state = WidgetStateMapper.from(snapshot, serverRunning = true)
+
+        assertEquals(ConnectPhase.CONNECTED, state.connectPhase)
+        assertEquals(UsbLinkForegroundService.ACTION_STOP, state.connectAction)
+    }
+
+    @Test
+    fun attachedPhaseServerOnMapsToDisconnected() {
+        val snapshot = ConnectionSnapshot(
+            phase = ConnectionPhase.ATTACHED,
+            wireless = WirelessPhase.IDLE,
+        )
+        val state = WidgetStateMapper.from(snapshot, serverRunning = true)
+
+        assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
+        assertEquals(UsbLinkForegroundService.ACTION_START_LAN, state.connectAction)
+    }
+
+    @Test
+    fun errorPhaseServerOnMapsToDisconnected() {
         val snapshot = ConnectionSnapshot(
             phase = ConnectionPhase.ERROR,
             wireless = WirelessPhase.IDLE,
         )
-        val state = WidgetStateMapper.from(snapshot)
+        val state = WidgetStateMapper.from(snapshot, serverRunning = true)
 
         assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
         assertEquals(UsbLinkForegroundService.ACTION_START_LAN, state.connectAction)

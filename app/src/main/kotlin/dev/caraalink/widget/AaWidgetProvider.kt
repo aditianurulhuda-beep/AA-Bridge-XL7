@@ -51,7 +51,8 @@ class AaWidgetProvider : AppWidgetProvider() {
      * teks dan background yang ditampilkan di widget.
      */
     private fun handleClickConnect(context: Context) {
-        val state = WidgetStateMapper.from(ConnectionStateHolder.snapshot)
+        val serverRunning = AndroidAutoServer.isRunning()
+        val state = WidgetStateMapper.from(ConnectionStateHolder.snapshot, serverRunning)
         val intent = Intent(context, UsbLinkForegroundService::class.java).setAction(state.connectAction)
         context.startForegroundService(intent)
         WidgetUpdater.refreshAll(context)
@@ -71,7 +72,8 @@ class AaWidgetProvider : AppWidgetProvider() {
             appWidgetId: Int,
         ) {
             val views = RemoteViews(context.packageName, R.layout.widget_aa_bridge)
-            val state = WidgetStateMapper.from(ConnectionStateHolder.snapshot)
+            val serverRunning = AndroidAutoServer.isRunning()
+            val state = WidgetStateMapper.from(ConnectionStateHolder.snapshot, serverRunning)
 
             // --- Kiri: AA Server (selalu redirect ke pengaturan Android Auto) ---
             views.setInt(

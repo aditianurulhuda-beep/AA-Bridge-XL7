@@ -30,14 +30,26 @@ enum class ConnectPhase {
  * Memetakan [ConnectionSnapshot] ke [WidgetState].
  *
  * Aturan tombol kanan:
- * - phase == STREAMING → CONNECTED (aksi STOP)
- * - wireless ∈ {SEARCHING, CONNECTING, RECONNECTING} → SEARCHING (aksi STOP)
- * - Selain itu → DISCONNECTED (aksi START_LAN)
+ * - Jika AA server belum aktif → DISCONNECTED (aksi START_LAN), jangan pernah
+ *   menunjukkan SEARCHING/CONNECTED meski wireless phase sedang mencari.
+ * - Jika AA server aktif:
+ *   - phase == STREAMING → CONNECTED (aksi STOP)
+ *   - wireless ∈ {SEARCHING, CONNECTING, RECONNECTING} → SEARCHING (aksi STOP)
+ *   - Selain itu → DISCONNECTED (aksi START_LAN)
  *
  * Tombol kiri (AA Server) selalu sama: teks "AA Server", bg primary, redirect ke pengaturan Android Auto.
  */
 object WidgetStateMapper {
-    fun from(snapshot: ConnectionSnapshot): WidgetState {
+    fun from(snapshot: ConnectionSnapshot, serverRunning: Boolean): WidgetState {
+        // Jika AA server belum aktif, tidak bisa connect ke head unit.
+        // Jangan pernah menunjukkan SEARCHING/CONNECTED agar tidak menyesatkan user.
+        if (!serverRunning) {
+            return WidgetState(
+                connectPhase = ConnectPhase.DISCONNECTED,
+                connectAction = UsbLinkForegroundService.ACTION_START_LAN,
+            )
+        }
+
         val isStreaming = snapshot.phase == ConnectionPhase.STREAMING
         val isSearching =
             snapshot.wireless in
