@@ -40,7 +40,10 @@
     <string name="home_needs_tap_body">Servernya mati. Satu ketukan memperbaikinya.</string>
     <string name="home_connected_body">Android Auto ada di layar mobil Anda.</string>
     <string name="open_aa">Buka Android Auto</string>
-    <string name="settings">Pengaturan</string>\n    <string name="settings_section_language">Bahasa</string>\n    <string name="settings_section_connection">Koneksi</string>
+    <string name="settings">Pengaturan</string>
+    <string name="settings_section_language">Bahasa</string>
+    <string name="settings_section_appearance">Tampilan</string>
+    <string name="settings_section_connection">Koneksi</string>
     <string name="settings_section_video">Video</string>
     <string name="settings_auto_start_head_unit">Mulai otomatis saat head unit terdeteksi</string>
     <string name="settings_car_screen_shape">Bentuk layar mobil</string>
@@ -57,7 +60,18 @@
     <string name="settings_connection_mode_auto">Otomatis</string>
     <string name="settings_connection_mode_usb">USB</string>
     <string name="settings_connection_mode_wireless">Wireless</string>
-    <string name="settings_auto_start_head_unit_desc">Mulai koneksi otomatis saat head unit ditemukan di jaringan.</string>\n    <string name="settings_section_tools">Alat</string>\n    <string name="settings_audio_route">Mic / speaker untuk Android Auto</string>\n    <string name="settings_audio_route_bt_preferred">Bluetooth jika tersedia, lain ponsel</string>\n    <string name="settings_audio_route_device_only">Selalu mic/speaker ponsel</string>\n    <string name="settings_audio_route_phone_direct">Ponsel memutar musik dan prompt melalui Bluetooth ke mobil</string>\n    <string name="settings_close">Tutup</string>\n    <string name="settings_ui_orientation">Orientasi aplikasi</string>\n    <string name="settings_ui_orientation_auto">Otomatis (ikuti ponsel)</string>\n    <string name="settings_ui_orientation_landscape">Lanskap</string>\n    <string name="settings_ui_orientation_portrait">Potret</string>\n    <string name="settings_section_about">Tentang</string>
+    <string name="settings_auto_start_head_unit_desc">Mulai koneksi otomatis saat head unit ditemukan di jaringan.</string>
+    <string name="settings_section_tools">Alat</string>
+    <string name="settings_audio_route">Mic / speaker untuk Android Auto</string>
+    <string name="settings_audio_route_bt_preferred">Bluetooth jika tersedia, lain ponsel</string>
+    <string name="settings_audio_route_device_only">Selalu mic/speaker ponsel</string>
+    <string name="settings_audio_route_phone_direct">Ponsel memutar musik dan prompt melalui Bluetooth ke mobil</string>
+    <string name="settings_close">Tutup</string>
+    <string name="settings_ui_orientation">Orientasi aplikasi</string>
+    <string name="settings_ui_orientation_auto">Otomatis (ikuti ponsel)</string>
+    <string name="settings_ui_orientation_landscape">Lanskap</string>
+    <string name="settings_ui_orientation_portrait">Potret</string>
+    <string name="settings_section_about">Tentang</string>
     <string name="help">Bantuan</string>
     <string name="setup_title">Mari atur</string>
     <string name="setup_subtitle">Sekali, sekitar 2 menit.</string>
@@ -109,6 +123,14 @@
     <string name="update_download_failed">Unduh update gagal</string>
     <string name="language_english">English</string>
     <string name="language_indonesian">Indonesia</string>
+
+    <string name="settings_theme_mode">Tema</string>
+    <string name="settings_theme_mode_system">Default sistem</string>
+    <string name="settings_theme_mode_light">Terang</string>
+    <string name="settings_theme_mode_dark">Gelap</string>
+    <string name="settings_theme_mode_system_desc">Mengikuti pengaturan siang/malam sistem</string>
+    <string name="settings_theme_mode_light_desc">Selalu gunakan tema terang (Savanna Ivory)</string>
+    <string name="settings_theme_mode_dark_desc">Selalu gunakan tema gelap (gaya Google Maps malam)</string>
     <string name="help_blank_q">Layar mobil kosong</string>
     <string name="help_blank_a">Periksa kabel USB, lalu pastikan server Android Auto berjalan: buka Android Auto, ketuk ⋮, Mulai server head unit.</string>
     <string name="help_tap_q">Android Auto butuh ketukan</string>

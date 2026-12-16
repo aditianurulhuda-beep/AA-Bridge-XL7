@@ -62,4 +62,7 @@ object PreferenceKeys {
 
     // ---- Language / locale ----
     const val APP_LANGUAGE = "app_language"
+
+    // ---- Theme ----
+    const val THEME_MODE = "theme_mode"
 }

@@ -55,6 +55,7 @@ private val TILE_BORDER_WIDTH = 1.5.dp
 private val TILE_ICON_SIZE = 22.dp
 private val TILE_LABEL_GAP = 4.dp
 private const val TILE_BORDER_ALPHA = 0.7f
+private const val TILE_MODE_FILL_ALPHA = 0.25f
 private const val ICON_STATUS_PULSE_HALF_MS = 600
 
 
@@ -211,8 +212,6 @@ private fun ConnectivityToggles(
 
 @Suppress("MagicNumber")
 private val ModeBlue = Color(0xFF2196F3)
-@Suppress("MagicNumber")
-private val ModeBlueLight = Color(0xFFBBDEFB)
 
 @Suppress("LongParameterList")
 @Composable
@@ -225,9 +224,10 @@ private fun ConnectivityTile(
     modeActive: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    val color = if (on) Dash.Teal else Color(0xFF9A9388)
+    val color = if (on) Dash.Teal else Dash.TileOff
     val ringColor = if (modeActive) ModeBlue else color.copy(alpha = TILE_BORDER_ALPHA)
-    val fillColor = if (modeActive) ModeBlueLight else Dash.Muted
+    // Translucent so the tile gradient keeps working in both palettes.
+    val fillColor = if (modeActive) ModeBlue.copy(alpha = TILE_MODE_FILL_ALPHA) else Dash.Tile
     val haptic = LocalHapticFeedback.current
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
@@ -272,7 +272,7 @@ private fun ConnectivityTile(
  */
 @Composable
 private fun connectivityStatusColor(on: Boolean, warning: Boolean): Color {
-    val alertColor = Color(0xFFEF4444)
+    val alertColor = Dash.Alert
     // Always declare the animation (Compose requires unconditional calls);
     // only the returned colour depends on the current state.
     val pulse by rememberInfiniteTransition(label = "icon-status")

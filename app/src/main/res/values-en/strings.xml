@@ -156,6 +156,7 @@
     <string name="hint_wifi_off">Turn on Wi-Fi or hotspot</string>
     <string name="hint_ready"></string>
     <string name="settings_section_language">Language</string>
+    <string name="settings_section_appearance">Appearance</string>
     <string name="settings_section_connection">Connection</string>
     <string name="settings_section_video">Video</string>
     <string name="settings_auto_start_head_unit">Auto-start when head unit detected</string>
@@ -203,6 +204,15 @@
     <string name="update_download_failed">Update download failed</string>
     <string name="language_english">English</string>
     <string name="language_indonesian">Indonesia</string>
+
+    <string name="settings_theme_mode">Theme</string>
+    <string name="settings_theme_mode_system">System default</string>
+    <string name="settings_theme_mode_light">Light</string>
+    <string name="settings_theme_mode_dark">Dark</string>
+    <string name="settings_theme_mode_system_desc">Follows system day/night setting</string>
+    <string name="settings_theme_mode_light_desc">Always use light theme (Savanna Ivory)</string>
+    <string name="settings_theme_mode_dark_desc">Always use dark theme (Google Maps Night style)</string>
+
     <string name="home_missing_prereqs">Missing: %1$s</string>
     <string name="ring_ready_setup">Setup</string>
 </resources>

@@ -7,6 +7,7 @@ import dev.caraalink.wireless.LanNetworkModeDetector
 import dev.caraalink.wireless.RememberedCar
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.net.wifi.WifiManager
 import android.provider.Settings
 import android.util.Log
@@ -29,6 +30,7 @@ object AppSettings {
     enum class AaFillMode { FIT, FILL }
     enum class ConnectionMode { AUTO, USB, WIRELESS }
     enum class UiOrientation { AUTO, LANDSCAPE, PORTRAIT }
+    enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
     fun setupComplete(context: Context): Boolean = prefs(context).getBoolean(PreferenceKeys.SETUP_COMPLETE, false)
     fun setSetupComplete(context: Context, value: Boolean) =
@@ -480,6 +482,25 @@ object AppSettings {
         val system = java.util.Locale.getDefault().language
         return if (system.equals("id", ignoreCase = true) || system.equals("in", ignoreCase = true)) "id" else "en"
     }
+
+    fun themeMode(context: Context): ThemeMode = themeMode(prefs(context))
+
+    /** Same mapping as [themeMode], for callers that already hold the preferences. */
+    fun themeMode(preferences: SharedPreferences): ThemeMode =
+        when (preferences.getString(PreferenceKeys.THEME_MODE, "system")) {
+            "light" -> ThemeMode.LIGHT
+            "dark" -> ThemeMode.DARK
+            else -> ThemeMode.SYSTEM
+        }
+
+    fun setThemeMode(context: Context, value: ThemeMode) =
+        prefs(context).edit {
+            putString(PreferenceKeys.THEME_MODE, when (value) {
+                ThemeMode.SYSTEM -> "system"
+                ThemeMode.LIGHT -> "light"
+                ThemeMode.DARK -> "dark"
+            })
+        }
 
     /**
      * A context whose resources use [lang] (a BCP-47 tag: "en" or "id").
