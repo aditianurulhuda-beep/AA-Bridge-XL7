@@ -213,4 +213,11 @@
     <string name="hint_ready"></string>
     <string name="home_missing_prereqs">Belum siap: %1$s</string>
     <string name="ring_ready_setup">Setup</string>
+
+    <!-- Widget 2x1: AA Server + Connect/Disconnect -->
+    <string name="widget_label" translatable="false">AA XL7</string>
+    <string name="widget_aa_server">Server AA</string>
+    <string name="widget_connect">Sambungkan</string>
+    <string name="widget_disconnect">Putuskan</string>
+    <string name="widget_searching">Mencari…</string>
 </resources>

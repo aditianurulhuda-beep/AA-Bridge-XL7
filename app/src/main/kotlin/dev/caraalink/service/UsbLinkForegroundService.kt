@@ -54,6 +54,7 @@ import dev.caraalink.diagnostics.UsbSnifferDiagnostic
 import dev.caraalink.ui.LaunchSourceHolder
 import dev.caraalink.ui.isCarConnected
 import dev.caraalink.aa.AaSessionProbe
+import dev.caraalink.widget.WidgetUpdater
 
 /**
  * Keeps the USB link alive while the app is backgrounded (screen off is
@@ -177,7 +178,11 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
      * Handles a new connection snapshot with previous-phase awareness so that
      * short-lived transitions are not lost due to StateFlow conflation.
      */
-    private fun onConnectionSnapshot(snapshot: ConnectionSnapshot, previousPhase: ConnectionPhase?) {
+    private fun onConnectionSnapshot(
+        snapshot: ConnectionSnapshot,
+        previousPhase: ConnectionPhase?,
+        previousWireless: WirelessPhase?,
+    ) {
         updateNotification(snapshot)
         requestQsTileSync(snapshot)
 
@@ -215,6 +220,13 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
             // streaming snapshots still count exactly one success.
             ConnectionMetrics.recordStreaming(this)
             usbMetricsArmed = false
+        }
+
+        // Refresh home-screen widget when connection phase or wireless phase
+        // changes so the Connect/Disconnect button stays in sync with the
+        // live link state (e.g. IDLE -> SEARCHING while phase stays DISCONNECTED).
+        if (previousPhase != snapshot.phase || previousWireless != snapshot.wireless) {
+            WidgetUpdater.refreshAll(this)
         }
     }
 
@@ -292,16 +304,18 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         // Exception handling + previous-phase tracking so one bad snapshot cannot mute
         // the service and short-lived phase transitions are not conflated away.
         var previousPhase: ConnectionPhase? = ConnectionStateHolder.snapshot.phase
+        var previousWireless: WirelessPhase? = ConnectionStateHolder.snapshot.wireless
         val thisService = this
         stateCollectJob = serviceScope.launch {
             ConnectionStateHolder.state.drop(1).collect { snapshot ->
                 runCatching {
-                    onConnectionSnapshot(snapshot, previousPhase)
+                    onConnectionSnapshot(snapshot, previousPhase, previousWireless)
                 }.onFailure { e ->
                     DiagnosticLogger(thisService, "UsbLinkForegroundService")
                         .log("onConnectionSnapshot failed: ${e.message}")
                 }
                 previousPhase = snapshot.phase
+                previousWireless = snapshot.wireless
             }
         }
         val filter = IntentFilter(UsbManager.ACTION_USB_ACCESSORY_DETACHED)
