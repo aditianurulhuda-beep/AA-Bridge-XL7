@@ -47,12 +47,15 @@ class AaWidgetProvider : AppWidgetProvider() {
     /**
      * Tombol kanan (Connect/Disconnect): mulai atau hentikan LAN link ke head unit.
      *
-     * Keputusan aksi diambil oleh [WidgetStateMapper] agar sinkron dengan
-     * teks dan background yang ditampilkan di widget.
+     * Hanya akan dilakukan jika [state.connectEnabled] true (AA server aktif).
+     * Jika disabled, tidak ada aksi koneksi yang akan terpicu.
      */
     private fun handleClickConnect(context: Context) {
         val serverRunning = AndroidAutoServer.isRunning()
         val state = WidgetStateMapper.from(ConnectionStateHolder.snapshot, serverRunning)
+        if (!state.connectEnabled || state.connectAction == null) {
+            return
+        }
         val intent = Intent(context, UsbLinkForegroundService::class.java).setAction(state.connectAction)
         context.startForegroundService(intent)
         WidgetUpdater.refreshAll(context)
@@ -79,7 +82,7 @@ class AaWidgetProvider : AppWidgetProvider() {
             views.setInt(
                 R.id.btn_aa_server,
                 "setBackgroundResource",
-                R.drawable.widget_button_bg_primary,
+                R.drawable.widget_button_circle_primary,
             )
             views.setTextViewText(
                 R.id.text_aa_server,
@@ -87,18 +90,26 @@ class AaWidgetProvider : AppWidgetProvider() {
             )
 
             // --- Kanan: Connect / Disconnect ---
-            val (connectBgRes, connectTextRes) = when (state.connectPhase) {
-                ConnectPhase.CONNECTED -> Pair(
-                    R.drawable.widget_button_bg_primary,
+            val (connectBgRes, connectTextRes, connectEnabled) = when (state.connectPhase) {
+                ConnectPhase.CONNECTED -> Triple(
+                    R.drawable.widget_button_circle_primary,
                     R.string.widget_disconnect,
+                    true,
                 )
-                ConnectPhase.SEARCHING -> Pair(
-                    R.drawable.widget_button_bg_searching,
+                ConnectPhase.SEARCHING -> Triple(
+                    R.drawable.widget_button_circle_searching,
                     R.string.widget_searching,
+                    true,
                 )
-                ConnectPhase.DISCONNECTED -> Pair(
-                    R.drawable.widget_button_bg_secondary,
+                ConnectPhase.DISCONNECTED -> Triple(
+                    R.drawable.widget_button_circle_secondary,
                     R.string.widget_connect,
+                    true,
+                )
+                ConnectPhase.DISABLED -> Triple(
+                    R.drawable.widget_button_circle_disabled,
+                    R.string.widget_connect,
+                    false,
                 )
             }
             views.setInt(R.id.btn_connect, "setBackgroundResource", connectBgRes)
@@ -111,11 +122,15 @@ class AaWidgetProvider : AppWidgetProvider() {
                 PendingIntent.getBroadcast(context, REQUEST_SERVER, serverIntent, PendingIntent.FLAG_IMMUTABLE),
             )
 
-            val connectIntent = Intent(context, AaWidgetProvider::class.java).setAction(ACTION_CLICK_CONNECT)
-            views.setOnClickPendingIntent(
-                R.id.btn_connect,
-                PendingIntent.getBroadcast(context, REQUEST_CONNECT, connectIntent, PendingIntent.FLAG_IMMUTABLE),
-            )
+            // Hanya pasang PendingIntent jika tombol connect enabled (AA server aktif).
+            // Saat disabled, tidak ada PendingIntent → klik tidak akan memicu apa-apa.
+            if (connectEnabled && state.connectAction != null) {
+                val connectIntent = Intent(context, AaWidgetProvider::class.java).setAction(ACTION_CLICK_CONNECT)
+                views.setOnClickPendingIntent(
+                    R.id.btn_connect,
+                    PendingIntent.getBroadcast(context, REQUEST_CONNECT, connectIntent, PendingIntent.FLAG_IMMUTABLE),
+                )
+            }
 
             appWidgetManager.updateAppWidget(appWidgetId, views)
         }

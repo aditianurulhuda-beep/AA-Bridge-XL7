@@ -5,70 +5,76 @@ import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.WirelessPhase
 import dev.caraalink.service.UsbLinkForegroundService
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
 import org.junit.Test
 
 class WidgetStateMapperTest {
 
     @Test
-    fun disconnectedIdleServerOffMapsToDisconnected() {
+    fun disconnectedIdleServerOffMapsToDisabled() {
         val snapshot = ConnectionSnapshot(
             phase = ConnectionPhase.DISCONNECTED,
             wireless = WirelessPhase.IDLE,
         )
         val state = WidgetStateMapper.from(snapshot, serverRunning = false)
 
-        assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
-        assertEquals(UsbLinkForegroundService.ACTION_START_LAN, state.connectAction)
+        assertEquals(ConnectPhase.DISABLED, state.connectPhase)
+        assertEquals(false, state.connectEnabled)
+        assertNull(state.connectAction)
     }
 
     @Test
-    fun searchingWirelessServerOffStillDisconnected() {
-        // AA server belum aktif → jangan pernah menunjukkan SEARCHING meski wireless sedang mencari
+    fun searchingWirelessServerOffStillDisabled() {
+        // AA server belum aktif → DISABLED meski wireless sedang mencari
         val snapshot = ConnectionSnapshot(
             phase = ConnectionPhase.DISCONNECTED,
             wireless = WirelessPhase.SEARCHING,
         )
         val state = WidgetStateMapper.from(snapshot, serverRunning = false)
 
-        assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
-        assertEquals(UsbLinkForegroundService.ACTION_START_LAN, state.connectAction)
+        assertEquals(ConnectPhase.DISABLED, state.connectPhase)
+        assertEquals(false, state.connectEnabled)
+        assertNull(state.connectAction)
     }
 
     @Test
-    fun connectingWirelessServerOffStillDisconnected() {
+    fun connectingWirelessServerOffStillDisabled() {
         val snapshot = ConnectionSnapshot(
             phase = ConnectionPhase.DISCONNECTED,
             wireless = WirelessPhase.CONNECTING,
         )
         val state = WidgetStateMapper.from(snapshot, serverRunning = false)
 
-        assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
-        assertEquals(UsbLinkForegroundService.ACTION_START_LAN, state.connectAction)
+        assertEquals(ConnectPhase.DISABLED, state.connectPhase)
+        assertEquals(false, state.connectEnabled)
+        assertNull(state.connectAction)
     }
 
     @Test
-    fun reconnectingWirelessServerOffStillDisconnected() {
+    fun reconnectingWirelessServerOffStillDisabled() {
         val snapshot = ConnectionSnapshot(
             phase = ConnectionPhase.DISCONNECTED,
             wireless = WirelessPhase.RECONNECTING,
         )
         val state = WidgetStateMapper.from(snapshot, serverRunning = false)
 
-        assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
-        assertEquals(UsbLinkForegroundService.ACTION_START_LAN, state.connectAction)
+        assertEquals(ConnectPhase.DISABLED, state.connectPhase)
+        assertEquals(false, state.connectEnabled)
+        assertNull(state.connectAction)
     }
 
     @Test
-    fun streamingServerOffStillDisconnected() {
-        // Jika server mati, tidak bisa STREAMING. Tapi jika snapshot aneh, tetap DISCONNECTED.
+    fun streamingServerOffStillDisabled() {
         val snapshot = ConnectionSnapshot(
             phase = ConnectionPhase.STREAMING,
             wireless = WirelessPhase.IDLE,
         )
         val state = WidgetStateMapper.from(snapshot, serverRunning = false)
 
-        assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
-        assertEquals(UsbLinkForegroundService.ACTION_START_LAN, state.connectAction)
+        assertEquals(ConnectPhase.DISABLED, state.connectPhase)
+        assertEquals(false, state.connectEnabled)
+        assertNull(state.connectAction)
     }
 
     @Test
@@ -80,6 +86,8 @@ class WidgetStateMapperTest {
         val state = WidgetStateMapper.from(snapshot, serverRunning = true)
 
         assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
+        assertEquals(true, state.connectEnabled)
+        assertNotNull(state.connectAction)
         assertEquals(UsbLinkForegroundService.ACTION_START_LAN, state.connectAction)
     }
 
@@ -92,6 +100,7 @@ class WidgetStateMapperTest {
         val state = WidgetStateMapper.from(snapshot, serverRunning = true)
 
         assertEquals(ConnectPhase.CONNECTED, state.connectPhase)
+        assertEquals(true, state.connectEnabled)
         assertEquals(UsbLinkForegroundService.ACTION_STOP, state.connectAction)
     }
 
@@ -104,6 +113,7 @@ class WidgetStateMapperTest {
         val state = WidgetStateMapper.from(snapshot, serverRunning = true)
 
         assertEquals(ConnectPhase.SEARCHING, state.connectPhase)
+        assertEquals(true, state.connectEnabled)
         assertEquals(UsbLinkForegroundService.ACTION_STOP, state.connectAction)
     }
 
@@ -116,6 +126,7 @@ class WidgetStateMapperTest {
         val state = WidgetStateMapper.from(snapshot, serverRunning = true)
 
         assertEquals(ConnectPhase.SEARCHING, state.connectPhase)
+        assertEquals(true, state.connectEnabled)
         assertEquals(UsbLinkForegroundService.ACTION_STOP, state.connectAction)
     }
 
@@ -128,6 +139,7 @@ class WidgetStateMapperTest {
         val state = WidgetStateMapper.from(snapshot, serverRunning = true)
 
         assertEquals(ConnectPhase.SEARCHING, state.connectPhase)
+        assertEquals(true, state.connectEnabled)
         assertEquals(UsbLinkForegroundService.ACTION_STOP, state.connectAction)
     }
 
@@ -140,6 +152,7 @@ class WidgetStateMapperTest {
         val state = WidgetStateMapper.from(snapshot, serverRunning = true)
 
         assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
+        assertEquals(true, state.connectEnabled)
         assertEquals(UsbLinkForegroundService.ACTION_START_LAN, state.connectAction)
     }
 
@@ -152,6 +165,7 @@ class WidgetStateMapperTest {
         val state = WidgetStateMapper.from(snapshot, serverRunning = true)
 
         assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
+        assertEquals(true, state.connectEnabled)
         assertEquals(UsbLinkForegroundService.ACTION_START_LAN, state.connectAction)
     }
 
@@ -164,6 +178,7 @@ class WidgetStateMapperTest {
         val state = WidgetStateMapper.from(snapshot, serverRunning = true)
 
         assertEquals(ConnectPhase.CONNECTED, state.connectPhase)
+        assertEquals(true, state.connectEnabled)
         assertEquals(UsbLinkForegroundService.ACTION_STOP, state.connectAction)
     }
 
@@ -176,6 +191,7 @@ class WidgetStateMapperTest {
         val state = WidgetStateMapper.from(snapshot, serverRunning = true)
 
         assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
+        assertEquals(true, state.connectEnabled)
         assertEquals(UsbLinkForegroundService.ACTION_START_LAN, state.connectAction)
     }
 
@@ -188,6 +204,7 @@ class WidgetStateMapperTest {
         val state = WidgetStateMapper.from(snapshot, serverRunning = true)
 
         assertEquals(ConnectPhase.DISCONNECTED, state.connectPhase)
+        assertEquals(true, state.connectEnabled)
         assertEquals(UsbLinkForegroundService.ACTION_START_LAN, state.connectAction)
     }
 }

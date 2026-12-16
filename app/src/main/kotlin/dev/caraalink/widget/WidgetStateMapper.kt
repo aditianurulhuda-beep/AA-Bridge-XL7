@@ -10,10 +10,12 @@ import dev.caraalink.service.UsbLinkForegroundService
  * Tanpa dependensi Android/resource sehingga dapat diuji secara terisolasi.
  */
 data class WidgetState(
-    /** Fase koneksi yang ditombol kanan. */
+    /** Fase tombol kanan widget. */
     val connectPhase: ConnectPhase,
-    /** Aksi yang akan dikirim saat tombol kanan ditekan. */
-    val connectAction: String,
+    /** Apakah tombol kanan dapat ditekan (false = AA server belum aktif). */
+    val connectEnabled: Boolean,
+    /** Aksi yang akan dikirim saat tombol kanan ditekan (null jika disabled). */
+    val connectAction: String?,
 )
 
 /** Fase tombol kanan widget. */
@@ -24,14 +26,16 @@ enum class ConnectPhase {
     SEARCHING,
     /** Tidak ada link aktif — tampilkan "Connect", bg secondary. */
     DISCONNECTED,
+    /** AA server belum aktif — tombol tidak dapat ditekan, bg disabled. */
+    DISABLED,
 }
 
 /**
  * Memetakan [ConnectionSnapshot] ke [WidgetState].
  *
  * Aturan tombol kanan:
- * - Jika AA server belum aktif → DISCONNECTED (aksi START_LAN), jangan pernah
- *   menunjukkan SEARCHING/CONNECTED meski wireless phase sedang mencari.
+ * - Jika AA server belum aktif → DISABLED (aksi null, bg disabled). Tombol
+ *   tidak dapat memicu koneksi karena server belum siap.
  * - Jika AA server aktif:
  *   - phase == STREAMING → CONNECTED (aksi STOP)
  *   - wireless ∈ {SEARCHING, CONNECTING, RECONNECTING} → SEARCHING (aksi STOP)
@@ -41,12 +45,12 @@ enum class ConnectPhase {
  */
 object WidgetStateMapper {
     fun from(snapshot: ConnectionSnapshot, serverRunning: Boolean): WidgetState {
-        // Jika AA server belum aktif, tidak bisa connect ke head unit.
-        // Jangan pernah menunjukkan SEARCHING/CONNECTED agar tidak menyesatkan user.
+        // Jika AA server belum aktif, tombol connect tidak dapat ditekan.
         if (!serverRunning) {
             return WidgetState(
-                connectPhase = ConnectPhase.DISCONNECTED,
-                connectAction = UsbLinkForegroundService.ACTION_START_LAN,
+                connectPhase = ConnectPhase.DISABLED,
+                connectEnabled = false,
+                connectAction = null,
             )
         }
 
@@ -64,8 +68,13 @@ object WidgetStateMapper {
         val connectAction = when (connectPhase) {
             ConnectPhase.CONNECTED, ConnectPhase.SEARCHING -> UsbLinkForegroundService.ACTION_STOP
             ConnectPhase.DISCONNECTED -> UsbLinkForegroundService.ACTION_START_LAN
+            ConnectPhase.DISABLED -> null
         }
 
-        return WidgetState(connectPhase = connectPhase, connectAction = connectAction)
+        return WidgetState(
+            connectPhase = connectPhase,
+            connectEnabled = true,
+            connectAction = connectAction,
+        )
     }
 }
