@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.svg" alt="AA-Bridge XL7" width="480" />
+  <img src="docs/logo_512.png" alt="AA-Bridge XL7" width="480" />
 </p>
 
 AA-Bridge XL7 brings Android Auto to the Suzuki XL7 (Smart Hybrid gen 1, Indonesia) head unit, whose screen only supports CarbitLink / EasyConnection phone mirroring.
