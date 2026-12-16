@@ -1,6 +1,6 @@
 # AA-Bridge XL7 — Optimization Analysis
 
-*Generated from codebase review on 2026-12-16; status table refreshed again the same day after PRs #26–#33 and verified against the tree at `main` 5077a0a (including corrections where the original draft misstated code that already existed, §1.1/§5.2). §3 additionally updated for the AGP 8.7.3 / Kotlin 2.0.21 / Gradle 8.10.2 tooling upgrade. The HomeScreen extraction and rejected-item cleanup are verified against this branch — re-verify against this PR's merge commit on the next refresh.*
+*Generated from codebase review on 2026-12-16; status table refreshed again the same day after PRs #26–#33 and verified against the tree at `main` 5077a0a (including corrections where the original draft misstated code that already existed, §1.1/§5.2). §3 additionally updated for the AGP 8.7.3 / Kotlin 2.0.21 / Gradle 8.10.2 tooling upgrade. The HomeScreen extraction has since merged (PR #38, `main` d1d9f25) and is verified in the tree (423 lines). Two further items — the `LanLink` probe pool reduction (§1.3) and pausing `WirelessLink` scanning while backgrounded (§2.2) — were evaluated and rejected by the owner on 2026-12-16; they are recorded as deliberately not done below so they are not re-proposed.*
 
 ---
 
@@ -18,7 +18,8 @@ The codebase is well-structured for a forked project with clear separation of co
 | Split CI into parallel jobs (P1) | **Done** — `#26`; plus a `build` fan-in gate job | `.github/workflows/android-ci.yml` |
 | `KEY_REPEAT_PREVIOUS_FRAME_AFTER` 100 ms → 500 ms | **Done** — `#28`, named constant `REPEAT_PREVIOUS_FRAME_AFTER_US` | `video/CarVideoEncoder.kt` |
 | `WirelessLink` rescan exponential backoff | **Done** — `#28`, 8 s → 16 s → 32 s, reset on peer | `wireless/WirelessLink.kt` |
-| `LanLink` subnet probe 8 → 4 threads | Not started — still `newFixedThreadPool(8)` | `wireless/LanLink.kt:135` |
+| `LanLink` subnet probe 8 → 4 threads | **Rejected (owner, 2026-12-16)** — deliberately not done: halving the pool roughly doubles worst-case probe time (254 hosts × 400 ms timeout ≈ 25.6 s vs the 20 s latch cap), so tail-of-subnet hosts would go unprobed on the mDNS-failure fallback path, for a negligible battery saving. Pool stays at 8 | `wireless/LanLink.kt:135` |
+| Pause `WirelessLink` scanning while backgrounded (§2.2) | **Rejected (owner, 2026-12-16)** — deliberately not done: discovery is owned by the foreground service, and "tap Connect, lock the phone, car connects itself" is the core flow; pausing on background would stall it until the app is reopened, for a small battery saving (rescan already backs off to 32 s) | `wireless/WirelessLink.kt:79-86` |
 | Gradle `parallel` + `caching` + configuration cache | **Done** — `#32`, all enabled; tooling upgraded (AGP 8.7.3 / Kotlin 2.0.21 + built-in Compose plugin / Gradle 8.10.2); remote HTTP build cache wired in settings (activates via `BUILD_CACHE_URL`, dormant until a cache server is configured); CI gains a separate `~/.android/build-cache` cache and an offline-resolution job | `gradle.properties:4-6`, `settings.gradle.kts`, `.github/workflows/android-ci.yml` |
 | Cache Robolectric `android-all` in CI | **Done** — `#31`, `~/.m2/repository/org/robolectric` cached in the Unit Tests job | `.github/workflows/android-ci.yml:72-80` |
 | Extract `HomeScreen` (~1358 lines) | **Done** — split into `HomePolling.kt`, `HomeAutoStart.kt`, `PrereqFlowState.kt`, `HomeRing.kt`, `HomeModeTiles.kt`, `HomeActions.kt`, `HomeConnection.kt`; `HomeScreen.kt` now holds only the `HomeScreen` composable (423 lines) | `ui/HomeScreen.kt` (+ the seven files above) |
@@ -63,8 +64,8 @@ Sections below keep their original analysis; treat "Current" values marked ✅ a
 | Area | Current | Optimization | Impact |
 |------|---------|--------------|--------|
 | **mDNS** | `LanLink` + `WirelessLink` each run independent `NsdManager` discovery (separate listeners). Since `#33`, a LAN session's streamed address is cached scoped to its network (`CarAddressCache`) and re-resolved on address change (`NetworkWatcher`) | Share single `NsdManager` discovery across both paths still open; continuous background discovery deliberately not used (battery) | Faster reconnect, less battery |
-| **Subnet Probe** | `LanLink.probeSubnet()` spawns 8 threads × 254 addresses = 2032 sockets with 400ms timeout | Reduce parallelism to 4; use `InetAddress.isReachable()` pre-filter; stop early when car found (already does via `AtomicBoolean`) — all still open | Faster scan on slow networks |
-| **Wi-Fi Direct** | `WirelessLink` rescans with exponential backoff 8 s → 16 s → 32 s (`RESCAN_MS`/`RESCAN_MAX_MS`), reset on peer | Pause scanning when app backgrounded — still open (no background pause in `WirelessLink`) | Battery |
+| **Subnet Probe** | `LanLink.probeSubnet()` spawns 8 threads × 254 addresses = 2032 sockets with 400ms timeout | **Rejected (owner, 2026-12-16)**: reducing parallelism to 4 doubles worst-case probe time past the 20 s latch cap (≈25.6 s), leaving tail-of-subnet hosts unprobed on the mDNS-failure fallback, for negligible battery saving. `isReachable()` pre-filter also not pursued (ICMP often blocked, adds sequential delay). Stop-early via `AtomicBoolean` already in place | — |
+| **Wi-Fi Direct** | `WirelessLink` rescans with exponential backoff 8 s → 16 s → 32 s (`RESCAN_MS`/`RESCAN_MAX_MS`), reset on peer | **Rejected (owner, 2026-12-16)**: pausing scanning while backgrounded breaks the core flow (tap Connect → lock phone → car connects via the foreground service) for a small battery saving; discovery is service-owned, not UI-owned. See §2.2 | — |
 
 ---
 
@@ -82,7 +83,7 @@ Sections below keep their original analysis; treat "Current" values marked ✅ a
 |-----------|---------------|--------------|
 | `HomePolling.rememberServerRunning` | `CarSession.SERVER_POLL_MS` (2s) while the server is up or newly waited-for; loop is `RESUMED`-gated via `repeatOnLifecycle` | ✅ Backoff done: after 30s of waiting for the AA server the poll interval backs off to 10s (`serverPollIntervalMs`); it returns to 2s as soon as the server is seen |
 | `HomePolling.rememberConnectivityState` | Event-driven, no polling | ✅ Done: `ConnectivityManager.NetworkCallback` (default + Wi-Fi registrations) for station changes, plus `WIFI_AP_STATE_CHANGED` and `BluetoothAdapter.ACTION_STATE_CHANGED` broadcasts for the two inputs callbacks cannot see (the AP toggle never surfaces as a client network). Any event refreshes all four inputs. Registrations live with the composition, so changes while backgrounded are reflected on return |
-| `WirelessLink.rescan` | ✅ backoff 8 s → 16 s → 32 s (`#28`), reset on peer | Pause when app backgrounded — still open |
+| `WirelessLink.rescan` | ✅ backoff 8 s → 16 s → 32 s (`#28`), reset on peer | **Rejected (owner, 2026-12-16)**: no background pause — scanning is service-owned and must continue with the phone locked (the primary connect flow); the battery saving does not justify stalling discovery until the app is reopened |
 | `AaSessionController.watchdogTick` | 5s | Already adaptive stall threshold; good |
 
 ### 2.3 Diagnostic Logging
@@ -232,7 +233,7 @@ Done since the first draft of this section:
 3. ✅ **`gradle.properties`**: `org.gradle.parallel=true` + `org.gradle.caching=true` (+ configuration cache) — `#32`
 4. ✅ **`.github/workflows/android-ci.yml`**: 4 parallel jobs — `#26`
 5. ✅ **`CarVideoEncoder.kt`**: `KEY_REPEAT_PREVIOUS_FRAME_AFTER` 500 ms — `#28`
-6. **`LanLink.kt`**: Reduce subnet probe thread pool from 8 → 4 — still open
+6. ~~**`LanLink.kt`**: Reduce subnet probe thread pool from 8 → 4~~ — **rejected (owner, 2026-12-16)**, see §1.3
 7. ✅ **`WirelessLink.kt`**: rescan backoff 8 s → 16 s → 32 s — `#28`
 
 ---
