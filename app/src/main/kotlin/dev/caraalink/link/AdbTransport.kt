@@ -96,7 +96,7 @@ class AdbTransport(
     private val streams = ConcurrentHashMap<Int, Stream>()
     private val nextLocalId = AtomicInteger(1)
     private val writeLock = Any()
-    @Volatile private var maxData = 4096
+    @Volatile private var maxData = DEFAULT_MAX_DATA
     private var readThread: Thread? = null
 
     fun start() {
@@ -117,7 +117,7 @@ class AdbTransport(
             // to land in that window. Cheap and reversible; revert if it
             // makes no measurable difference to EIO frequency.
             try {
-                Thread.sleep(300)
+                Thread.sleep(USB_SETTLE_MS)
             } catch (_: InterruptedException) {
                 return@Thread // stop() interrupted the settle delay and already closed the transport.
             }
@@ -156,14 +156,21 @@ class AdbTransport(
     private fun sendZeroKick(): Boolean {
         var sent = false
         var attempt = 0
-        while (attempt < 50 && !sent) {
+        while (attempt < ZERO_KICK_ATTEMPTS && !sent) {
             try {
-                synchronized(writeLock) { conn.output.write(ByteArray(24)); conn.output.flush() }
+                synchronized(writeLock) {
+                    conn.output.write(ByteArray(HEADER_BYTES))
+                    conn.output.flush()
+                }
                 logger.log("zero kick sent (attempt ${attempt + 1}), waiting for CNXN")
                 sent = true
             } catch (e: IOException) {
                 logger.log("zero kick attempt ${attempt + 1} failed: ${e.message}")
-                try { Thread.sleep(20) } catch (_: InterruptedException) { return false } // stopped mid-retry
+                try {
+                    Thread.sleep(ZERO_KICK_RETRY_MS)
+                } catch (_: InterruptedException) {
+                    return false // stopped mid-retry
+                }
             }
             attempt++
         }
@@ -172,7 +179,7 @@ class AdbTransport(
 
     private fun readLoop() {
         // 16 KB = the accessory driver's bulk buffer; the probe that worked live used this size.
-        val buffer = ByteArray(16 * 1024)
+        val buffer = ByteArray(READ_BUFFER_BYTES)
         var pending = ByteArray(0)
         var reason = "eof"
         var end = TransportEnd.OTHER
@@ -183,14 +190,16 @@ class AdbTransport(
                 if (n == 0) continue
                 pending += buffer.copyOfRange(0, n)
                 while (true) {
-                    while (pending.size >= 24 && !headerValid(pending)) pending = pending.copyOfRange(1, pending.size)
-                    if (pending.size < 24) break
-                    val hb = ByteBuffer.wrap(pending, 0, 24).order(ByteOrder.LITTLE_ENDIAN)
-                    val len = hb.getInt(12)
-                    if (len < 0 || pending.size < 24 + len) break
-                    val payload = pending.copyOfRange(24, 24 + len)
-                    handlePacket(hb.getInt(0), hb.getInt(4), hb.getInt(8), payload)
-                    pending = pending.copyOfRange(24 + len, pending.size)
+                    while (pending.size >= HEADER_BYTES && !headerValid(pending)) {
+                        pending = pending.copyOfRange(1, pending.size)
+                    }
+                    if (pending.size < HEADER_BYTES) break
+                    val hb = ByteBuffer.wrap(pending, 0, HEADER_BYTES).order(ByteOrder.LITTLE_ENDIAN)
+                    val len = hb.getInt(OFF_LENGTH)
+                    if (len < 0 || pending.size < HEADER_BYTES + len) break
+                    val payload = pending.copyOfRange(HEADER_BYTES, HEADER_BYTES + len)
+                    handlePacket(hb.getInt(OFF_COMMAND), hb.getInt(OFF_ARG0), hb.getInt(OFF_ARG1), payload)
+                    pending = pending.copyOfRange(HEADER_BYTES + len, pending.size)
                 }
             }
         } catch (e: IOException) {
@@ -207,8 +216,8 @@ class AdbTransport(
         when (cmd) {
             CMD_CNXN -> {
                 // Values per libjadbd TransportBase::handleConn (claude/roadmap.md).
-                val isNew = (arg0 == VERSION || arg0 == VERSION_SKIP_CHECKSUM) && arg1 != 0x1000
-                maxData = if (isNew) arg1 else 4096
+                val isNew = (arg0 == VERSION || arg0 == VERSION_SKIP_CHECKSUM) && arg1 != MAX_DATA_LIMIT
+                maxData = if (isNew) arg1 else DEFAULT_MAX_DATA
                 logger.log("CNXN from head unit v=0x${Integer.toHexString(arg0)} maxdata=$arg1 '${ascii(payload)}'")
                 // Old streams belong to the previous connection.
                 streams.values.toList().forEach { it.closedByRemote() }
@@ -255,9 +264,9 @@ class AdbTransport(
     }
 
     private fun sendPacket(cmd: Int, arg0: Int, arg1: Int, payload: ByteArray) {
-        val header = ByteBuffer.allocate(24).order(ByteOrder.LITTLE_ENDIAN)
+        val header = ByteBuffer.allocate(HEADER_BYTES).order(ByteOrder.LITTLE_ENDIAN)
             .putInt(cmd).putInt(arg0).putInt(arg1).putInt(payload.size)
-            .putInt(payload.sumOf { it.toInt() and 0xFF })
+            .putInt(payload.sumOf { it.toInt() and BYTE_MASK })
             .putInt(cmd xor -1).array()
         try {
             synchronized(writeLock) {
@@ -273,8 +282,8 @@ class AdbTransport(
     }
 
     private fun headerValid(b: ByteArray): Boolean {
-        val bb = ByteBuffer.wrap(b, 0, 24).order(ByteOrder.LITTLE_ENDIAN)
-        return bb.getInt(20) == bb.getInt(0) xor -1
+        val bb = ByteBuffer.wrap(b, 0, HEADER_BYTES).order(ByteOrder.LITTLE_ENDIAN)
+        return bb.getInt(OFF_MAGIC) == bb.getInt(OFF_COMMAND) xor -1
     }
 
     private fun ascii(b: ByteArray) = String(b, Charsets.US_ASCII)
@@ -285,8 +294,22 @@ class AdbTransport(
         private const val VERSION_SKIP_CHECKSUM = 0x01000001
         private val EMPTY = ByteArray(0)
         private val BANNER = "device::ro.product.name=jadbd".toByteArray(Charsets.US_ASCII)
+        private const val HEADER_BYTES = 24
+        private const val DEFAULT_MAX_DATA = 4096
+        private const val MAX_DATA_LIMIT = 0x1000
+        private const val USB_SETTLE_MS = 300L
+        private const val ZERO_KICK_ATTEMPTS = 50
+        private const val ZERO_KICK_RETRY_MS = 20L
+        private const val READ_BUFFER_BYTES = 16 * 1024
+        private const val BYTE_MASK = 0xFF
+        private const val BYTE_BITS = 8
+        private const val OFF_COMMAND = 0
+        private const val OFF_ARG0 = 4
+        private const val OFF_ARG1 = 8
+        private const val OFF_LENGTH = 12
+        private const val OFF_MAGIC = 20
 
-        private fun cmd(s: String) = s[0].code or (s[1].code shl 8) or (s[2].code shl 16) or (s[3].code shl 24)
+        private fun cmd(s: String) = s.indices.fold(0) { acc, i -> acc or (s[i].code shl (BYTE_BITS * i)) }
         val CMD_CNXN = cmd("CNXN")
         val CMD_OPEN = cmd("OPEN")
         val CMD_OKAY = cmd("OKAY")

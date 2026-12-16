@@ -96,15 +96,15 @@ class CarDisplay(
                     mode = Mode.STATUS
                     CarStatusPresentation(context, display, screen, onOpenAa)
                 }
-            }.also { it.show() }
+            }?.also { it.show() }
         } catch (e: WindowManager.InvalidDisplayException) {
             logger.log("presentation failed: $e")
             null
         }
     }
 
-    private fun aaPresentation(display: Display): Presentation {
-        val (w, h) = aaVideoSize!!
+    private fun aaPresentation(display: Display): Presentation? {
+        val (w, h) = aaVideoSize ?: return null
         val (wm, hm) = aaMargin
         return AaCarPresentation(
             context, display, w, h, wm, hm,

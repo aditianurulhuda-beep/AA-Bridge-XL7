@@ -5,6 +5,10 @@ import dev.caraalink.diagnostics.DiagnosticLogger
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
+private const val U16_MASK = 0xFFFF
+private const val REQ_HEADER_BYTES = 8
+private const val NANOS_PER_MS = 1_000_000L
+
 /** Head unit's CONFIG_CAPTURE request (layout in claude/roadmap.md). */
 data class CaptureConfig(
     val width: Int,
@@ -24,8 +28,8 @@ data class CaptureConfig(
     companion object {
         fun parse(b: ByteArray): CaptureConfig {
             val bb = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN)
-            val w = bb.short.toInt() and 0xFFFF
-            val h = bb.short.toInt() and 0xFFFF
+            val w = bb.short.toInt() and U16_MASK
+            val h = bb.short.toInt() and U16_MASK
             val fps = bb.int
             val enc = bb.int.let { if (it == 0) 1 else it }
             bb.int // supportCodec
@@ -34,7 +38,7 @@ data class CaptureConfig(
             var orientation = 0
             var displayId = 0
             var ext = 0
-            if (bb.remaining() >= 8) {
+            if (bb.remaining() >= REQ_HEADER_BYTES) {
                 bb.get(); bb.get() // capScreenMode, touchMode
                 orientation = bb.get().toInt()
                 displayId = bb.get().toInt()
@@ -65,7 +69,7 @@ interface MirrorStream {
 /** A write waiting in a transport queue, stamped so [MirrorStream.backlogAgeMs] can tell how stale the link is. */
 class Queued(val bytes: ByteArray, val video: Boolean = true) {
     private val at = System.nanoTime()
-    fun ageMs() = (System.nanoTime() - at) / 1_000_000
+    fun ageMs() = (System.nanoTime() - at) / NANOS_PER_MS
 }
 
 /** Callbacks from the mirror channels into [CarSession]. */
@@ -81,7 +85,7 @@ interface MirrorHost {
 
 private fun req(type: Int, body: ByteArray?): ByteArray {
     val len = body?.size ?: 0
-    return ByteBuffer.allocate(8 + len).order(ByteOrder.LITTLE_ENDIAN)
+    return ByteBuffer.allocate(REQ_HEADER_BYTES + len).order(ByteOrder.LITTLE_ENDIAN)
         .putShort(type.toShort()).putShort(len.toShort()).putInt(0)
         .apply { if (body != null) put(body) }.array()
 }
@@ -91,13 +95,13 @@ private class ReqFramer {
     private var buf = ByteArray(0)
     fun feed(data: ByteArray, onMessage: (type: Int, body: ByteArray) -> Unit) {
         buf += data
-        while (buf.size >= 8) {
-            val bb = ByteBuffer.wrap(buf, 0, 8).order(ByteOrder.LITTLE_ENDIAN)
-            val type = bb.getShort(0).toInt() and 0xFFFF
-            val len = bb.getShort(2).toInt() and 0xFFFF
-            if (buf.size < 8 + len) return
-            val body = buf.copyOfRange(8, 8 + len)
-            buf = buf.copyOfRange(8 + len, buf.size)
+        while (buf.size >= REQ_HEADER_BYTES) {
+            val bb = ByteBuffer.wrap(buf, 0, REQ_HEADER_BYTES).order(ByteOrder.LITTLE_ENDIAN)
+            val type = bb.getShort(0).toInt() and U16_MASK
+            val len = bb.getShort(2).toInt() and U16_MASK
+            if (buf.size < REQ_HEADER_BYTES + len) return
+            val body = buf.copyOfRange(REQ_HEADER_BYTES, REQ_HEADER_BYTES + len)
+            buf = buf.copyOfRange(REQ_HEADER_BYTES + len, buf.size)
             onMessage(type, body)
         }
     }
@@ -145,40 +149,43 @@ class MirrorControlChannel(
         }
         when (type) {
             REQ_GET_VERSION -> {
-                val versionBody = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putInt(5002).putInt(1).array()
-                stream.write(req(0x31, versionBody))
+                val versionBody = ByteBuffer.allocate(REQ_HEADER_BYTES).order(ByteOrder.LITTLE_ENDIAN)
+                    .putInt(PROTOCOL_VERSION).putInt(1).array()
+                stream.write(req(RLY_GET_VERSION, versionBody))
             }
-            REQ_HEARTBEAT -> stream.write(req(0x41, null))
+            REQ_HEARTBEAT -> stream.write(req(RLY_HEARTBEAT, null))
             REQ_CONFIG_CAPTURE -> {
                 val cfg = CaptureConfig.parse(body)
                 logger.log("CONFIG_CAPTURE $cfg")
                 host.onCaptureConfig(cfg)
-                val rly = ByteBuffer.allocate(if (cfg.supportExtendProtocol != 0) 9 else 8)
+                val rly = ByteBuffer.allocate(
+                    REQ_HEADER_BYTES + if (cfg.supportExtendProtocol != 0) 1 else 0,
+                )
                     .order(ByteOrder.LITTLE_ENDIAN)
                     .putInt(H264)
                     .putShort(cfg.encodeWidth.toShort()).putShort(cfg.encodeHeight.toShort())
                 if (cfg.supportExtendProtocol != 0) rly.put(cfg.supportExtendProtocol.toByte())
-                stream.write(req(0x11, rly.array()))
+                stream.write(req(RLY_CONFIG_CAPTURE, rly.array()))
             }
-            REQ_DATA_START -> stream.write(req(if (host.onStartVideo()) 0x71 else RLY_INIT_FAILED, null))
+            REQ_DATA_START -> stream.write(req(if (host.onStartVideo()) RLY_DATA_START else RLY_INIT_FAILED, null))
             REQ_SCREEN_EVENT -> {
-                if (body.size < 10) return
+                if (body.size < SCREEN_EVENT_MIN_BYTES) return
                 val bb = ByteBuffer.wrap(body).order(ByteOrder.LITTLE_ENDIAN)
                 val evType = bb.short.toInt()
                 val x = bb.short.toInt()
                 val y = bb.short.toInt()
                 bb.short // slot
-                val key = bb.short.toInt() and 0xFFFF
+                val key = bb.short.toInt() and U16_MASK
                 // Catat event tombol (evType=4) selalu, bukan hanya saat verbose logging,
                 // agar kita bisa lihat apakah head unit mengirim tombol steering-wheel
                 // dan kode mentahnya.
                 // Event sentuhan (1-3) sengaja tidak dicatat di mode normal terlalu sering.
-                if (evType == 4) logger.log("MIRROR screen-event key=$key evType=4")
+                if (evType == EV_KEY) logger.log("MIRROR screen-event key=$key evType=$EV_KEY")
                 when (evType) {
                     1 -> host.onTouch(MotionEvent.ACTION_UP, x, y)
                     2 -> host.onTouch(MotionEvent.ACTION_DOWN, x, y)
-                    3 -> host.onTouch(MotionEvent.ACTION_MOVE, x, y)
-                    4 -> host.onKey(key)
+                    EV_TOUCH_MOVE -> host.onTouch(MotionEvent.ACTION_MOVE, x, y)
+                    EV_KEY -> host.onKey(key)
                 }
             }
             else -> stream.write(req(RLY_UN_SUPPORT, null))
@@ -196,6 +203,15 @@ class MirrorControlChannel(
         const val H264 = 2
         const val KEY_HOME = 1042
         const val KEY_BACK = 1044
+
+        private const val RLY_CONFIG_CAPTURE = 0x11
+        private const val RLY_GET_VERSION = 0x31
+        private const val RLY_HEARTBEAT = 0x41
+        private const val RLY_DATA_START = 0x71
+        private const val PROTOCOL_VERSION = 5002
+        private const val SCREEN_EVENT_MIN_BYTES = 10
+        private const val EV_TOUCH_MOVE = 3
+        private const val EV_KEY = 4
     }
 }
 
@@ -220,17 +236,24 @@ class MirrorDataChannel(
 
     override fun onData(stream: MirrorStream, data: ByteArray) {
         framers.getOrPut(stream.localId) { ReqFramer() }.feed(data) { type, _ ->
-            if (type == REQ_DATA_NEXT) host.onFrameRequested(stream) else stream.write(req(0x7F02, null))
+            if (type == REQ_DATA_NEXT) {
+                host.onFrameRequested(stream)
+            } else {
+                stream.write(req(MirrorControlChannel.RLY_UN_SUPPORT, null))
+            }
         }
     }
 
     companion object {
         const val REQ_DATA_NEXT = 0x72
 
+        private const val LEN_PREFIX_BYTES = 4
+
         /** One frame on the wire: int32 LE length + Annex-B bytes (non-movie mode). */
         fun frame(data: ByteArray): ByteArray =
-            ByteBuffer.allocate(4 + data.size).order(ByteOrder.LITTLE_ENDIAN).putInt(data.size).put(data).array()
+            ByteBuffer.allocate(LEN_PREFIX_BYTES + data.size).order(ByteOrder.LITTLE_ENDIAN)
+                .putInt(data.size).put(data).array()
 
-        val NO_FRAME = ByteArray(4)
+        val NO_FRAME = ByteArray(LEN_PREFIX_BYTES)
     }
 }

@@ -86,6 +86,13 @@ private const val RING_PULSE_HALF_MS = 600
 private const val RING_PRESS_MS = 90
 private const val RING_PRESS_SCALE = 0.96f
 private const val RING_REST_SCALE = 1f
+private const val RING_FULL_SWEEP_DEGREES = 360f
+private const val RING_GLOW_OUTER_STROKE_SCALE = 3.2f
+private const val RING_GLOW_INNER_STROKE_SCALE = 1.9f
+private const val GLOW_CENTER_Y_FRACTION = 0.3f
+private const val TELLTALE_PULSE_SCALE = 1.12f
+private const val TELLTALE_PULSE_HALF_MS = 900
+private const val TELLTALE_GLOW_ALPHA = 0.3f
 
 /** The dashboard's soft light behind the ring; a neutral glow that never
  *  tints the background (same on Home and Settings, connected or not). */
@@ -97,7 +104,7 @@ fun Modifier.dashGlow(): Modifier {
         drawRect(
             Brush.radialGradient(
                 listOf(glow, bg),
-                center = Offset(size.width / 2, size.height * 0.3f),
+                center = Offset(size.width / 2, size.height * GLOW_CENTER_Y_FRACTION),
                 radius = size.width * 1.1f,
             ),
         )
@@ -106,7 +113,13 @@ fun Modifier.dashGlow(): Modifier {
 
 /** The engine start/stop style status ring: pulses while searching/connecting, steady when connected or alert. */
 @Composable
-fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+fun StatusRing(
+    mode: RingMode,
+    icon: Painter,
+    label: String,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
     val motion = rememberInfiniteTransition(label = "ring")
     // The ring colour pulses smoothly (searching/connecting): ±1.2 s full
     // period, colours interpolated instead of blinked between two states.
@@ -195,21 +208,24 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
                 center = Offset(size.width / 2f, size.height / 2f),
                 radius = (size.minDimension - inset * 2) / 2f + width / 2f
             )
-            drawArc(trackColor, 0f, 360f, false, topLeft, arcSize, style = Stroke(width))
+            drawArc(trackColor, 0f, RING_FULL_SWEEP_DEGREES, false, topLeft, arcSize, style = Stroke(width))
             val brush = Brush.sweepGradient(colors)
             // No rotation: color alternates instead of a spinning arc.
             // Wide faint strokes under the ring read as glow without a blur pass.
             drawArc(
-                brush, 0f, 360f, false, topLeft, arcSize,
+                brush, 0f, RING_FULL_SWEEP_DEGREES, false, topLeft, arcSize,
                 alpha = RING_GLOW_ALPHA * 0.5f,
-                style = Stroke(width * 3.2f, cap = StrokeCap.Round)
+                style = Stroke(width * RING_GLOW_OUTER_STROKE_SCALE, cap = StrokeCap.Round)
             )
             drawArc(
-                brush, 0f, 360f, false, topLeft, arcSize,
+                brush, 0f, RING_FULL_SWEEP_DEGREES, false, topLeft, arcSize,
                 alpha = RING_GLOW_ALPHA,
-                style = Stroke(width * 1.9f, cap = StrokeCap.Round)
+                style = Stroke(width * RING_GLOW_INNER_STROKE_SCALE, cap = StrokeCap.Round)
             )
-            drawArc(brush, 0f, 360f, false, topLeft, arcSize, style = Stroke(width, cap = StrokeCap.Round))
+            drawArc(
+                brush, 0f, RING_FULL_SWEEP_DEGREES, false, topLeft, arcSize,
+                style = Stroke(width, cap = StrokeCap.Round),
+            )
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(icon, contentDescription = label, tint = labelColor, modifier = Modifier.size(46.dp))
@@ -240,13 +256,18 @@ fun Telltale(icon: Painter, label: String, lamp: Lamp) {
     }
     val pulse = if (lamp == Lamp.ON) {
         val t = rememberInfiniteTransition(label = "telltale")
-        t.animateFloat(1f, 1.12f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pulse").value
+        t.animateFloat(
+            1f,
+            TELLTALE_PULSE_SCALE,
+            infiniteRepeatable(tween(TELLTALE_PULSE_HALF_MS), RepeatMode.Reverse),
+            label = "pulse",
+        ).value
     } else 1f
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier.size(48.dp).drawBehind {
                 if (lamp != Lamp.OFF) {
-                    drawCircle(Brush.radialGradient(listOf(color.copy(alpha = 0.3f), Color.Transparent)))
+                    drawCircle(Brush.radialGradient(listOf(color.copy(alpha = TELLTALE_GLOW_ALPHA), Color.Transparent)))
                 }
             },
             contentAlignment = Alignment.Center,

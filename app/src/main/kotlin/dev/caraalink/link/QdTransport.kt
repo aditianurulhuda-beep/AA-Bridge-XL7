@@ -42,9 +42,9 @@ class QdTransport(
     private var appStatusAt = startedAt
     @Volatile private var whitelist = false
     private var whitelistWanted = false
-    private var carW = 800
-    private var carH = 480
-    private var encodingType = 3
+    private var carW = DEFAULT_CAR_W
+    private var carH = DEFAULT_CAR_H
+    private var encodingType = DEFAULT_ENCODING_TYPE
     private var fps = 0
     private var bitRate = 0
     private var interval = 0
@@ -121,7 +121,9 @@ class QdTransport(
 
     private fun readLoop() {
         val buf = ByteArray(QdFrames.CHUNK)
-        val reader = QdReader(::onFrame, ::onBin) { junk -> logger.logBytes("QD RX junk", junk, minOf(junk.size, 64)) }
+        val reader = QdReader(::onFrame, ::onBin) { junk ->
+            logger.logBytes("QD RX junk", junk, minOf(junk.size, LOG_LIMIT_SHORT))
+        }
         try {
             while (!closed.get()) {
                 val n = conn.input.read(buf)
@@ -145,10 +147,12 @@ class QdTransport(
         var silent = false
         try {
             while (!closed.get()) {
-                Thread.sleep(1000)
+                Thread.sleep(TICK_MS)
                 tick++
                 // QDLink: heartbeat every 3 s, the first after 1 s, before the car has said anything.
-                if (tick % 3 == 1 && !bin) sendJson(QdFrames.TYPE_CMD, """{"CMD":"HEARTBEAT"}""", log = tick == 1)
+                if (tick % HEARTBEAT_EVERY == 1 && !bin) {
+                    sendJson(QdFrames.TYPE_CMD, """{"CMD":"HEARTBEAT"}""", log = tick == 1)
+                }
                 if (whitelist) {
                     if (bin) sendHu("LEGAL_APP_ON", QdBin.INT_1, log = false)
                     else sendJson(QdFrames.TYPE_APP, WHITELIST_ON, log = false)
@@ -156,12 +160,12 @@ class QdTransport(
                 val silentMs = System.currentTimeMillis() - lastReadAt
                 if (silentMs >= SILENCE_MS && !silent) {
                     silent = true
-                    logger.log("QD: no bytes from the car for ${silentMs / 1000}s (reads=$reads)")
+                    logger.log("QD: no bytes from the car for ${silentMs / MS_PER_SECOND}s (reads=$reads)")
                 } else if (silentMs < SILENCE_MS && silent) {
                     silent = false
                     logger.log("QD: the car is sending again")
                 }
-                if (tick % 10 == 0) {
+                if (tick % STATS_EVERY == 0) {
                     logger.log(
                         "QD stats: reads=$reads videoFrames=$framesSent " +
                             "videoBytes=$videoBytes backlog=${backlog.get()}",
@@ -197,7 +201,7 @@ class QdTransport(
             else -> logger.logBytes(
                 "QD RX type=$msgType format=$payloadFormat size=${payload.size}",
                 payload,
-                minOf(payload.size, 64),
+                minOf(payload.size, LOG_LIMIT_SHORT),
             )
         }
     }
@@ -216,19 +220,19 @@ class QdTransport(
                 }
                 whitelistWanted = para.optJSONObject("CarFeature")?.optInt("legal_app_watch") == 1
                 sendCmd("PHONE_INFO", phoneInfo(w, h, para.optInt("MirrorTypeReq")))
-                sendCmd("UPDATE_NOTIFY", JSONObject().put("UpdateStatus", 5))
+                sendCmd("UPDATE_NOTIFY", JSONObject().put("UpdateStatus", UPDATE_STATUS_AVAILABLE))
             }
             "VIDEO_SUP_REQ" -> {
-                sendCmd("VIDEO_SUP_RSP", JSONObject().put("VideoFormat", 3).put("VideoSupport", 1))
+                sendCmd("VIDEO_SUP_RSP", JSONObject().put("VideoFormat", VIDEO_FORMAT).put("VideoSupport", 1))
                 whitelist = whitelistWanted
             }
             "VIDEO_ARGS" -> {
-                encodingType = para.optInt("EncodingType").takeIf { it > 0 } ?: 3
+                encodingType = para.optInt("EncodingType").takeIf { it > 0 } ?: DEFAULT_ENCODING_TYPE
                 fps = para.optInt("FrameRate")
                 bitRate = para.optInt("BitRate")
                 interval = para.optInt("FrameInterval")
-                sendCmd("SPEECH_ARGS", JSONObject().put("EncodingType", 1).put("SampleRate", 16000)
-                    .put("ChannelConfig", 1).put("AudioFormat", 16))
+                sendCmd("SPEECH_ARGS", JSONObject().put("EncodingType", 1).put("SampleRate", SPEECH_SAMPLE_RATE)
+                    .put("ChannelConfig", 1).put("AudioFormat", SPEECH_AUDIO_FORMAT))
                 configure()
             }
             "VIDEO_CTRL" -> if (para.optInt("PlayStatus") == 1) {
@@ -245,38 +249,41 @@ class QdTransport(
     private fun onBin(b: ByteArray, extra: ByteArray) {
         if (!bin) {
             // QDLink keeps to the format of the car's first frame.
-            if (json) return logger.logBytes("QD RX !BIN in a 5A5A session", b, 96)
+            if (json) return logger.logBytes("QD RX !BIN in a 5A5A session", b, LOG_LIMIT_MEDIUM)
             bin = true
             carInfo = true // Version stands in for CAR_INFO; no handshake timeout.
             logger.log("QD: the car speaks the old !BIN format")
         }
         val bb = ByteBuffer.wrap(b)
-        val type = bb.getInt(4)
-        val action = bb.getInt(28)
-        val cmd = bb.getInt(68)
-        val value = bb.getInt(72)
+        val type = bb.getInt(OFF_BLOCK_TYPE)
+        val action = bb.getInt(OFF_ACTION)
+        val cmd = bb.getInt(OFF_CMD)
+        val value = bb.getInt(OFF_VALUE)
         when {
             type == QdBin.TYPE_CMD && action == 1 && cmd == QdBin.CMD_HEARTBEAT -> {
                 if (binHeartbeats++ < 2) logger.log("QD RX !BIN heartbeat value=$value")
                 // QDLink 1.9.8 answers with ret 1.
-                if (value == 1) send(QdBin.reply(b, 76).putInt(192, 1).array())
+                if (value == 1) send(QdBin.reply(b, REPLY_KEEP_HEARTBEAT).putInt(OFF_REPLY_SDK, 1).array())
             }
             type == QdBin.TYPE_CMD && action == 1 -> {
                 logger.log("QD RX !BIN cmd=$cmd value=$value")
                 onBinCommand(b, cmd, value)
             }
             type == QdBin.TYPE_SCREEN && action == QdBin.ACTION_ENCODER_ARGS -> {
-                fps = bb.getInt(64)
-                bitRate = bb.getInt(68)
-                interval = bb.getInt(72)
+                fps = bb.getInt(OFF_ENCODER_FPS)
+                bitRate = bb.getInt(OFF_ENCODER_BITRATE)
+                interval = bb.getInt(OFF_ENCODER_INTERVAL)
                 configure()
             }
             type == QdBin.TYPE_SCREEN -> onScreenRequest(b)
-            type == QdBin.TYPE_HU && action == 1 -> onHuMsg(extra.copyOf(minOf(maxOf(bb.getInt(64), 0), extra.size)))
+            type == QdBin.TYPE_HU && action == 1 ->
+                onHuMsg(extra.copyOf(minOf(maxOf(bb.getInt(OFF_LEN), 0), extra.size)))
             // Plain acknowledgement of one of our HuMsgs; one that says more is logged below.
-            type == QdBin.TYPE_HU && (64 until b.size).all { b[it].toInt() == 0 } -> Unit
+            type == QdBin.TYPE_HU && (OFF_LEN until b.size).all { b[it].toInt() == 0 } -> Unit
             type == QdBin.TYPE_TOUCH -> onBinTouch(bb)
-            else -> if (binOther++ < 60) logger.logBytes("QD RX !BIN type=$type action=$action cmd=$cmd", b, 208)
+            else -> if (binOther++ < BIN_OTHER_LOGGED) {
+                logger.logBytes("QD RX !BIN type=$type action=$action cmd=$cmd", b, LOG_LIMIT_HEADER)
+            }
         }
     }
 
@@ -285,38 +292,29 @@ class QdTransport(
         when (cmd) {
             QdBin.CMD_VERSION -> {
                 lastCapture = null // A full handshake: the car will ask again.
-                val w = bb.getInt(128)
-                val h = bb.getInt(132)
-                logger.log(
-                    "QD car: ${w}x$h version='${String(b, 72, 32).trim('\u0000', ' ')}' " +
-                        "type='${String(b, 104, 16).trim('\u0000', ' ')}'",
-                )
+                val w = bb.getInt(OFF_VERSION_W)
+                val h = bb.getInt(OFF_VERSION_H)
+                val versionText = String(b, VERSION_TEXT_OFFSET, VERSION_TEXT_LEN).trim('\u0000', ' ')
+                val typeText = String(b, OFF_VERSION_TYPE, VERSION_TYPE_LEN).trim('\u0000', ' ')
+                logger.log("QD car: ${w}x$h version='$versionText' type='$typeText'")
                 if (w > 0 && h > 0) {
                     carW = even(maxOf(w, h))
                     carH = even(minOf(w, h))
                 }
-                val sizes = phoneSizes()
-                send(
-                    QdBin.reply(b, 72).putInt(192, Build.VERSION.SDK_INT)
-                        .putInt(196, sizes.long).putInt(200, sizes.short)
-                        .putInt(204, sizes.mirrorWidth).putInt(208, sizes.mirrorHeight)
-                        .array(),
-                )
-                send(QdBin.upgrade())
-                logger.log("QD TX: Version reply + Upgrade")
+                sendVersionReply(b)
             }
             QdBin.CMD_CAPTURE_SUPPORT -> {
                 // QDLink says yes only once the user accepts the capture dialog, so never at once.
                 thread(name = "QDLink-consent", isDaemon = true) {
                     Thread.sleep(CONSENT_MS)
                     if (closed.get()) return@thread
-                    send(QdBin.reply(b, 72).putInt(192, 1).array())
+                    send(QdBin.reply(b, REPLY_KEEP).putInt(OFF_REPLY_SDK, 1).array())
                     logger.log("QD TX: MirrorSupport ret=1")
                 }
                 // QDLink's pauses, also on its reader thread: they set the order of all its answers.
-                Thread.sleep(300)
+                Thread.sleep(CAPTURE_PAUSE_MS)
                 sendHu("phoneready")
-                Thread.sleep(300)
+                Thread.sleep(CAPTURE_PAUSE_MS)
                 sendHu("phonereadynew")
             }
             QdBin.CMD_PLAY_STATUS -> if (value == 1) {
@@ -334,15 +332,28 @@ class QdTransport(
             }
             QdBin.CMD_KEY_FRAME -> host.onStartVideo()
             QdBin.CMD_LAND_MODE -> {
-                send(QdBin.reply(b, 76).putInt(192, value).putInt(196, 1).array())
+                val reply = QdBin.reply(b, REPLY_KEEP_HEARTBEAT).putInt(OFF_REPLY_SDK, value)
+                send(reply.putInt(OFF_REPLY_RESULT, 1).array())
                 logger.log("QD TX: LandMode $value ok")
             }
         }
     }
 
+    private fun sendVersionReply(b: ByteArray) {
+        val sizes = phoneSizes()
+        send(
+            QdBin.reply(b, REPLY_KEEP).putInt(OFF_REPLY_SDK, Build.VERSION.SDK_INT)
+                .putInt(OFF_REPLY_PHONE_LONG, sizes.long).putInt(OFF_REPLY_PHONE_SHORT, sizes.short)
+                .putInt(OFF_REPLY_MIRROR_W, sizes.mirrorWidth).putInt(OFF_REPLY_MIRROR_H, sizes.mirrorHeight)
+                .array(),
+        )
+        send(QdBin.upgrade())
+        logger.log("QD TX: Version reply + Upgrade")
+    }
+
     /** The car's screen capture request: size at 64/68, encoding at 80, rate at 180/184/188. */
     private fun onScreenRequest(b: ByteArray) {
-        logger.logBytes("QD RX !BIN screen request", b, 208)
+        logger.logBytes("QD RX !BIN screen request", b, LOG_LIMIT_HEADER)
         useScreen(b)
         send(QdBin.speech())
     }
@@ -350,16 +361,16 @@ class QdTransport(
     private fun useScreen(b: ByteArray) {
         binScreen = b
         val bb = ByteBuffer.wrap(b)
-        val w = bb.getInt(64)
-        val h = bb.getInt(68)
+        val w = bb.getInt(OFF_SCREEN_W)
+        val h = bb.getInt(OFF_SCREEN_H)
         if (w > 0 && h > 0) {
             carW = even(maxOf(w, h))
             carH = even(minOf(w, h))
         }
-        encodingType = bb.getInt(80).takeIf { it > 0 } ?: 3
-        fps = bb.getInt(180)
-        bitRate = bb.getInt(184)
-        interval = bb.getInt(188)
+        encodingType = bb.getInt(OFF_SCREEN_ENCODING).takeIf { it > 0 } ?: DEFAULT_ENCODING_TYPE
+        fps = bb.getInt(OFF_SCREEN_FPS)
+        bitRate = bb.getInt(OFF_SCREEN_BITRATE)
+        interval = bb.getInt(OFF_SCREEN_INTERVAL)
     }
 
     private fun onHuMsg(p: ByteArray) {
@@ -367,7 +378,7 @@ class QdTransport(
         if (logic != "heartbeat") logger.log("QD RX A6A6: ${String(p)}")
         when (logic) {
             "HUINFO" -> {
-                Thread.sleep(500)
+                Thread.sleep(HU_PAUSE_MS)
                 sendHu("phoneinitok")
                 sendHu("NEEDUPGRADE", QdBin.INT_1) // No update for the car's link app.
                 // QDLink starts its 1 s LEGAL_APP_ON timer here when the car watches apps.
@@ -382,15 +393,17 @@ class QdTransport(
 
     /** InputControl: int16 event 0x8000 down, 0x8001 move, else up, at 66; x, y at 68/70. */
     private fun onBinTouch(bb: ByteBuffer) {
-        val event = bb.getShort(66).toInt() and 0xFFFF
-        val x = bb.getShort(68).toInt()
-        val y = bb.getShort(70).toInt()
+        val event = bb.getShort(OFF_TOUCH_EVENT).toInt() and U16_MASK
+        val x = bb.getShort(OFF_TOUCH_X).toInt()
+        val y = bb.getShort(OFF_TOUCH_Y).toInt()
         if (touches++ < TOUCHES_LOGGED) {
-            logger.log("QD touch event=0x${event.toString(16)} count=${bb.getShort(64)} x=$x y=$y")
+            logger.log(
+                "QD touch event=0x${event.toString(HEX_RADIX)} count=${bb.getShort(OFF_TOUCH_COUNT)} x=$x y=$y",
+            )
         }
         val ev = when (event) {
-            0x8000 -> MotionEvent.ACTION_DOWN
-            0x8001 -> MotionEvent.ACTION_MOVE
+            TOUCH_EVENT_DOWN -> MotionEvent.ACTION_DOWN
+            TOUCH_EVENT_MOVE -> MotionEvent.ACTION_MOVE
             else -> MotionEvent.ACTION_UP
         }
         host.onTouch(ev, x, y)
@@ -425,8 +438,8 @@ class QdTransport(
     }
 
     // QDLink 1.9.8's defaults when the car asks for nothing.
-    private fun videoFps() = fps.takeIf { it > 0 } ?: 24
-    private fun videoBitRate() = bitRate.takeIf { it > 0 } ?: 4_000_000
+    private fun videoFps() = fps.takeIf { it > 0 } ?: DEFAULT_FPS
+    private fun videoBitRate() = bitRate.takeIf { it > 0 } ?: DEFAULT_BITRATE
 
     /** Phone long and short side, and the car-shaped mirror area that fits in them. */
     private data class PhoneSizes(
@@ -460,23 +473,26 @@ class QdTransport(
     }
 
     private fun onTouch(p: ByteArray) {
-        if (p.size < 15) {
+        if (p.size < TOUCH_MIN_BYTES) {
             logger.logBytes("QD RX short touch", p, p.size)
             return
         }
         val bb = ByteBuffer.wrap(p)
         val action = bb.getInt(0)
-        val fingerAction = p[6].toInt()
-        val x = bb.getFloat(7)
-        val y = bb.getFloat(11)
+        val fingerAction = p[TOUCH_FINGER_ACTION_INDEX].toInt()
+        val x = bb.getFloat(TOUCH_X_OFFSET)
+        val y = bb.getFloat(TOUCH_Y_OFFSET)
         if (touches++ < TOUCHES_LOGGED) {
-            logger.log("QD touch action=$action fingers=${p[4]} id=${p[5]} fingerAction=$fingerAction x=$x y=$y")
+            logger.log(
+                "QD touch action=$action fingers=${p[TOUCH_FINGERS_INDEX]} id=${p[TOUCH_ID_INDEX]} " +
+                    "fingerAction=$fingerAction x=$x y=$y",
+            )
         }
         // 1.9.8 reads the per-finger action (1 down, 2 up, 3 move); 1.4.4 passed the int as an Android action.
         val ev = when (fingerAction) {
             1 -> MotionEvent.ACTION_DOWN
             2 -> MotionEvent.ACTION_UP
-            3 -> MotionEvent.ACTION_MOVE
+            TOUCH_FINGER_MOVE -> MotionEvent.ACTION_MOVE
             else -> action.takeIf { it in 0..2 } ?: return
         }
         host.onTouch(ev, x.toInt(), y.toInt())
@@ -490,12 +506,12 @@ class QdTransport(
 
         override fun write(data: ByteArray) {
             val bb = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
-            while (bb.remaining() >= 4) {
+            while (bb.remaining() >= LENGTH_PREFIX_BYTES) {
                 val n = bb.int
                 if (n <= 0 || n > bb.remaining()) return
                 val au = ByteArray(n).also { bb.get(it) }
                 val nal = QdFrames.nalType(au)
-                if (nal == 7) {
+                if (nal == NAL_SPS_PPS) {
                     parameterSets = au
                     continue
                 }
@@ -511,7 +527,9 @@ class QdTransport(
                 }
                 framesSent++
                 videoBytes += n
-                if (framesSent <= 3) logger.log("QD video frame #$framesSent ($n bytes, nal ${QdFrames.nalType(au)})")
+                if (framesSent <= FRAMES_LOGGED) {
+                    logger.log("QD video frame #$framesSent ($n bytes, nal ${QdFrames.nalType(au)})")
+                }
             }
         }
 
@@ -522,15 +540,19 @@ class QdTransport(
         private fun binFrame(au: ByteArray): ByteArray {
             val total = QdBin.SIZE + (au.size + QdBin.SIZE - 1) / QdBin.SIZE * QdBin.SIZE
             val sizes = phoneSizes()
-            val header = QdBin.reply(binScreen ?: QdBin.block(QdBin.TYPE_SCREEN, 0, 28, 88).array(), 208)
-            val rate = header.getInt(180).takeIf { it > 0 } ?: 24
-            val gop = header.getInt(188).takeIf { it > 0 } ?: 4
-            header.putInt(8, total).putInt(92, au.size).putInt(100, sizes.long).putInt(104, sizes.short)
-                .putInt(116, carW).putInt(120, carH).putInt(132, 3).putInt(136, 90)
-                .putInt(140, 1).putInt(148, 1920).putInt(152, 1080)
-                .putInt(180, rate).putInt(188, gop)
-                .putInt(192, rate).putInt(196, header.getInt(184)).putInt(200, gop).putInt(204, 1)
-            if (framesSent == 0L) logger.logBytes("QD TX !BIN video header", header.array(), 208)
+            val fallback = QdBin.block(QdBin.TYPE_SCREEN, 0, BLOCK_REQ_SIZE, BLOCK_RESP_SIZE).array()
+            val header = QdBin.reply(binScreen ?: fallback, HEADER_BYTES)
+            val rate = header.getInt(OFF_SCREEN_FPS).takeIf { it > 0 } ?: DEFAULT_FPS
+            val gop = header.getInt(OFF_SCREEN_INTERVAL).takeIf { it > 0 } ?: DEFAULT_GOP
+            header.putInt(OFF_TOTAL, total).putInt(OFF_AU_SIZE, au.size)
+                .putInt(OFF_PHONE_LONG, sizes.long).putInt(OFF_PHONE_SHORT, sizes.short)
+                .putInt(OFF_CAR_W, carW).putInt(OFF_CAR_H, carH)
+                .putInt(OFF_HDR_ENCODING, DEFAULT_ENCODING_TYPE).putInt(OFF_ROTATION, ROTATION_LANDSCAPE)
+                .putInt(OFF_HDR_FLAG, 1).putInt(OFF_MAX_W, MAX_VIDEO_W).putInt(OFF_MAX_H, MAX_VIDEO_H)
+                .putInt(OFF_SCREEN_FPS, rate).putInt(OFF_SCREEN_INTERVAL, gop)
+                .putInt(OFF_HDR_FPS, rate).putInt(OFF_HDR_BITRATE, header.getInt(OFF_SCREEN_BITRATE))
+                .putInt(OFF_HDR_GOP, gop).putInt(OFF_HDR_END, 1)
+            if (framesSent == 0L) logger.logBytes("QD TX !BIN video header", header.array(), HEADER_BYTES)
             return ByteBuffer.allocate(total).put(header.array()).put(au).array()
         }
 
@@ -559,6 +581,93 @@ class QdTransport(
         private const val CONSENT_MS = 2_500L
         private const val APP_STATUS_RESENDS = 3
         private const val APP_STATUS_GAP_MS = 2_500L
+        private const val DEFAULT_CAR_W = 800
+        private const val DEFAULT_CAR_H = 480
+        private const val DEFAULT_ENCODING_TYPE = 3
+        private const val DEFAULT_FPS = 24
+        private const val DEFAULT_GOP = 4
+        private const val DEFAULT_BITRATE = 4_000_000
+        private const val TICK_MS = 1000L
+        private const val HEARTBEAT_EVERY = 3
+        private const val STATS_EVERY = 10
+        private const val HU_PAUSE_MS = 500L
+        private const val CAPTURE_PAUSE_MS = 300L
+        private const val UPDATE_STATUS_AVAILABLE = 5
+        private const val VIDEO_FORMAT = 3
+        private const val SPEECH_SAMPLE_RATE = 16000
+        private const val SPEECH_AUDIO_FORMAT = 16
+        private const val BIN_OTHER_LOGGED = 60
+        private const val LOG_LIMIT_SHORT = 64
+        private const val LOG_LIMIT_MEDIUM = 96
+        private const val MS_PER_SECOND = 1000L
+        private const val HEX_RADIX = 16
+        private const val LOG_LIMIT_HEADER = 208
+        private const val TOUCH_MIN_BYTES = 15
+        private const val TOUCH_FINGERS_INDEX = 4
+        private const val TOUCH_ID_INDEX = 5
+        private const val TOUCH_FINGER_ACTION_INDEX = 6
+        private const val TOUCH_X_OFFSET = 7
+        private const val TOUCH_Y_OFFSET = 11
+        private const val TOUCH_FINGER_MOVE = 3
+        private const val TOUCH_EVENT_DOWN = 0x8000
+        private const val TOUCH_EVENT_MOVE = 0x8001
+        private const val U16_MASK = 0xFFFF
+        private const val OFF_BLOCK_TYPE = 4
+        private const val OFF_TOTAL = 8
+        private const val OFF_ACTION = 28
+        private const val OFF_LEN = 64
+        private const val OFF_CMD = 68
+        private const val OFF_VALUE = 72
+        private const val OFF_ENCODER_FPS = 64
+        private const val OFF_ENCODER_BITRATE = 68
+        private const val OFF_ENCODER_INTERVAL = 72
+        private const val OFF_SCREEN_W = 64
+        private const val OFF_SCREEN_H = 68
+        private const val OFF_SCREEN_ENCODING = 80
+        private const val OFF_SCREEN_FPS = 180
+        private const val OFF_SCREEN_BITRATE = 184
+        private const val OFF_SCREEN_INTERVAL = 188
+        private const val OFF_VERSION_W = 128
+        private const val OFF_VERSION_H = 132
+        private const val OFF_VERSION_TYPE = 104
+        private const val VERSION_TEXT_OFFSET = 72
+        private const val VERSION_TEXT_LEN = 32
+        private const val VERSION_TYPE_LEN = 16
+        private const val REPLY_KEEP = 72
+        private const val REPLY_KEEP_HEARTBEAT = 76
+        private const val OFF_REPLY_SDK = 192
+        private const val OFF_REPLY_RESULT = 196
+        private const val OFF_REPLY_PHONE_LONG = 196
+        private const val OFF_REPLY_PHONE_SHORT = 200
+        private const val OFF_REPLY_MIRROR_W = 204
+        private const val OFF_REPLY_MIRROR_H = 208
+        private const val OFF_TOUCH_COUNT = 64
+        private const val OFF_TOUCH_EVENT = 66
+        private const val OFF_TOUCH_X = 68
+        private const val OFF_TOUCH_Y = 70
+        private const val OFF_HDR_BITRATE = 196
+        private const val HEADER_BYTES = 208
+        private const val BLOCK_REQ_SIZE = 28
+        private const val BLOCK_RESP_SIZE = 88
+        private const val OFF_AU_SIZE = 92
+        private const val OFF_PHONE_LONG = 100
+        private const val OFF_PHONE_SHORT = 104
+        private const val OFF_CAR_W = 116
+        private const val OFF_CAR_H = 120
+        private const val OFF_HDR_ENCODING = 132
+        private const val OFF_ROTATION = 136
+        private const val OFF_HDR_FLAG = 140
+        private const val OFF_MAX_W = 148
+        private const val OFF_MAX_H = 152
+        private const val OFF_HDR_FPS = 192
+        private const val OFF_HDR_GOP = 200
+        private const val OFF_HDR_END = 204
+        private const val ROTATION_LANDSCAPE = 90
+        private const val MAX_VIDEO_W = 1920
+        private const val MAX_VIDEO_H = 1080
+        private const val LENGTH_PREFIX_BYTES = 4
+        private const val NAL_SPS_PPS = 7
+        private const val FRAMES_LOGGED = 3
         private fun even(v: Int) = if (v % 2 != 0) v + 1 else v
     }
 }

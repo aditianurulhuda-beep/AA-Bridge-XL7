@@ -32,7 +32,10 @@ class CarFeatures(private val context: Context) {
         val lm = context.getSystemService(LocationManager::class.java)
         try {
             lm.getProviders(true).forEach { p ->
-                lm.getLastKnownLocation(p)?.let { if (last == null || it.time > last!!.time) last = it }
+                lm.getLastKnownLocation(p)?.let {
+                    val known = last
+                    if (known == null || it.time > known.time) last = it
+                }
                 lm.requestLocationUpdates(p, LOCATION_MIN_TIME_MS, 0f, listener, Looper.getMainLooper())
             }
             started = true

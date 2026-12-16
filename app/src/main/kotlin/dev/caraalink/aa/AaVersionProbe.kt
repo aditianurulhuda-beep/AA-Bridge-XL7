@@ -41,6 +41,10 @@ class AaVersionProbe(
 
     companion object {
         private const val TAG = "AaVersionProbe"
+        private const val VERSION_RESPONSE_MIN_BYTES = 6
+        private const val VERSION_MAJOR_OFFSET = 2
+        private const val VERSION_MINOR_OFFSET = 4
+        private const val LOG_BYTES_LIMIT = 512
 
         @Volatile
         var active: AaVersionProbe? = null
@@ -48,8 +52,8 @@ class AaVersionProbe(
 
         /** VERSION_RESPONSE body: uint16 BE message id, then major, then minor. */
         internal fun versionFrom(payload: ByteArray): Pair<Int, Int> {
-            if (payload.size < 6) return -1 to -1
-            return AaFraming.u16(payload, 2) to AaFraming.u16(payload, 4)
+            if (payload.size < VERSION_RESPONSE_MIN_BYTES) return -1 to -1
+            return AaFraming.u16(payload, VERSION_MAJOR_OFFSET) to AaFraming.u16(payload, VERSION_MINOR_OFFSET)
         }
     }
 
@@ -65,9 +69,10 @@ class AaVersionProbe(
         }
         logger.log("=== AA version probe ${config.host}:${config.port}")
         Log.i(TAG, "start ${config.host}:${config.port}")
-        worker = Thread({ run() }, "AaVersionProbe").apply { isDaemon = true }
+        val thread = Thread({ run() }, "AaVersionProbe").apply { isDaemon = true }
+        worker = thread
         active = this
-        worker!!.start()
+        thread.start()
     }
 
     fun stop() {
@@ -97,7 +102,7 @@ class AaVersionProbe(
             val input = DataInputStream(s.getInputStream())
             var index = 0
             while (running.get() && index < config.maxFrames) {
-                val frame = readFrame(input)
+                val frame = AaFraming.readFrame(input)
                 index++
                 logFrame(index, frame)
 
@@ -125,27 +130,6 @@ class AaVersionProbe(
         }
     }
 
-    private fun readFrame(input: DataInputStream): AaFraming.Frame {
-        val header = ByteArray(2)
-        input.readFully(header)
-        val channelId = header[0].toInt() and 0xFF
-        val flags = header[1].toInt() and 0xFF
-        val frameType = flags and 0x03
-        val messageType = flags and 0x04
-        val encryption = flags and 0x08
-
-        val sizeField = if (frameType == AaFraming.FRAME_FIRST) 6 else 2
-        val sizeBytes = ByteArray(sizeField)
-        input.readFully(sizeBytes)
-        val frameSize = AaFraming.u16(sizeBytes, 0)
-        val totalSize = if (sizeField == 6) AaFraming.u32(sizeBytes, 2) else frameSize
-
-        val payload = ByteArray(frameSize)
-        if (frameSize > 0) input.readFully(payload)
-
-        return AaFraming.Frame(channelId, frameType, messageType, encryption, frameSize, totalSize, payload)
-    }
-
     private fun logFrame(index: Int, f: AaFraming.Frame) {
         val enc = if (f.isPlain) "PLAIN" else "ENCRYPTED"
         val mtype = if (f.messageType == AaFraming.MESSAGE_CONTROL) "CONTROL" else "SPECIFIC"
@@ -159,7 +143,7 @@ class AaVersionProbe(
                 "type=${AaFraming.frameTypeName(f.frameType)} $enc $mtype " +
                 "size=${f.frameSize} total=${f.totalSize}$named"
         )
-        if (f.payload.isNotEmpty()) logger.logBytes("RX", f.payload, minOf(f.payload.size, 512))
+        if (f.payload.isNotEmpty()) logger.logBytes("RX", f.payload, minOf(f.payload.size, LOG_BYTES_LIMIT))
     }
 
 }

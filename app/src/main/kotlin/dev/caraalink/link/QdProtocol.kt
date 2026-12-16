@@ -14,6 +14,15 @@ object QdFrames {
     const val FORMAT_JSON = 1
     const val FORMAT_H264 = 2
 
+    private const val EXT_HEADER_BYTES = 32
+    private const val EXT_ROTATION_DEGREES = 90
+    private const val APP_STATUS_LIMIT = 128
+    private const val APP_STATUS_BLOCK = 64
+    private const val MARK_COUNT = 32
+    private const val MARK_START = 32
+    private const val NAL_START_CODE_3 = 3
+    private const val NAL_START_CODE_4 = 4
+
     /** Header + ext + payload, zero-padded to a multiple of 512. totalSize excludes the padding. */
     fun frame(msgType: Int, payloadFormat: Int, payload: ByteArray, ext: ByteArray = ByteArray(0)): ByteArray {
         val total = HEADER + ext.size + payload.size
@@ -27,18 +36,20 @@ object QdFrames {
 
     /** Screen capture extension header: landscape (90), in-app presentation, the car's VIDEO_ARGS echoed. */
     fun videoExt(w: Int, h: Int, encodingType: Int, fps: Int, bitRate: Int, interval: Int): ByteArray =
-        ByteBuffer.allocate(32).putShort(32).put(1).put(0).putInt(w).putInt(h).putShort(90).put(1)
+        ByteBuffer.allocate(EXT_HEADER_BYTES).putShort(EXT_HEADER_BYTES.toShort()).put(1).put(0)
+            .putInt(w).putInt(h).putShort(EXT_ROTATION_DEGREES.toShort()).put(1)
             .put(encodingType.toByte()).putInt(fps).putInt(bitRate).putInt(interval).put(1).array()
 
     /** The old-format AppStatus QDLink sends once before anything else. */
     fun appStatus(sdk: Int): ByteArray = ByteBuffer.allocate(CHUNK).apply {
-        put("!BIN".toByteArray()).putInt(0).putInt(512).putInt(512).putInt(64).putInt(128).putInt(128).putInt(2)
-        for (i in 0 until 32) put((i + 32).toByte())
+        put("!BIN".toByteArray()).putInt(0).putInt(CHUNK).putInt(CHUNK)
+            .putInt(APP_STATUS_BLOCK).putInt(APP_STATUS_LIMIT).putInt(APP_STATUS_LIMIT).putInt(2)
+        for (i in 0 until MARK_COUNT) put((i + MARK_START).toByte())
         putInt(0).putInt(1).putInt(1).putInt(sdk).putInt(2)
     }.array()
 
     fun nalType(au: ByteArray): Int {
-        val i = if (au.size > 3 && au[2].toInt() == 1) 3 else 4
+        val i = if (au.size > NAL_START_CODE_3 && au[2].toInt() == 1) NAL_START_CODE_3 else NAL_START_CODE_4
         return if (au.size > i) au[i].toInt() and 0x1F else -1
     }
 }
@@ -62,15 +73,46 @@ object QdBin {
     /** The SSP JSON for int 1. */
     const val INT_1 = """{"D":0,"T":"i","V":1}"""
 
-    fun isBin(b: ByteArray, off: Int = 0) = b.size - off >= 4 && b[off] == 0x21.toByte() &&
-        b[off + 1] == 0x42.toByte() && b[off + 2] == 0x49.toByte() && b[off + 3] == 0x4E.toByte()
+    private const val OFF_TYPE = 4
+    private const val OFF_FIELD_A = 8
+    private const val OFF_FIELD_B = 12
+    private const val OFF_FLAG = 28
+    private const val OFF_BLOCK_SIZE = 64
+    private const val OFF_CMD = 68
+    private const val OFF_VALUE = 72
+    private const val OFF_PARAM_76 = 76
+    private const val BLOCK_FIXED = 64
+    private const val MARK_COUNT = 32
+    private const val MARK_START = 32
+    private const val SPEECH_BLOCK = 16
+    private const val SPEECH_RATE = 16000
+    private const val UPGRADE_VERSION = 5
+    private const val BYTE_MASK = 0xFF
+    private const val U16_MASK = 0xFFFF
+    private const val BYTE_BITS = 8
+    private const val CRC_BITS = 8
+    private const val CRC16_POLY = 0x1021
+    private const val CRC16_TOP_BIT = 0x8000
+    private const val HEX_RADIX = 16
+    private const val HEX_WIDTH_BYTE = 2
+    private const val HEX_WIDTH_U32 = 8
+    private const val HEX_WIDTH_CRC = 4
+    private const val A6A6_PREFIX = "A6A600"
+    private const val A6A6_FIXED_BYTES = 14
+    private const val A6A6_TRAILER_BYTES = 4
+    private const val A6A6_LOGIC_START = 16
+    private const val A6A6_LEN_DIGITS = 2
+    private val BIN_MAGIC = "!BIN".toByteArray(Charsets.US_ASCII)
+
+    fun isBin(b: ByteArray, off: Int = 0) =
+        b.size - off >= BIN_MAGIC.size && BIN_MAGIC.indices.all { b[off + it] == BIN_MAGIC[it] }
 
     /** Bytes after the block: a car HuMsg carries its A6A6 text, speech its PCM. */
     fun extraLength(block: ByteArray): Int {
         val bb = ByteBuffer.wrap(block)
-        return when (bb.getInt(4)) {
-            TYPE_HU -> if (bb.getInt(28) == 1) bb.getInt(8) - bb.getInt(12) else 0
-            TYPE_SPEECH -> bb.getInt(8) - SIZE
+        return when (bb.getInt(OFF_TYPE)) {
+            TYPE_HU -> if (bb.getInt(OFF_FLAG) == 1) bb.getInt(OFF_FIELD_A) - bb.getInt(OFF_FIELD_B) else 0
+            TYPE_SPEECH -> bb.getInt(OFF_FIELD_A) - SIZE
             else -> 0
         }
     }
@@ -78,25 +120,27 @@ object QdBin {
     /** A new phone block: magic, sizes, [action] and the phone's mark 0x20..0x3F. */
     fun block(type: Int, action: Int, requestSize: Int = 128, responseSize: Int = 128): ByteBuffer =
         ByteBuffer.allocate(SIZE).apply {
-            put("!BIN".toByteArray()).putInt(type).putInt(SIZE).putInt(SIZE).putInt(64)
+            put(BIN_MAGIC).putInt(type).putInt(SIZE).putInt(SIZE).putInt(BLOCK_FIXED)
                 .putInt(requestSize).putInt(responseSize).putInt(action)
-            for (i in 0 until 32) put((i + 32).toByte())
+            for (i in 0 until MARK_COUNT) put((i + MARK_START).toByte())
         }
 
     /** QDLink answers a car request with its first [keep] bytes and the rest zeroed, then fills 192 on. */
     fun reply(request: ByteArray, keep: Int): ByteBuffer = ByteBuffer.wrap(request.copyOf(keep).copyOf(SIZE))
 
-    fun upgrade(): ByteArray = block(TYPE_CMD, 2).putInt(68, CMD_UPGRADE).putInt(72, 5).array()
+    fun upgrade(): ByteArray =
+        block(TYPE_CMD, 2).putInt(OFF_CMD, CMD_UPGRADE).putInt(OFF_VALUE, UPGRADE_VERSION).array()
 
     fun speech(): ByteArray =
-        block(TYPE_SPEECH, 0, 16, 16)
-            .putInt(64, 1).putInt(68, 16000).putInt(72, 1).putInt(76, 16).array()
+        block(TYPE_SPEECH, 0, SPEECH_BLOCK, SPEECH_BLOCK)
+            .putInt(OFF_BLOCK_SIZE, 1).putInt(OFF_CMD, SPEECH_RATE).putInt(OFF_VALUE, 1)
+            .putInt(OFF_PARAM_76, SPEECH_BLOCK).array()
 
     /** Phone HuMsg: the block, then [text] at 512 padded to 512. */
     fun huMsg(text: ByteArray): ByteArray {
         val total = SIZE + (text.size + SIZE - 1) / SIZE * SIZE
         return ByteBuffer.allocate(total)
-            .put(block(TYPE_HU, 2, 64, 0).putInt(8, total).putInt(64, text.size).array())
+            .put(block(TYPE_HU, 2, BLOCK_FIXED, 0).putInt(OFF_FIELD_A, total).putInt(OFF_BLOCK_SIZE, text.size).array())
             .put(text)
             .array()
     }
@@ -104,11 +148,12 @@ object QdBin {
     /** `A6A6`, flow 00, total length, app and logic ids and each arg behind hex lengths, then CRC-16/XMODEM. */
     fun a6a6(logic: String, vararg args: String): ByteArray {
         val body = StringBuilder()
-            .append(hex(APP.length, 2)).append(APP)
-            .append(hex(logic.length, 2)).append(logic).append(hex(args.size, 2))
-        args.forEach { body.append(hex(it.toByteArray().size, 8)).append(it) }
-        val text = "A6A600" + hex(14 + body.toString().toByteArray().size + 4, 8) + body
-        return (text + hex(crc16(text.toByteArray()), 4)).toByteArray()
+            .append(hex(APP.length, HEX_WIDTH_BYTE)).append(APP)
+            .append(hex(logic.length, HEX_WIDTH_BYTE)).append(logic).append(hex(args.size, HEX_WIDTH_BYTE))
+        args.forEach { body.append(hex(it.toByteArray().size, HEX_WIDTH_U32)).append(it) }
+        val length = A6A6_FIXED_BYTES + body.toString().toByteArray().size + A6A6_TRAILER_BYTES
+        val text = A6A6_PREFIX + hex(length, HEX_WIDTH_U32) + body
+        return (text + hex(crc16(text.toByteArray()), HEX_WIDTH_CRC)).toByteArray()
     }
 
     /** The logic id of an A6A6 message ("HUINFO", "BTADDRESS", "heartbeat"), or null. */
@@ -116,22 +161,25 @@ object QdBin {
         val s = String(p, Charsets.ISO_8859_1)
         if (!s.startsWith("A6A6")) return null
         return runCatching {
-            val i = 16 + s.substring(14, 16).toInt(16)
-            s.substring(i + 2, i + 2 + s.substring(i, i + 2).toInt(16))
+            val logicLength = s.substring(A6A6_FIXED_BYTES, A6A6_LOGIC_START).toInt(HEX_RADIX)
+            val i = A6A6_LOGIC_START + logicLength
+            s.substring(i + A6A6_LEN_DIGITS, i + A6A6_LEN_DIGITS + s.substring(i, i + A6A6_LEN_DIGITS).toInt(HEX_RADIX))
         }.getOrNull()
     }
 
     fun crc16(b: ByteArray): Int {
         var crc = 0
         for (x in b) {
-            crc = crc xor ((x.toInt() and 0xFF) shl 8)
-            repeat(8) { crc = if (crc and 0x8000 != 0) (crc shl 1) xor 0x1021 else crc shl 1 }
+            crc = crc xor ((x.toInt() and BYTE_MASK) shl BYTE_BITS)
+            repeat(CRC_BITS) {
+                crc = if (crc and CRC16_TOP_BIT != 0) (crc shl 1) xor CRC16_POLY else crc shl 1
+            }
         }
-        return crc and 0xFFFF
+        return crc and U16_MASK
     }
 
     // Locale-free: String.format can print Arabic digits.
-    private fun hex(v: Int, width: Int) = v.toString(16).padStart(width, '0')
+    private fun hex(v: Int, width: Int) = v.toString(HEX_RADIX).padStart(width, '0')
 
     private const val APP = "QDRIVE_ASSISTANT"
 }
@@ -165,7 +213,7 @@ class QdReader(
                 val extra = QdBin.extraLength(buf)
                 if (extra < 0 || extra > MAX_FRAME) {
                     onJunk(buf.copyOf(QdFrames.HEADER))
-                    buf = buf.copyOfRange(4, buf.size)
+                    buf = buf.copyOfRange(JUNK_SKIP_BYTES, buf.size)
                     continue
                 }
                 if (buf.size < QdBin.SIZE + extra) return
@@ -175,29 +223,38 @@ class QdReader(
             }
             if (buf.size < QdFrames.HEADER) return
             val bb = ByteBuffer.wrap(buf)
-            val total = bb.getInt(4)
-            val ext = bb.getShort(8).toInt() and 0xFFFF
+            val total = bb.getInt(OFF_TOTAL)
+            val ext = bb.getShort(OFF_EXT_SIZE).toInt() and U16_MASK
             if (total < QdFrames.HEADER + ext || total > MAX_FRAME) {
                 onJunk(buf.copyOf(QdFrames.HEADER))
-                buf = buf.copyOfRange(4, buf.size)
+                buf = buf.copyOfRange(JUNK_SKIP_BYTES, buf.size)
                 continue
             }
             if (buf.size < total) return
-            onFrame(buf[10].toInt() and 0xFF, buf[13].toInt() and 0xFF, buf.copyOfRange(QdFrames.HEADER + ext, total))
+            onFrame(
+                buf[OFF_MSG_TYPE].toInt() and BYTE_MASK,
+                buf[OFF_PAYLOAD_FORMAT].toInt() and BYTE_MASK,
+                buf.copyOfRange(QdFrames.HEADER + ext, total),
+            )
             buf = buf.copyOfRange(total, buf.size)
         }
     }
 
-    private fun isMagicAt(i: Int): Boolean {
-        val headMatches = buf[i] == 0x35.toByte() && buf[i + 1] == 0x41.toByte()
-        val tailMatches = buf[i + 2] == 0x35.toByte() && buf[i + 3] == 0x41.toByte()
-        return headMatches && tailMatches
-    }
+    private fun isMagicAt(i: Int): Boolean =
+        i + MAGIC_BYTES.size <= buf.size && MAGIC_BYTES.indices.all { buf[i + it] == MAGIC_BYTES[it] }
 
     private fun indexOfMagic(from: Int): Int =
-        (from..buf.size - 4).firstOrNull { isMagicAt(it) || QdBin.isBin(buf, it) } ?: -1
+        (from..buf.size - MAGIC_BYTES.size).firstOrNull { isMagicAt(it) || QdBin.isBin(buf, it) } ?: -1
 
     companion object {
         private const val MAX_FRAME = 4 * 1024 * 1024
+        private const val OFF_TOTAL = 4
+        private const val OFF_EXT_SIZE = 8
+        private const val OFF_MSG_TYPE = 10
+        private const val OFF_PAYLOAD_FORMAT = 13
+        private const val BYTE_MASK = 0xFF
+        private const val U16_MASK = 0xFFFF
+        private const val JUNK_SKIP_BYTES = 4
+        private val MAGIC_BYTES = "5A5A".toByteArray(Charsets.US_ASCII)
     }
 }

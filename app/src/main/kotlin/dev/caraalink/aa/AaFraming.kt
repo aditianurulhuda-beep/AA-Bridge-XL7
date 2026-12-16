@@ -98,6 +98,22 @@ object AaFraming {
     const val PROTOCOL_MAJOR = 1
     const val PROTOCOL_MINOR = 6
 
+    private const val BYTE_MASK = 0xFF
+    private const val MASK_FRAME_TYPE = 0x03
+    private const val MASK_MESSAGE_TYPE = 0x04
+    private const val MASK_ENCRYPTION = 0x08
+    private const val BYTE_BITS = 8
+    private const val U16_BYTES = 2
+    private const val U32_BYTES = 4
+    private const val FRAME_HEADER_BYTES = 2
+    private const val SIZE_FIELD_SHORT = 2
+    private const val SIZE_FIELD_EXTENDED = 6
+    private const val LOG_BYTES_LIMIT = 256
+    private const val NAL_HEADER_MASK = 0x1F
+    private const val NAL_TYPE_IDR = 5
+    private const val START_CODE_LEN_3 = 3
+    private const val START_CODE_LEN_4 = 4
+
     data class Frame(
         val channelId: Int,
         val frameType: Int,
@@ -121,21 +137,21 @@ object AaFraming {
         payload: ByteArray,
         totalSize: Int = payload.size,
     ): ByteArray {
-        val sizeField = if (frameType == FRAME_FIRST) 6 else 2
-        val out = ByteArray(2 + sizeField + payload.size)
+        val sizeField = if (frameType == FRAME_FIRST) SIZE_FIELD_EXTENDED else SIZE_FIELD_SHORT
+        val out = ByteArray(FRAME_HEADER_BYTES + sizeField + payload.size)
         out[0] = channelId.toByte()
         out[1] = (encryption or messageType or frameType).toByte()
-        putU16(out, 2, payload.size)
-        if (sizeField == 6) putU32(out, 4, totalSize)
-        payload.copyInto(out, 2 + sizeField)
+        putU16(out, FRAME_HEADER_BYTES, payload.size)
+        if (sizeField == SIZE_FIELD_EXTENDED) putU32(out, FRAME_HEADER_BYTES + U16_BYTES, totalSize)
+        payload.copyInto(out, FRAME_HEADER_BYTES + sizeField)
         return out
     }
 
     /** Control-channel message: `uint16` big-endian [messageId] + [body]. */
     fun controlMessage(messageId: Int, body: ByteArray = ByteArray(0), encryption: Int = ENCRYPTION_PLAIN): ByteArray {
-        val payload = ByteArray(2 + body.size)
+        val payload = ByteArray(U16_BYTES + body.size)
         putU16(payload, 0, messageId)
-        body.copyInto(payload, 2)
+        body.copyInto(payload, U16_BYTES)
         return frame(CHANNEL_CONTROL, FRAME_BULK, encryption, MESSAGE_SPECIFIC, payload)
     }
 
@@ -149,32 +165,39 @@ object AaFraming {
         major: Int = PROTOCOL_MAJOR,
         minor: Int = PROTOCOL_MINOR,
     ): ByteArray {
-        val body = ByteArray(4)
+        val body = ByteArray(U16_BYTES * 2)
         putU16(body, 0, major)
-        putU16(body, 2, minor)
+        putU16(body, U16_BYTES, minor)
         return controlMessage(MSG_VERSION_REQUEST, body)
     }
 
     fun putU16(dst: ByteArray, offset: Int, value: Int) {
-        dst[offset] = (value shr 8).toByte()
-        dst[offset + 1] = value.toByte()
+        for (i in 0 until U16_BYTES) {
+            dst[offset + i] = (value ushr (BYTE_BITS * (U16_BYTES - 1 - i))).toByte()
+        }
     }
 
     fun putU32(dst: ByteArray, offset: Int, value: Int) {
-        dst[offset] = (value shr 24).toByte()
-        dst[offset + 1] = (value shr 16).toByte()
-        dst[offset + 2] = (value shr 8).toByte()
-        dst[offset + 3] = value.toByte()
+        for (i in 0 until U32_BYTES) {
+            dst[offset + i] = (value ushr (BYTE_BITS * (U32_BYTES - 1 - i))).toByte()
+        }
     }
 
-    fun u16(src: ByteArray, offset: Int): Int =
-        ((src[offset].toInt() and 0xFF) shl 8) or (src[offset + 1].toInt() and 0xFF)
+    fun u16(src: ByteArray, offset: Int): Int {
+        var value = 0
+        for (i in 0 until U16_BYTES) {
+            value = (value shl BYTE_BITS) or (src[offset + i].toInt() and BYTE_MASK)
+        }
+        return value
+    }
 
-    fun u32(src: ByteArray, offset: Int): Int =
-        ((src[offset].toInt() and 0xFF) shl 24) or
-            ((src[offset + 1].toInt() and 0xFF) shl 16) or
-            ((src[offset + 2].toInt() and 0xFF) shl 8) or
-            (src[offset + 3].toInt() and 0xFF)
+    fun u32(src: ByteArray, offset: Int): Int {
+        var value = 0
+        for (i in 0 until U32_BYTES) {
+            value = (value shl BYTE_BITS) or (src[offset + i].toInt() and BYTE_MASK)
+        }
+        return value
+    }
 
     /** Message id of a control-channel payload, or null if it is too short. */
     fun controlMessageId(payload: ByteArray): Int? =
@@ -221,17 +244,17 @@ object AaFraming {
     fun readFrame(input: java.io.DataInputStream): Frame {
         val header = ByteArray(2)
         input.readFully(header)
-        val channelId = header[0].toInt() and 0xFF
-        val flags = header[1].toInt() and 0xFF
-        val frameType = flags and 0x03
-        val messageType = flags and 0x04
-        val encryption = flags and 0x08
+        val channelId = header[0].toInt() and BYTE_MASK
+        val flags = header[1].toInt() and BYTE_MASK
+        val frameType = flags and MASK_FRAME_TYPE
+        val messageType = flags and MASK_MESSAGE_TYPE
+        val encryption = flags and MASK_ENCRYPTION
 
-        val sizeField = if (frameType == FRAME_FIRST) 6 else 2
+        val sizeField = if (frameType == FRAME_FIRST) SIZE_FIELD_EXTENDED else SIZE_FIELD_SHORT
         val sizeBytes = ByteArray(sizeField)
         input.readFully(sizeBytes)
         val frameSize = u16(sizeBytes, 0)
-        val totalSize = if (sizeField == 6) u32(sizeBytes, 2) else frameSize
+        val totalSize = if (sizeField == SIZE_FIELD_EXTENDED) u32(sizeBytes, U16_BYTES) else frameSize
 
         val payload = ByteArray(frameSize)
         if (frameSize > 0) input.readFully(payload)
@@ -249,7 +272,7 @@ object AaFraming {
             "RX #$index ch=${channelName(f.channelId)}(${f.channelId}) " +
                 "type=${frameTypeName(f.frameType)} $enc $mtype size=${f.frameSize}$named"
         )
-        if (f.payload.isNotEmpty()) logger.logBytes("RX", f.payload, minOf(f.payload.size, 256))
+        if (f.payload.isNotEmpty()) logger.logBytes("RX", f.payload, minOf(f.payload.size, LOG_BYTES_LIMIT))
     }
 
     /** "FIRST|LAST", "BULK", ... for logs. */
@@ -264,15 +287,20 @@ object AaFraming {
     /** True if [nal] (one or more Annex-B NAL units) contains an IDR slice (type 5). */
     fun containsIdr(nal: ByteArray): Boolean {
         var i = 0
-        while (i < nal.size - 4) {
+        while (i < nal.size - START_CODE_LEN_4) {
             val startCode = nal[i] == 0.toByte() && nal[i + 1] == 0.toByte() &&
                 (
                     nal[i + 2] == 1.toByte() ||
-                        (nal[i + 2] == 0.toByte() && i + 3 < nal.size && nal[i + 3] == 1.toByte())
+                        (
+                            nal[i + 2] == 0.toByte() && i + START_CODE_LEN_3 < nal.size &&
+                                nal[i + START_CODE_LEN_3] == 1.toByte()
+                            )
                     )
             if (startCode) {
-                val headerAt = if (nal[i + 2] == 1.toByte()) i + 3 else i + 4
-                if (headerAt < nal.size && (nal[headerAt].toInt() and 0x1F) == 5) return true
+                val headerAt = if (nal[i + 2] == 1.toByte()) i + START_CODE_LEN_3 else i + START_CODE_LEN_4
+                if (headerAt < nal.size && (nal[headerAt].toInt() and NAL_HEADER_MASK) == NAL_TYPE_IDR) {
+                    return true
+                }
                 i = headerAt
             } else {
                 i++

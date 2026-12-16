@@ -29,8 +29,13 @@ class AaMicCapture(private val context: Context, private val onChunk: (ByteArray
 
     companion object {
         private const val SAMPLE_RATE = 16_000
+        private const val CHUNKS_PER_SECOND = 50
+        private const val BYTES_PER_SAMPLE = 2
+        private const val MIN_BUFFER_CHUNKS = 4
+        private const val BYTE_MASK = 0xFF
+        private const val HIGH_BYTE_SHIFT = 8
         // 20ms per chunk at 16kHz/16-bit/mono.
-        private const val CHUNK_BYTES = (SAMPLE_RATE / 50) * 2
+        private const val CHUNK_BYTES = (SAMPLE_RATE / CHUNKS_PER_SECOND) * BYTES_PER_SAMPLE
     }
 
     private val logger = DiagnosticLogger(context, "aa-mic")
@@ -55,7 +60,7 @@ class AaMicCapture(private val context: Context, private val onChunk: (ByteArray
                 SAMPLE_RATE,
                 AudioFormat.CHANNEL_IN_MONO,
                 AudioFormat.ENCODING_PCM_16BIT,
-                minBuf.coerceAtLeast(CHUNK_BYTES * 4),
+                minBuf.coerceAtLeast(CHUNK_BYTES * MIN_BUFFER_CHUNKS),
             )
             if (rec.state != AudioRecord.STATE_INITIALIZED) {
                 logger.log("AudioRecord init failed")
@@ -87,10 +92,11 @@ class AaMicCapture(private val context: Context, private val onChunk: (ByteArray
                 val n = rec.read(buf, 0, buf.size)
                 if (n <= 0) continue
                 for (i in 0 until n - 1 step 2) {
-                    peak = maxOf(peak, abs((buf[i + 1].toInt() shl 8) or (buf[i].toInt() and 0xFF)))
+                    val high = buf[i + 1].toInt() shl HIGH_BYTE_SHIFT
+                    peak = maxOf(peak, abs(high or (buf[i].toInt() and BYTE_MASK)))
                 }
                 // Once a second: a peak of 0 is Android handing us silence.
-                if (++chunks % 50 == 0) {
+                if (++chunks % CHUNKS_PER_SECOND == 0) {
                     // stop() may release the recorder meanwhile.
                     runCatching {
                         logger.log(

@@ -23,6 +23,10 @@ import android.util.Log
 object AppSettings {
 
     private const val TAG = "AppSettings"
+    private const val LOW_RAM_GB = 4.0
+    private const val LOW_CPU_CORES = 4
+    private const val DEFAULT_RAM_GB = 4.0
+    private const val BYTES_PER_GB = 1024.0 * 1024 * 1024
 
     enum class ResolutionMode { AUTO, CUSTOM }
     enum class AaAudioRoute { BT_PREFERRED, DEVICE_ONLY, PHONE_DIRECT }
@@ -398,7 +402,7 @@ object AppSettings {
     fun isLowEndDevice(context: Context): Boolean {
         val cores = Runtime.getRuntime().availableProcessors()
         val ramGb = readTotalRamGb(context)
-        return ramGb < 4.0 || cores <= 4
+        return ramGb < LOW_RAM_GB || cores <= LOW_CPU_CORES
     }
 
     /** Reads total device RAM in GB, defaulting to 4.0 on failure. */
@@ -407,9 +411,9 @@ object AppSettings {
             val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
             val info = android.app.ActivityManager.MemoryInfo()
             am?.getMemoryInfo(info)
-            info.totalMem / (1024.0 * 1024 * 1024)
+            info.totalMem / BYTES_PER_GB
         }.logSwallowedFailure(context, "app-settings")
-        .getOrNull() ?: 4.0
+        .getOrNull() ?: DEFAULT_RAM_GB
 
     /** Persisted app language: "en", "id", or "" (follow system). */
     fun appLanguage(context: Context): String =

@@ -46,7 +46,7 @@ class PxcChannel(
             try {
                 while (!stream.closed) {
                     stream.write(head(HEARTBEAT, ByteArray(0), 0))
-                    Thread.sleep(1000)
+                    Thread.sleep(HEARTBEAT_INTERVAL_MS)
                 }
             } catch (_: InterruptedException) {
             }
@@ -60,19 +60,19 @@ class PxcChannel(
 
     override fun onData(stream: MirrorStream, data: ByteArray) {
         var buf = (buffers[stream.localId] ?: ByteArray(0)) + data
-        while (buf.size >= 16) {
-            val bb = ByteBuffer.wrap(buf, 0, 16).order(ByteOrder.LITTLE_ENDIAN)
-            val cmd = bb.getInt(0)
-            val total = bb.getInt(4)
-            if (cmd xor total != bb.getInt(8) || total < 16) {
+        while (buf.size >= HEAD_BYTES) {
+            val bb = ByteBuffer.wrap(buf, 0, HEAD_BYTES).order(ByteOrder.LITTLE_ENDIAN)
+            val cmd = bb.getInt(OFF_CMD)
+            val total = bb.getInt(OFF_TOTAL)
+            if (cmd xor total != bb.getInt(OFF_CHECK) || total < HEAD_BYTES) {
                 logger.log("PXC bad head on ${stream.localId}, dropping ${buf.size} bytes")
                 buf = ByteArray(0)
                 break
             }
             if (buf.size < total) break
-            val body = buf.copyOfRange(16, total)
+            val body = buf.copyOfRange(HEAD_BYTES, total)
             buf = buf.copyOfRange(total, buf.size)
-            handle(stream, cmd, bb.getInt(12), body)
+            handle(stream, cmd, bb.getInt(OFF_EXTRA), body)
         }
         buffers[stream.localId] = buf
     }
@@ -92,7 +92,7 @@ class PxcChannel(
             if (cmd != HEARTBEAT + 1) logger.log("PXC P2C reply 0x${hex(cmd)} len=${body.size}" + preview(body))
             return
         }
-        if (cmd != HEARTBEAT && cmd != 0x10750 && cmd != 0x10430) {
+        if (cmd != HEARTBEAT && cmd != CMD_P2C_EXTRA_A && cmd != CMD_P2C_EXTRA_B) {
             logger.log("PXC C2P 0x${hex(cmd)} len=${body.size}" + preview(body))
         }
         when {
@@ -121,9 +121,9 @@ class PxcChannel(
         if (body.isEmpty()) return ""
         val text = String(body, Charsets.UTF_8)
         return if (isPlainPreviewText(text)) {
-            " " + text.replace(Regex("\\s+"), " ").take(300)
+            " " + text.replace(Regex("\\s+"), " ").take(LOG_PREVIEW_CHARS)
         } else {
-            " hex=" + body.take(48).joinToString("") { "%02X".format(it) }
+            " hex=" + body.take(HEX_PREVIEW_BYTES).joinToString("") { "%02X".format(it) }
         }
     }
 
@@ -134,18 +134,38 @@ class PxcChannel(
         const val P2C_CHANNEL = 0x20000
         const val HEARTBEAT = 0x70000000
 
+        private const val CMD_P2C_EXTRA_A = 0x10750
+        private const val CMD_P2C_EXTRA_B = 0x10430
+        private const val CMD_40010 = 0x40010
+        private const val CMD_30030 = 0x30030
+        private const val CMD_30020 = 0x30020
+        private const val CMD_30040 = 0x30040
+        private const val CMD_102B0 = 0x102B0
+        private const val CMD_PREFIX_60000000 = 0x60000000
+        private const val CMD_PREFIX_MASK = 0xFF000000.toInt()
+        private const val HEAD_BYTES = 16
+        private const val OFF_CMD = 0
+        private const val OFF_TOTAL = 4
+        private const val OFF_CHECK = 8
+        private const val OFF_EXTRA = 12
+        private const val HEARTBEAT_INTERVAL_MS = 1000L
+        private const val LOG_PREVIEW_CHARS = 300
+        private const val HEX_PREVIEW_BYTES = 48
+        private const val PRINTABLE_FIRST = 32
+        private const val PRINTABLE_LAST = 126
+
         /** 16-byte little-endian head `cmd, totalLen, cmd^totalLen, extra` + body. */
         internal fun head(cmd: Int, body: ByteArray, extra: Int): ByteArray {
-            val total = 16 + body.size
+            val total = HEAD_BYTES + body.size
             return ByteBuffer.allocate(total).order(ByteOrder.LITTLE_ENDIAN)
                 .putInt(cmd).putInt(total).putInt(cmd xor total).putInt(extra).put(body).array()
         }
 
-        internal fun needsReply(cmd: Int) = !(cmd == 0x40010 || cmd == 0x30030 || cmd == 0x30020 ||
-            cmd == 0x30040 || cmd == 0x102B0 || (cmd and 0xFF000000.toInt()) == 0x60000000)
+        internal fun needsReply(cmd: Int) = !(cmd == CMD_40010 || cmd == CMD_30030 || cmd == CMD_30020 ||
+            cmd == CMD_30040 || cmd == CMD_102B0 || (cmd and CMD_PREFIX_MASK) == CMD_PREFIX_60000000)
 
         /** True when [text] is blank-ish ASCII the log preview can show as-is instead of hex. */
         internal fun isPlainPreviewText(text: String): Boolean =
-            text.all { it == '\n' || it == '\r' || it == '\t' || it.code in 32..126 }
+            text.all { it == '\n' || it == '\r' || it == '\t' || it.code in PRINTABLE_FIRST..PRINTABLE_LAST }
     }
 }
