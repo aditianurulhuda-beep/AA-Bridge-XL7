@@ -21,7 +21,7 @@ The codebase is well-structured for a forked project with clear separation of co
 | `LanLink` subnet probe 8 → 4 threads | Not started — still `newFixedThreadPool(8)` | `wireless/LanLink.kt:135` |
 | Gradle `parallel` + `caching` + configuration cache | **Done** — `#32`, all enabled; tooling upgraded (AGP 8.7.3 / Kotlin 2.0.21 + built-in Compose plugin / Gradle 8.10.2); remote HTTP build cache wired in settings (activates via `BUILD_CACHE_URL`, dormant until a cache server is configured); CI gains a separate `~/.android/build-cache` cache and an offline-resolution job | `gradle.properties:4-6`, `settings.gradle.kts`, `.github/workflows/android-ci.yml` |
 | Cache Robolectric `android-all` in CI | **Done** — `#31`, `~/.m2/repository/org/robolectric` cached in the Unit Tests job | `.github/workflows/android-ci.yml:72-80` |
-| Extract `HomeScreen` (~1358 lines) | **Done** — split into `HomePolling.kt`, `HomeAutoStart.kt`, `HomePrereqFlow.kt`, `HomeRing.kt`, `HomeModeTiles.kt`, `HomeActions.kt`, `HomeConnection.kt`; `HomeScreen.kt` now holds only the `HomeScreen` composable (423 lines) | `ui/HomeScreen.kt` (+ the seven files above) |
+| Extract `HomeScreen` (~1358 lines) | **Done** — split into `HomePolling.kt`, `HomeAutoStart.kt`, `PrereqFlowState.kt`, `HomeRing.kt`, `HomeModeTiles.kt`, `HomeActions.kt`, `HomeConnection.kt`; `HomeScreen.kt` now holds only the `HomeScreen` composable (423 lines) | `ui/HomeScreen.kt` (+ the seven files above) |
 | Background mDNS cache for wireless | **Done, different approach** — `#33`: `CarAddressCache` (address scoped to its network) + `NetworkWatcher` re-resolves on address change only while a LAN session streams; no continuous background discovery (battery) | `wireless/CarAddressCache.kt`, `wireless/NetworkWatcher.kt` |
 | Dynamic bitrate adaptation | **Done (already in code; doc previously misstated it as fixed)** — push-mode lag lowers bitrate ×0.7 and restores it | `link/MirrorFramePump.kt:208-213`, `video/CarVideoEncoder.kt:34` |
 | `StateFlow` migration (`ConnectionStateHolder`) | Not started — still `object` + `@Volatile snapshot` + listeners | `connection/ConnectionState.kt:48` |
@@ -150,7 +150,7 @@ Done since the first draft of this section:
 
 | File | Lines | Extraction Candidates |
 |------|-------|----------------------|
-| `HomeScreen.kt` | ~~1358~~ → 423 | ✅ Extracted: `HomePrereqFlow.kt`, `HomeModeTiles.kt`, `HomeRing.kt`, `HomeActions.kt`, `HomeAutoStart.kt` (plus `HomePolling.kt`, `HomeConnection.kt`) |
+| `HomeScreen.kt` | ~~1358~~ → 423 | ✅ Extracted: `PrereqFlowState.kt`, `HomeModeTiles.kt`, `HomeRing.kt`, `HomeActions.kt`, `HomeAutoStart.kt` (plus `HomePolling.kt`, `HomeConnection.kt`) |
 | `CarSession.kt` | 426 | `CarSessionReconnect`, `CarSessionVideo`, `CarSessionInput` |
 | `AaSessionController.kt` | 360 | `AaWatchdog`, `AaServerPoll`, `AaSurfaceManager` |
 | `AaServiceDiscovery.kt` | 419 | `AaResolutionPicker`, `AaConfigBuilder`, `AaMarginCalculator` |

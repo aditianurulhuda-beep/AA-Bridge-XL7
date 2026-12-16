@@ -26,7 +26,12 @@ import android.net.Network
 
 /** Auto-starts when Wi-Fi becomes available, if enabled and ready. Cooldown 10s. */
 @Composable
-internal fun rememberAutoStartOnNetwork(enabled: Boolean, ready: Boolean, displayState: HomeState, onStart: () -> Unit) {
+internal fun rememberAutoStartOnNetwork(
+    enabled: Boolean,
+    ready: Boolean,
+    displayState: HomeState,
+    onStart: () -> Unit,
+) {
     val context = LocalContext.current
     var lastAutoStart by remember { mutableStateOf(0L) }
     DisposableEffect(context, enabled, ready, displayState) {
