@@ -18,7 +18,7 @@ The codebase is well-structured for a forked project with clear separation of co
 | Split CI into parallel jobs (P1) | **Done** — `#26`; plus a `build` fan-in gate job | `.github/workflows/android-ci.yml` |
 | `KEY_REPEAT_PREVIOUS_FRAME_AFTER` 100 ms → 500 ms | **Done** — `#28`, named constant `REPEAT_PREVIOUS_FRAME_AFTER_US` | `video/CarVideoEncoder.kt` |
 | `WirelessLink` rescan exponential backoff | **Done** — `#28`, 8 s → 16 s → 32 s, reset on peer | `wireless/WirelessLink.kt` |
-| `LanLink` subnet probe 8 → 4 threads | **Rejected (owner, 2026-12-16)** — deliberately not done: halving the pool roughly doubles worst-case probe time (254 hosts × 400 ms timeout ≈ 25.6 s vs the 20 s latch cap), so tail-of-subnet hosts would go unprobed on the mDNS-failure fallback path, for a negligible battery saving. Pool stays at 8 | `wireless/LanLink.kt:135` |
+| `LanLink` subnet probe 8 → 4 threads | **Rejected (owner, 2026-12-16)** — deliberately not done: halving the pool roughly doubles worst-case probe time (254 / 4 × 400 ms ≈ 25.4 s vs the 20 s latch cap), so tail-of-subnet hosts would go unprobed on the mDNS-failure fallback path, for a negligible battery saving. Pool stays at 8 | `wireless/LanLink.kt:135` |
 | Pause `WirelessLink` scanning while backgrounded (§2.2) | **Rejected (owner, 2026-12-16)** — deliberately not done: discovery is owned by the foreground service, and "tap Connect, lock the phone, car connects itself" is the core flow; pausing on background would stall it until the app is reopened, for a small battery saving (rescan already backs off to 32 s) | `wireless/WirelessLink.kt:79-86` |
 | Share single `NsdManager` discovery (§1.3) | **Rejected (telaah, 2026-12-16)** — `lanMode` is exclusive per attempt (`restartLanScan` XOR `restartWirelessScan`), so the two discoveries never run concurrently and sharing saves nothing | `service/WirelessSessionController.kt` |
 | Dynamic `KEY_I_FRAME_INTERVAL` (§1.1) | **Rejected (telaah, 2026-12-16)** — fixed 3 s retained: no measurable user benefit (static frames already handled by the 500 ms repeat), scene-change detection adds frame analysis, and live `setParameters` support varies by OEM codec | `video/CarVideoEncoder.kt:56` |
@@ -145,7 +145,6 @@ Done since the first draft of this section:
 
 - `detektMain` runs `UnusedPrivateMember/Property/Parameter/Class` — good
 - **Gap (accepted, telaah 2026-12-16)**: no unused `internal`/`public` detection planned — `detektMain` private-member coverage plus lint's unused-resource detection are sufficient for this codebase size
-- Add `lint` rule `UnusedResources` (already runs via `lint` task)
 
 ---
 
@@ -166,7 +165,7 @@ Done since the first draft of this section:
 | Area | Current Coverage | Missing |
 |------|------------------|---------|
 | **Video Pipeline** | Unit tests for encoder/decoder config | Integration test with fake `Surface`/`MediaCodec` — **not planned (telaah, 2026-12-16)**: high fake-surface effort, uncertain signal over device testing |
-| **Wireless** | `LanLinkTest`, `WirelessLink` unit tests | End-to-end with fake `NsdManager`/`WifiP2pManager` — **retained as worth it**: the wireless paths are otherwise hardware-only |
+| **Wireless** | `LanLinkTest`, `CarAddressCacheTest`, `CarHelloTest`, `InterfaceAddressesTest`, `NearbyDevicesTest`, `LanNetworkModeTest` — no `WirelessLink` tests | End-to-end with fake `NsdManager`/`WifiP2pManager` — **retained as worth it**: the wireless paths are otherwise hardware-only |
 | **AA Session** | Many `Aa*Test` files | Full handshake replay test (recorded pcaps) — **retained as worth it**: highest-value gap; catches protocol regressions without a head unit (effort is infra, tracked here and in §9) |
 | **UI** | Robolectric + Compose smoke tests | Screenshot tests (Paparazzi/PixelPerfect) — **not planned (telaah, 2026-12-16)**: low value for a utility app with smoke coverage |
 | **Reconnect Logic** | `CarSessionReconnectTest`, `CarSessionWatchdogTest` | Chaos testing (network drop, car power cycle) — **not planned (telaah, 2026-12-16)**: device/manual territory; unit coverage above is the retained investment |
@@ -208,7 +207,7 @@ Done since the first draft of this section:
 | **TLS Certificates** | Hardcoded in `assets/aa/headunit.crt/key` (from aasdk) | **Not pursued (telaah, 2026-12-16)**: certs come from upstream aasdk — a wrong pin breaks head-unit compatibility, and the LAN/USB-only threat model does not justify it. Annual rotation likewise not planned |
 | **Network** | Cleartext TCP for mirror channels (10920/10921/10922) | Acceptable (local USB/LAN only); document threat model |
 | **Debug APK** | Signed with committed `debug.keystore` | Intentional (shared signature); document |
-| **Release Signing** | `keystore.properties` + `.jks` gitignored | Good; add `signingConfig` validation in CI |
+| **Release Signing** | `keystore.properties` + `.jks` gitignored | ✅ enforced by the tag-push guard in `.github/workflows/release.yml` |
 | **Exportable Components** | `MainActivity` exported + USB accessory filter | Minimal; `StandbyTrampolineActivity` not exported |
 
 ---
