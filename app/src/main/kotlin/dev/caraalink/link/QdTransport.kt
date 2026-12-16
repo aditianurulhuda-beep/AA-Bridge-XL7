@@ -167,7 +167,14 @@ class QdTransport(
                             "videoBytes=$videoBytes backlog=${backlog.get()}",
                     )
                 }
-                QdWatchdog.check(System.currentTimeMillis(), startedAt, lastReadAt, reads > 0, carInfo, writeSince)?.let {
+                QdWatchdog.check(
+                    System.currentTimeMillis(),
+                    startedAt,
+                    lastReadAt,
+                    reads > 0,
+                    carInfo,
+                    writeSince,
+                )?.let {
                     stop(it, TransportEnd.WATCHDOG)
                     return
                 }

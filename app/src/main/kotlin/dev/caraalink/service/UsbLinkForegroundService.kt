@@ -62,6 +62,8 @@ import dev.caraalink.aa.AaSessionProbe
  * Currently only drives [UsbSnifferDiagnostic]; swap in the real protocol
  * once Phase 3 lands.
  */
+private const val DETACH_STOP_DELAY_MS = 30_000L
+
 class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
 
     private val handler = Handler(Looper.getMainLooper())
@@ -237,7 +239,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
                 stopSelfCleanly()
             }
             detachStopRunnable = runnable
-            handler.postDelayed(runnable, 30_000L)
+            handler.postDelayed(runnable, DETACH_STOP_DELAY_MS)
         }
     }
 

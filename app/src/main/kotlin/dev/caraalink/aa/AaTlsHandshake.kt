@@ -111,7 +111,7 @@ class AaTlsHandshake(
         val enc = if (f.isPlain) "PLAIN" else "ENCRYPTED"
         val mtype = if (f.messageType == AaFraming.MESSAGE_CONTROL) "CONTROL" else "SPECIFIC"
         val named = if (f.channelId == AaFraming.CHANNEL_CONTROL && f.isPlain) {
-            AaFraming.controlMessageId(f.payload)?.let { " ${AaFraming.controlMessageName(it)}" } ?: ""
+            AaFraming.controlMessageId(f.payload)?.let { " ${AaFraming.controlMessageName(it)}" }.orEmpty()
         } else ""
         logger.log(
             "RX #$index ch=${AaFraming.channelName(f.channelId)}(${f.channelId}) " +

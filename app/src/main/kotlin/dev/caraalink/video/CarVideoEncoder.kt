@@ -53,11 +53,11 @@ class CarVideoEncoder(
             // CarbitLink's keyframe interval is 3 s; it repeats a static screen after 100 ms, which can
             // slip copies between AA's frames and overflow the pull queue. 500 ms cuts repeat copies 5x
             // while static UI (maps) is still fed twice a second.
-            setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 3)
+            setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, KEYFRAME_INTERVAL_SECONDS)
             setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, REPEAT_PREVIOUS_FRAME_AFTER_US)
             setInteger(MediaFormat.KEY_PROFILE, MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline)
             // 1920-wide frames exceed Level 3.1. QDLink 1.9.8 switches to 4.0 there too.
-            val level = if (maxOf(width, height) >= 1920) {
+            val level = if (maxOf(width, height) >= LEVEL_4_MIN_DIMENSION) {
                 MediaCodecInfo.CodecProfileLevel.AVCLevel4
             } else {
                 MediaCodecInfo.CodecProfileLevel.AVCLevel31
@@ -130,5 +130,7 @@ class CarVideoEncoder(
     private companion object {
         /** 500 ms without a new frame before repeating the last one: static UI stays fresh, encoder stays cheap. */
         const val REPEAT_PREVIOUS_FRAME_AFTER_US = 500_000L
+        const val KEYFRAME_INTERVAL_SECONDS = 3
+        const val LEVEL_4_MIN_DIMENSION = 1920
     }
 }

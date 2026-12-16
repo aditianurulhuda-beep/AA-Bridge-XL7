@@ -122,7 +122,7 @@ object AppSettings {
         prefs(context).edit { putString(PreferenceKeys.LAST_SUCCESS_NETWORK_SIGNATURE, value) }
 
     fun lastConnectedGateway(context: Context): String =
-        prefs(context).getString(PreferenceKeys.LAST_CONNECTED_GATEWAY, "") ?: ""
+        prefs(context).getString(PreferenceKeys.LAST_CONNECTED_GATEWAY, "").orEmpty()
     fun setLastConnectedGateway(context: Context, gw: String) =
         prefs(context).edit { putString(PreferenceKeys.LAST_CONNECTED_GATEWAY, gw) }
     fun setCarConnectedOnce(context: Context) =
@@ -321,7 +321,7 @@ object AppSettings {
         prefs(context).getBoolean(PreferenceKeys.UPDATE_AUTO_CHECK, true)
 
     fun changelogLastSeenVersion(context: Context): String =
-        prefs(context).getString(PreferenceKeys.CHANGELOG_LAST_SEEN_VERSION, "") ?: ""
+        prefs(context).getString(PreferenceKeys.CHANGELOG_LAST_SEEN_VERSION, "").orEmpty()
 
     fun setChangelogLastSeenVersion(context: Context, value: String) =
         prefs(context).edit { putString(PreferenceKeys.CHANGELOG_LAST_SEEN_VERSION, value) }

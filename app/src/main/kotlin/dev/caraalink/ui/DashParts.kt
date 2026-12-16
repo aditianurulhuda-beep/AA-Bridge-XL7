@@ -214,7 +214,13 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(icon, contentDescription = label, tint = labelColor, modifier = Modifier.size(46.dp))
             Spacer(Modifier.height(6.dp))
-            Text(label.uppercase(), color = labelColor, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
+            Text(
+                label.uppercase(),
+                color = labelColor,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 2.sp,
+            )
         }
     }
 }

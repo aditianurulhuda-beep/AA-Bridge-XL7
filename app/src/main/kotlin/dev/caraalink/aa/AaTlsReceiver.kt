@@ -324,7 +324,7 @@ class AaTlsReceiver(
     }
 
     internal fun describe(e: Exception): String {
-        val cause = e.cause?.let { " <- ${it.javaClass.simpleName}: ${it.message}" } ?: ""
+        val cause = e.cause?.let { " <- ${it.javaClass.simpleName}: ${it.message}" }.orEmpty()
         return "${e.javaClass.simpleName}: ${e.message}$cause"
     }
 }

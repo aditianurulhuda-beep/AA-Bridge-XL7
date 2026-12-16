@@ -7,6 +7,11 @@ import java.util.concurrent.Executors
  * Serializes touch (and ping) sends onto a single background thread so the
  * UI thread never does socket I/O. Extracted from [AaSessionProbe].
  */
+private const val MICROS_PER_MILLI = 1000L
+private const val FIELD_POINTER_ID = 3
+private const val FIELD_ACTION = 3
+private const val FIELD_TOUCH_EVENT = 3
+
 class AaTouchSender(
     private val logger: dev.caraalink.diagnostics.DiagnosticLogger,
     private val getChannel: () -> AaChannelSender?,
@@ -19,17 +24,17 @@ class AaTouchSender(
         executor.execute {
             val touchEventWriter = AaProtobuf.Writer()
             for ((x, y, pointerId) in pointers) {
-                val pointer = AaProtobuf.Writer().int(1, x).int(2, y).int(3, pointerId).build()
+                val pointer = AaProtobuf.Writer().int(1, x).int(2, y).int(FIELD_POINTER_ID, pointerId).build()
                 touchEventWriter.message(1, pointer)
             }
 
             val touchEvent = touchEventWriter
                 .int(2, actionIndex)
-                .int(3, action)
+                .int(FIELD_ACTION, action)
                 .build()
             val report = AaProtobuf.Writer()
-                .varint(1, System.nanoTime() / 1000) // timestamp (us)
-                .message(3, touchEvent)
+                .varint(1, System.nanoTime() / MICROS_PER_MILLI) // timestamp (us)
+                .message(FIELD_TOUCH_EVENT, touchEvent)
                 .build()
             runCatching {
                 channel.sendChannelSpecific(AaServiceDiscovery.CHANNEL_INPUT_SOURCE, AaFraming.MSG_INPUT_REPORT, report)
@@ -47,12 +52,14 @@ class AaTouchSender(
     }
 
     fun sendPing(channel: AaChannelSender) {
-        val ping = AaProtobuf.Writer().varint(1, System.currentTimeMillis() * 1000).int(2, 0).build()
+        val ping = AaProtobuf.Writer().varint(1, System.currentTimeMillis() * MICROS_PER_MILLI).int(2, 0).build()
         runCatching { channel.sendControlEncrypted(AaFraming.MSG_PING_REQUEST, ping) }
             .onFailure { logger.log("proactive PING_REQUEST send failed: $it") }
     }
 
-    fun shutdown() = executor.shutdownNow()
+    fun shutdown() {
+        executor.shutdownNow()
+    }
 }
 
 private fun defaultTouchExecutor(): ExecutorService =

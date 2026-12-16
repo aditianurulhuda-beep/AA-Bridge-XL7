@@ -9,6 +9,8 @@ import dev.caraalink.usb.UsbAccessoryConnection
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 
+private const val READ_BUFFER_BYTES = 16 * 1024
+
 /**
  * Diagnostic-only mode: opens the USB accessory connection (same confirmed
  * accessory role as the real protocol will eventually use) and just logs
@@ -86,7 +88,7 @@ class UsbSnifferDiagnostic(private val context: Context) {
 
     private fun readLoop(conn: UsbAccessoryConnection) {
         Log.i(TAG, "readLoop: entering blocking read on conn.input")
-        val buffer = ByteArray(16 * 1024)
+        val buffer = ByteArray(READ_BUFFER_BYTES)
         var totalRead = 0L
         var firstRead = true
         while (running.get()) {
