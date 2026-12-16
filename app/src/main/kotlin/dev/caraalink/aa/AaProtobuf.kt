@@ -17,6 +17,16 @@ object AaProtobuf {
     const val WIRE_LENGTH = 2
     const val WIRE_FIXED32 = 5
 
+    private const val WIRE_TYPE_BITS = 3
+    private const val WIRE_TYPE_MASK = 0x7
+    private const val FIELD_BITS = 7
+    private const val VARINT_VALUE_MASK = 0x7F
+    private const val CONTINUATION_BIT = 0x80
+    private const val BYTE_MASK = 0xFF
+    private const val FIXED64_BYTES = 8
+    private const val FIXED32_BYTES = 4
+    private const val MAX_VARINT_SHIFT = 63
+
     class Writer {
         private val out = ByteArrayOutputStream()
 
@@ -44,14 +54,15 @@ object AaProtobuf {
 
         fun build(): ByteArray = out.toByteArray()
 
-        private fun tag(field: Int, wireType: Int) = rawVarint(((field shl 3) or wireType).toLong())
+        private fun tag(field: Int, wireType: Int) =
+            rawVarint(((field shl WIRE_TYPE_BITS) or wireType).toLong())
 
         private fun rawVarint(value: Long) {
             var v = value
             while (true) {
-                val b = (v and 0x7F).toInt()
-                v = v ushr 7
-                if (v != 0L) out.write(b or 0x80) else { out.write(b); return }
+                val b = (v and VARINT_VALUE_MASK.toLong()).toInt()
+                v = v ushr FIELD_BITS
+                if (v != 0L) out.write(b or CONTINUATION_BIT) else { out.write(b); return }
             }
         }
     }
@@ -65,8 +76,8 @@ object AaProtobuf {
         while (i < data.size) {
             val (tag, nextTag) = readVarint(data, i)
             i = nextTag
-            val number = (tag ushr 3).toInt()
-            val wireType = (tag and 0x7).toInt()
+            val number = (tag ushr WIRE_TYPE_BITS).toInt()
+            val wireType = (tag and WIRE_TYPE_MASK.toLong()).toInt()
             when (wireType) {
                 WIRE_VARINT -> {
                     val (v, next) = readVarint(data, i)
@@ -81,8 +92,14 @@ object AaProtobuf {
                     fields += Field(number, wireType, 0, data.copyOfRange(i, i + n))
                     i += n
                 }
-                WIRE_FIXED64 -> { fields += Field(number, wireType, 0, data.copyOfRange(i, i + 8)); i += 8 }
-                WIRE_FIXED32 -> { fields += Field(number, wireType, 0, data.copyOfRange(i, i + 4)); i += 4 }
+                WIRE_FIXED64 -> {
+                    fields += Field(number, wireType, 0, data.copyOfRange(i, i + FIXED64_BYTES))
+                    i += FIXED64_BYTES
+                }
+                WIRE_FIXED32 -> {
+                    fields += Field(number, wireType, 0, data.copyOfRange(i, i + FIXED32_BYTES))
+                    i += FIXED32_BYTES
+                }
                 else -> throw IllegalArgumentException("unsupported wire type $wireType (field $number)")
             }
         }
@@ -94,12 +111,12 @@ object AaProtobuf {
         var shift = 0
         var i = offset
         while (i < data.size) {
-            val b = data[i].toInt() and 0xFF
-            result = result or ((b and 0x7F).toLong() shl shift)
+            val b = data[i].toInt() and BYTE_MASK
+            result = result or ((b and VARINT_VALUE_MASK).toLong() shl shift)
             i++
-            if (b and 0x80 == 0) return result to i
-            shift += 7
-            require(shift <= 63) { "varint too long" }
+            if (b and CONTINUATION_BIT == 0) return result to i
+            shift += FIELD_BITS
+            require(shift <= MAX_VARINT_SHIFT) { "varint too long" }
         }
         throw IllegalArgumentException("truncated varint at $offset")
     }

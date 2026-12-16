@@ -290,9 +290,10 @@ class AaSessionProbe(
         // in the trillions of ms. Seeding this at start() closes that gap;
         // the later resets (post-handshake, per real frame) still apply.
         lastVideoFrameAt = System.currentTimeMillis()
-        worker = urgentThread({ run() }, "AaSessionProbe")
+        val thread = urgentThread({ run() }, "AaSessionProbe")
+        worker = thread
         active = this
-        worker!!.start()
+        thread.start()
     }
 
     fun stop() {

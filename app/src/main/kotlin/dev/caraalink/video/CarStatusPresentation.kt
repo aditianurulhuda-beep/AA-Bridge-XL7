@@ -33,7 +33,7 @@ class CarStatusPresentation(
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(48), dp(32), dp(48), dp(32))
+            setPadding(dp(SCREEN_PADDING_H), dp(SCREEN_PADDING_V), dp(SCREEN_PADDING_H), dp(SCREEN_PADDING_V))
         }
         val title = when (screen) {
             CarScreen.WAITING -> R.string.car_waiting_title
@@ -43,19 +43,19 @@ class CarStatusPresentation(
         }
         // Amber when the driver has to act, as on the phone.
         val needsDriver = screen == CarScreen.WAITING || screen == CarScreen.NOT_RESPONDING
-        column.addView(text(title, 30f, if (needsDriver) AMBER else TEXT, bold = true))
+        column.addView(text(title, TITLE_TEXT_SP, if (needsDriver) AMBER else TEXT, bold = true))
         when (screen) {
             CarScreen.WAITING -> {
-                column.addView(text(R.string.car_waiting_body, 18f, MUTED))
+                column.addView(text(R.string.car_waiting_body, BODY_TEXT_SP, MUTED))
                 column.addView(menuHint(R.string.menu_start_server))
             }
             CarScreen.NOT_RESPONDING -> {
-                column.addView(text(R.string.car_not_responding_body, 18f, MUTED))
+                column.addView(text(R.string.car_not_responding_body, BODY_TEXT_SP, MUTED))
                 column.addView(menuHint(R.string.menu_stop_server, R.string.menu_start_server))
             }
             CarScreen.STARTING -> column.addView(
                 ProgressBar(context).apply { indeterminateTintList = ColorStateList.valueOf(ACCENT) },
-                spaced(dp(48), dp(48)),
+                spaced(dp(PROGRESS_PADDING), dp(PROGRESS_PADDING)),
             )
             CarScreen.CLOSED -> column.addView(openButton(), spaced())
         }
@@ -84,7 +84,7 @@ class CarStatusPresentation(
     private fun menuHint(vararg items: Int) = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER
-        layoutParams = spaced(top = dp(24))
+        layoutParams = spaced(top = dp(MENU_TOP_MARGIN))
         addView(chip("⋮", Color.WHITE, SURFACE))
         for (item in items) {
             addView(arrow())
@@ -94,27 +94,27 @@ class CarStatusPresentation(
 
     private fun chip(label: String, fg: Int, bg: Int) = TextView(context).apply {
         text = label
-        textSize = 18f
+        textSize = CHIP_TEXT_SP
         setTextColor(fg)
         typeface = Typeface.DEFAULT_BOLD
-        setPadding(dp(18), dp(10), dp(18), dp(10))
-        background = GradientDrawable().apply { setColor(bg); cornerRadius = dp(12).toFloat() }
+        setPadding(dp(CHIP_PADDING_H), dp(CHIP_PADDING_V), dp(CHIP_PADDING_H), dp(CHIP_PADDING_V))
+        background = GradientDrawable().apply { setColor(bg); cornerRadius = dp(CHIP_CORNER).toFloat() }
     }
 
     private fun arrow() = TextView(context).apply {
         text = if (resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) "←" else "→"
-        textSize = 20f
+        textSize = ARROW_TEXT_SP
         setTextColor(MUTED)
-        setPadding(dp(12), 0, dp(12), 0)
+        setPadding(dp(ARROW_PADDING), 0, dp(ARROW_PADDING), 0)
     }
 
     private fun openButton(label: Int = R.string.car_open_aa) = TextView(context).apply {
         setText(label)
-        textSize = 22f
+        textSize = BUTTON_TEXT_SP
         setTextColor(Color.WHITE)
         typeface = Typeface.DEFAULT_BOLD
-        setPadding(dp(40), dp(18), dp(40), dp(18))
-        background = GradientDrawable().apply { setColor(BRAND); cornerRadius = dp(40).toFloat() }
+        setPadding(dp(BUTTON_PADDING_H), dp(BUTTON_PADDING_V), dp(BUTTON_PADDING_H), dp(BUTTON_PADDING_V))
+        background = GradientDrawable().apply { setColor(BRAND); cornerRadius = dp(BUTTON_CORNER).toFloat() }
         isClickable = true
         setOnClickListener { onOpenAa() }
     }
@@ -122,7 +122,7 @@ class CarStatusPresentation(
     private fun spaced(
         width: Int = ViewGroup.LayoutParams.WRAP_CONTENT,
         height: Int = ViewGroup.LayoutParams.WRAP_CONTENT,
-        top: Int = dp(16),
+        top: Int = dp(ITEM_TOP_MARGIN),
     ) =
         LinearLayout.LayoutParams(width, height).apply { topMargin = top }
 
@@ -131,6 +131,24 @@ class CarStatusPresentation(
     ).toInt()
 
     private companion object {
+        private const val TITLE_TEXT_SP = 30f
+        private const val BODY_TEXT_SP = 18f
+        private const val CHIP_TEXT_SP = 18f
+        private const val ARROW_TEXT_SP = 20f
+        private const val BUTTON_TEXT_SP = 22f
+        private const val SCREEN_PADDING_H = 48
+        private const val SCREEN_PADDING_V = 32
+        private const val PROGRESS_PADDING = 48
+        private const val CHIP_PADDING_H = 18
+        private const val CHIP_PADDING_V = 10
+        private const val CHIP_CORNER = 12
+        private const val BUTTON_PADDING_H = 40
+        private const val BUTTON_PADDING_V = 18
+        private const val BUTTON_CORNER = 40
+        private const val ARROW_PADDING = 12
+        private const val MENU_TOP_MARGIN = 24
+        private const val ITEM_TOP_MARGIN = 16
+
         // The phone's O21 dashboard palette (ui/theme/Theme.kt Dash).
         val BACKGROUND = Color.parseColor("#0A0E12")
         val SURFACE = Color.parseColor("#121A20")

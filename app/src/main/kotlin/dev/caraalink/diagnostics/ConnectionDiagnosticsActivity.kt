@@ -20,6 +20,14 @@ import kotlinx.coroutines.launch
  */
 class ConnectionDiagnosticsActivity : Activity() {
 
+    private companion object {
+        private const val BODY_TEXT_SP = 16f
+        private const val TITLE_TEXT_SP = 26f
+        private const val LINE_SPACING_DP = 6
+        private const val SCREEN_PADDING_DP = 24
+        private const val TITLE_BOTTOM_PADDING_DP = 20
+    }
+
     private lateinit var statusView: TextView
     private val mainScope = MainScope()
     private var collectJob: Job? = null
@@ -28,10 +36,10 @@ class ConnectionDiagnosticsActivity : Activity() {
         super.onCreate(savedInstanceState)
         statusView = TextView(this).apply {
             setTextColor(Color.parseColor("#F2F5F7"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-            setLineSpacing(dp(6).toFloat(), 1f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, BODY_TEXT_SP)
+            setLineSpacing(dp(LINE_SPACING_DP).toFloat(), 1f)
         }
-        val pad = dp(24)
+        val pad = dp(SCREEN_PADDING_DP)
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, pad)
@@ -39,8 +47,8 @@ class ConnectionDiagnosticsActivity : Activity() {
             addView(TextView(this@ConnectionDiagnosticsActivity).apply {
                 text = "Connection diagnostics"
                 setTextColor(Color.parseColor("#F2F5F7"))
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f)
-                setPadding(0, 0, 0, dp(20))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, TITLE_TEXT_SP)
+                setPadding(0, 0, 0, dp(TITLE_BOTTOM_PADDING_DP))
             })
             addView(statusView)
         })

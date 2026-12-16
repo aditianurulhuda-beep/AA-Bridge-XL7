@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package dev.caraalink.aa
 
 import android.content.Context

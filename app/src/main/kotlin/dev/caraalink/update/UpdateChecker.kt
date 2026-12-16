@@ -31,6 +31,10 @@ object UpdateChecker {
     private const val REPO = "AA-Bridge-XL7"
     private const val CHANNEL_ID = "app_updates"
     private const val NOTIFICATION_ID = 4
+    private const val HTTP_TIMEOUT_MS = 5000
+    private const val HTTP_OK_FIRST = 200
+    private const val HTTP_OK_LAST = 299
+    private const val HTTP_NOT_FOUND = 404
 
     /** [apkUrl] is null if the release has no `.apk` asset attached (nothing to auto-download). */
     private data class UpdateInfo(val title: String, val htmlUrl: String, val apkUrl: String?)
@@ -90,8 +94,8 @@ object UpdateChecker {
     private fun checkViaRedirect(): UpdateInfo? {
         val url = URL("https://github.com/$OWNER/$REPO/releases/latest")
         val conn = (url.openConnection() as HttpURLConnection).apply {
-            connectTimeout = 5000
-            readTimeout = 5000
+            connectTimeout = HTTP_TIMEOUT_MS
+            readTimeout = HTTP_TIMEOUT_MS
             instanceFollowRedirects = true
             setRequestProperty("User-Agent", "AA-Bridge")
         }
@@ -127,15 +131,15 @@ object UpdateChecker {
     /** null on a 404 (nothing there to compare against); throws on any other non-2xx. */
     private fun get(url: String): String? {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 5000
-            readTimeout = 5000
+            connectTimeout = HTTP_TIMEOUT_MS
+            readTimeout = HTTP_TIMEOUT_MS
             setRequestProperty("Accept", "application/vnd.github+json")
             setRequestProperty("User-Agent", "AA-Bridge")
         }
         return try {
             when (conn.responseCode) {
-                in 200..299 -> conn.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
-                404 -> null
+                in HTTP_OK_FIRST..HTTP_OK_LAST -> conn.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
+                HTTP_NOT_FOUND -> null
                 else -> error("HTTP ${conn.responseCode}")
             }
         } finally {

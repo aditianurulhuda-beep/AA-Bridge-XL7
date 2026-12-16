@@ -79,7 +79,7 @@ class AdbHandshakeProbe(private val context: Context) {
     }
 
     private fun readLoop(conn: UsbAccessoryConnection) {
-        val buffer = ByteArray(16 * 1024)
+        val buffer = ByteArray(READ_BUFFER_BYTES)
         // Header and payload arrive in separate read() calls on this link
         // (confirmed in capture), so accumulate until a whole message is in.
         var pending = ByteArray(0)
@@ -104,7 +104,7 @@ class AdbHandshakeProbe(private val context: Context) {
             while (true) {
                 // Stale bytes from a previous session can precede the first
                 // real header; drop until a header's magic checks out.
-                while (pending.size >= 24 && !headerMagicValid(pending)) {
+                while (pending.size >= HEADER_BYTES && !headerMagicValid(pending)) {
                     pending = pending.copyOfRange(1, pending.size)
                 }
                 val (message, consumed) = parseAdbMessage(pending) ?: break
@@ -158,15 +158,15 @@ class AdbHandshakeProbe(private val context: Context) {
      * up to 50 times with 20 ms sleeps until the write succeeds.
      */
     private fun sendZeroKick(conn: UsbAccessoryConnection) {
-        repeat(50) { attempt ->
+        repeat(ZERO_KICK_ATTEMPTS) { attempt ->
             try {
-                conn.output.write(ByteArray(24))
+                conn.output.write(ByteArray(HEADER_BYTES))
                 conn.output.flush()
-                logger.log("TX 24 zero bytes (attempt ${attempt + 1})")
+                logger.log("TX $HEADER_BYTES zero bytes (attempt ${attempt + 1})")
                 return
             } catch (e: IOException) {
                 logger.log("zero kick write failed (attempt ${attempt + 1}): ${e.message}")
-                Thread.sleep(20)
+                Thread.sleep(ZERO_KICK_RETRY_MS)
             }
         }
     }
@@ -179,13 +179,15 @@ class AdbHandshakeProbe(private val context: Context) {
      */
     private fun maybeAnswerPxcHead(conn: UsbAccessoryConnection, message: AdbMessage) {
         val p = message.payload
-        if (p.size != 16) return
+        if (p.size != PXC_HEAD_BYTES) return
         val bb = ByteBuffer.wrap(p).order(ByteOrder.LITTLE_ENDIAN)
-        val cmd = bb.getInt(0)
-        val len = bb.getInt(4)
-        if (cmd xor len != bb.getInt(8) || cmd != PXC_MAIN_CHANNEL) return
-        val reply = ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN)
-            .putInt(cmd + 1).putInt(16).putInt((cmd + 1) xor 16).putInt(bb.getInt(12)).array()
+        val cmd = bb.getInt(OFF_COMMAND)
+        val len = bb.getInt(OFF_ARG0)
+        if (cmd xor len != bb.getInt(OFF_ARG1) || cmd != PXC_MAIN_CHANNEL) return
+        val replyCmd = cmd + 1
+        val reply = ByteBuffer.allocate(PXC_HEAD_BYTES).order(ByteOrder.LITTLE_ENDIAN)
+            .putInt(replyCmd).putInt(PXC_HEAD_BYTES).putInt(replyCmd xor PXC_HEAD_BYTES)
+            .putInt(bb.getInt(OFF_LENGTH)).array()
         send(
             conn,
             "WRTE pxc head 0x${Integer.toHexString(cmd + 1)}",
@@ -201,9 +203,12 @@ class AdbHandshakeProbe(private val context: Context) {
      */
     private fun maybeAnswerClientInfo(conn: UsbAccessoryConnection, message: AdbMessage): Boolean {
         val p = message.payload
-        val bb = if (p.size >= 16) ByteBuffer.wrap(p).order(ByteOrder.LITTLE_ENDIAN) else null
+        val bb = if (p.size >= PXC_HEAD_BYTES) ByteBuffer.wrap(p).order(ByteOrder.LITTLE_ENDIAN) else null
         val isClientInfo = bb != null &&
-            (bb.getInt(0) == PXC_CLIENT_INFO && bb.getInt(0) xor bb.getInt(4) == bb.getInt(8))
+            (
+                bb.getInt(OFF_COMMAND) == PXC_CLIENT_INFO &&
+                    bb.getInt(OFF_COMMAND) xor bb.getInt(OFF_ARG0) == bb.getInt(OFF_ARG1)
+                )
         if (!isClientInfo) return false
         val json = org.json.JSONObject()
             .put("pxcVersion", "1.0.2")
@@ -215,7 +220,7 @@ class AdbHandshakeProbe(private val context: Context) {
             .put("token", 0)
             .put("supportH264IFrame", true)
             .toString().toByteArray(Charsets.UTF_8)
-        val total = 16 + json.size
+        val total = PXC_HEAD_BYTES + json.size
         val out = ByteBuffer.allocate(total).order(ByteOrder.LITTLE_ENDIAN)
             .putInt(PXC_CLIENT_INFO + 1).putInt(total).putInt((PXC_CLIENT_INFO + 1) xor total).putInt(0)
             .put(json).array()
@@ -228,10 +233,10 @@ class AdbHandshakeProbe(private val context: Context) {
         Log.i(TAG, "TX $label (${message.size} bytes)")
         logger.log("TX $label (${message.size} bytes)")
         try {
-            conn.output.write(message, 0, 24)
+            conn.output.write(message, 0, HEADER_BYTES)
             conn.output.flush()
-            if (message.size > 24) {
-                conn.output.write(message, 24, message.size - 24)
+            if (message.size > HEADER_BYTES) {
+                conn.output.write(message, HEADER_BYTES, message.size - HEADER_BYTES)
                 conn.output.flush()
             }
         } catch (e: IOException) {
@@ -259,29 +264,29 @@ class AdbHandshakeProbe(private val context: Context) {
      * used, or null if a whole header + payload hasn't arrived yet.
      */
     private fun parseAdbMessage(bytes: ByteArray): Pair<AdbMessage, Int>? =
-        if (bytes.size < 24) null
+        if (bytes.size < HEADER_BYTES) null
         else {
-            val bb = ByteBuffer.wrap(bytes, 0, 24).order(ByteOrder.LITTLE_ENDIAN)
+            val bb = ByteBuffer.wrap(bytes, 0, HEADER_BYTES).order(ByteOrder.LITTLE_ENDIAN)
             val command = bb.int
             val arg0 = bb.int
             val arg1 = bb.int
             val dataLength = bb.int
             val dataCheck = bb.int
             val magic = bb.int
-            if (magic != command xor -1 || dataLength < 0 || bytes.size < 24 + dataLength) null
+            if (magic != command xor -1 || dataLength < 0 || bytes.size < HEADER_BYTES + dataLength) null
             else {
-                val payload = bytes.copyOfRange(24, 24 + dataLength)
-                AdbMessage(command, arg0, arg1, dataLength, dataCheck, payload) to (24 + dataLength)
+                val payload = bytes.copyOfRange(HEADER_BYTES, HEADER_BYTES + dataLength)
+                AdbMessage(command, arg0, arg1, dataLength, dataCheck, payload) to (HEADER_BYTES + dataLength)
             }
         }
 
     private fun headerMagicValid(bytes: ByteArray): Boolean {
-        val bb = ByteBuffer.wrap(bytes, 0, 24).order(ByteOrder.LITTLE_ENDIAN)
-        return bb.getInt(20) == bb.getInt(0) xor -1
+        val bb = ByteBuffer.wrap(bytes, 0, HEADER_BYTES).order(ByteOrder.LITTLE_ENDIAN)
+        return bb.getInt(OFF_MAGIC) == bb.getInt(OFF_COMMAND) xor -1
     }
 
     private fun buildAdbMessage(command: Int, arg0: Int, arg1: Int, payload: ByteArray): ByteArray {
-        val bb = ByteBuffer.allocate(24 + payload.size).order(ByteOrder.LITTLE_ENDIAN)
+        val bb = ByteBuffer.allocate(HEADER_BYTES + payload.size).order(ByteOrder.LITTLE_ENDIAN)
         bb.putInt(command)
         bb.putInt(arg0)
         bb.putInt(arg1)
@@ -290,7 +295,7 @@ class AdbHandshakeProbe(private val context: Context) {
         // announced) requires data_check = sum of payload bytes; only
         // 0x01000001+ may skip it. Sending 0 here likely got our reply
         // rejected -- the head unit reset the link ~4s later.
-        bb.putInt(payload.sumOf { it.toInt() and 0xFF })
+        bb.putInt(payload.sumOf { it.toInt() and BYTE_MASK })
         bb.putInt(command xor -1) // magic = command ^ 0xFFFFFFFF
         bb.put(payload)
         return bb.array()
@@ -314,6 +319,18 @@ class AdbHandshakeProbe(private val context: Context) {
         private const val PXC_MAIN_CHANNEL = 0x10000
         private const val PXC_CLIENT_INFO = 0x10010
         private const val MAX_DATA = 4096
+        private const val HEADER_BYTES = 24
+        private const val PXC_HEAD_BYTES = 16
+        private const val READ_BUFFER_BYTES = 16 * 1024
+        private const val ZERO_KICK_ATTEMPTS = 50
+        private const val ZERO_KICK_RETRY_MS = 20L
+        private const val BYTE_MASK = 0xFF
+        private const val BYTE_BITS = 8
+        private const val OFF_COMMAND = 0
+        private const val OFF_ARG0 = 4
+        private const val OFF_ARG1 = 8
+        private const val OFF_LENGTH = 12
+        private const val OFF_MAGIC = 20
 
         // Public ADB protocol command constants (AOSP system/core/adb/protocol.txt),
         // not anything proprietary to CarbitLink.
@@ -325,6 +342,6 @@ class AdbHandshakeProbe(private val context: Context) {
         private val CMD_WRTE = commandInt("WRTE")
 
         private fun commandInt(s: String): Int =
-            s[0].code or (s[1].code shl 8) or (s[2].code shl 16) or (s[3].code shl 24)
+            s.indices.fold(0) { acc, i -> acc or (s[i].code shl (BYTE_BITS * i)) }
     }
 }
