@@ -5,34 +5,38 @@
     android:viewportWidth="1024"
     android:viewportHeight="1024">
 
-    <!-- scale artwork into the 66dp safe zone (paths unchanged) -->
+    <!-- Artwork scaled into the Android adaptive-icon safe zone -->
     <group
         android:pivotX="512"
         android:pivotY="512"
         android:scaleX="0.5"
         android:scaleY="0.5">
 
-        <!-- Android Auto-inspired upward chevron -->
+        <!-- Upper A.E.F. chevron only, so the cut-out stays visible in a silhouette -->
         <path
             android:fillColor="#FFFFFF"
-            android:pathData="M512,112
-                C480,112 451,128 433,155
-                L184,530
-                C166,557 160,589 171,618
-                C182,647 209,666 241,666
-                L783,666
-                C815,666 842,647 853,618
-                C864,589 858,557 840,530
-                L591,155
-                C573,128 544,112 512,112 Z
-                M512,268
-                L731,598
-                L293,598 Z" />
+            android:fillType="evenOdd"
+            android:pathData="
+                M512,90
+                L850,370
+                L735,500
+                L512,320
+                L289,500
+                L174,370
+                Z
+                M512,210
+                L334,355
+                L289,310
+                L512,125
+                L735,310
+                L690,355
+                Z" />
 
-        <!-- XL7 wordmark, custom geometric italic lettering -->
+        <!-- XL7 wordmark, retained from the original vector drawable -->
         <path
             android:fillColor="#FFFFFF"
-            android:pathData="M128,754
+            android:pathData="
+                M128,754
                 L253,754
                 L303,817
                 L382,754
@@ -43,12 +47,14 @@
                 L267,892
                 L188,954
                 L58,954
-                L198,846 Z
+                L198,846
+                Z
 
                 M487,754
                 L617,754
                 L520,954
-                L390,954 Z
+                L390,954
+                Z
 
                 M641,754
                 L961,754
@@ -56,6 +62,7 @@
                 L779,954
                 L641,954
                 L801,814
-                L612,814 Z" />
+                L612,814
+                Z" />
     </group>
 </vector>
