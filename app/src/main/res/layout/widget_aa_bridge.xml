@@ -35,7 +35,7 @@
                 android:layout_gravity="center_horizontal"
                 android:textColor="#FFFFFF"
                 android:textSize="10sp"
-                android:text="@string/widget_aa_server_off" />
+                android:text="@string/widget_aa_server" />
         </LinearLayout>
     </FrameLayout>
 

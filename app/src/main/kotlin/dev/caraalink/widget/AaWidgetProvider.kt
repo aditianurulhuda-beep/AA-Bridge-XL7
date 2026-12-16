@@ -86,20 +86,17 @@ class AaWidgetProvider : AppWidgetProvider() {
         ) {
             val views = RemoteViews(context.packageName, R.layout.widget_aa_bridge)
 
-            val serverRunning = AndroidAutoServer.isRunning()
             val snapshot = ConnectionStateHolder.snapshot
 
-            // --- Kiri: AA Server ---
+            // --- Kiri: AA Server (selalu redirect ke pengaturan Android Auto) ---
             views.setInt(
                 R.id.btn_aa_server,
                 "setBackgroundResource",
-                if (serverRunning) R.drawable.widget_button_bg_primary
-                else R.drawable.widget_button_bg_secondary,
+                R.drawable.widget_button_bg_primary,
             )
             views.setTextViewText(
                 R.id.text_aa_server,
-                if (serverRunning) context.getString(R.string.widget_aa_server_on)
-                else context.getString(R.string.widget_aa_server_off),
+                context.getString(R.string.widget_aa_server),
             )
 
             // --- Kanan: Connect / Disconnect ---

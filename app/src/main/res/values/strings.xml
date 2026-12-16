@@ -216,9 +216,8 @@
     <string name="ring_ready_setup">Setup</string>
 
     <!-- Widget 2x1: AA Server + Connect/Disconnect -->
-    <string name="widget_label">AA XL7</string>
-    <string name="widget_aa_server_on">Server ON</string>
-    <string name="widget_aa_server_off">Server OFF</string>
+    <string name="widget_label" translatable="false">AA XL7</string>
+    <string name="widget_aa_server">AA Server</string>
     <string name="widget_connect">Connect</string>
     <string name="widget_disconnect">Disconnect</string>
     <string name="widget_searching">Searching…</string>
