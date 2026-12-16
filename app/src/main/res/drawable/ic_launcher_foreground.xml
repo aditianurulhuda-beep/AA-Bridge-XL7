@@ -3,19 +3,22 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- AA-Bridge XL7 brand logo mark -->
+    <!-- Unified symbol: stylized 'A' bridge shape with car silhouette -->
     <path
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="6"
-        android:strokeLineCap="round"
-        android:pathData="M28,46 L38,62 M28,62 L38,46" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,18 L30,72 L78,72 Z" />
     <path
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="5"
-        android:strokeLineCap="round"
-        android:pathData="M46,46 L46,62 L58,62" />
+        android:fillColor="#8B7355"
+        android:pathData="M54,26 L36,66 L72,66 Z" />
+    <!-- Car silhouette integrated in negative space / lower portion -->
     <path
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="5"
-        android:strokeLineCap="round"
-        android:pathData="M66,46 L76,46 L70,62" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M38,66 L38,58 Q38,54 42,54 L66,54 Q70,54 70,58 L70,66 L38,66 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M44,66 L44,62 Q44,60 46,60 L50,60 Q52,60 52,62 L52,66 L44,66 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M56,66 L56,62 Q56,60 58,60 L62,60 Q64,60 64,62 L64,66 L56,66 Z" />
 </vector>
