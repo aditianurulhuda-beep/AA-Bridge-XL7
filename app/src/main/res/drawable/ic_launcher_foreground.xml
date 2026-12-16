@@ -10,7 +10,8 @@
         android:pivotX="512"
         android:pivotY="512"
         android:scaleX="0.5"
-        android:scaleY="0.5">
+        android:scaleY="0.5"
+        android:translateY="56">
 
         <!-- A.E.F. chevron emblem (used with permission of the A.E.F. community) -->
         <path
@@ -32,7 +33,7 @@
                 L690,355
                 Z" />
 
-        <!-- Lower, wide A.E.F. chevron; tips end above the wordmark -->
+        <!-- Lower, wide A.E.F. chevron -->
         <path
             android:fillColor="#A78BFA"
             android:pathData="
@@ -44,37 +45,5 @@
                 L94,620
                 Z" />
 
-        <!-- XL7 wordmark, retained from the original vector drawable -->
-        <path
-            android:fillColor="#FFFFFF"
-            android:pathData="
-                M128,754
-                L253,754
-                L303,817
-                L382,754
-                L510,754
-                L372,862
-                L445,954
-                L316,954
-                L267,892
-                L188,954
-                L58,954
-                L198,846
-                Z
-
-                M487,754
-                L617,754
-                L520,954
-                L390,954
-                Z
-
-                M641,754
-                L961,754
-                L932,813
-                L779,954
-                L641,954
-                L801,814
-                L612,814
-                Z" />
     </group>
 </vector>
