@@ -208,15 +208,18 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
             usbMetricsArmed = true
         }
 
-        if (isCableStreaming) {
+        // Phase-only effects: run for ANY link that reaches STREAMING (cable or wireless).
+        if (snapshot.phase == ConnectionPhase.STREAMING) {
             handler.post { transportReconnectAttempts = 0 }
             AppSettings.setCarConnectedOnce(this)
-            if (usbMetricsArmed) {
-                // No-ops unless a USB attempt is pending, so repeated
-                // streaming snapshots still count exactly one success.
-                ConnectionMetrics.recordStreaming(this)
-                usbMetricsArmed = false
-            }
+        }
+
+        // Cable-only metrics bookkeeping.
+        if (isCableStreaming && usbMetricsArmed) {
+            // No-ops unless a USB attempt is pending, so repeated
+            // streaming snapshots still count exactly one success.
+            ConnectionMetrics.recordStreaming(this)
+            usbMetricsArmed = false
         }
     }
 
