@@ -58,7 +58,6 @@ private const val TILE_BORDER_ALPHA = 0.7f
 private const val ICON_STATUS_PULSE_HALF_MS = 600
 
 
-/** Snapshot of the radio states shown by the tiles. */
 /** Everything [ModeAndTiles] renders, grouped so the composable stays small. */
 internal data class ModeTilesUi(
     val wireless: Boolean,
@@ -69,6 +68,7 @@ internal data class ModeTilesUi(
     val onRetry: () -> Unit,
 )
 
+/** Snapshot of the radio states shown by the tiles. */
 internal data class ConnectivityState(
     val server: Boolean,
     val hotspot: Boolean,

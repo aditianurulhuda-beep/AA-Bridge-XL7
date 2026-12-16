@@ -8,11 +8,6 @@ import dev.caraalink.connection.WirelessPhase
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppSettings
 
-/**
- * LAN mode: phone and head unit on the same Wi-Fi network (home router,
- * hotspot, MiFi). The car's IP changes per network, so it is discovered each
- * time instead of remembered.
- */
 /** How long a deep-link CONNECT stays actionable after it arrives. */
 internal const val CONNECT_COMMAND_TTL_MS = 120_000L
 
@@ -37,6 +32,11 @@ internal fun resolveConnectionMode(
     else -> override
 }
 
+/**
+ * LAN mode: phone and head unit on the same Wi-Fi network (home router,
+ * hotspot, MiFi). The car's IP changes per network, so it is discovered each
+ * time instead of remembered.
+ */
 fun startLan(context: Context) {
     context.startForegroundService(
         Intent(context, UsbLinkForegroundService::class.java).setAction(UsbLinkForegroundService.ACTION_START_LAN),

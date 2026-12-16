@@ -1,6 +1,6 @@
 # AA-Bridge XL7 — Optimization Analysis
 
-*Generated from codebase review on 2026-12-16; status table refreshed again the same day after PRs #26–#33 and verified against the tree at `main` 5077a0a (including corrections where the original draft misstated code that already existed, §1.1/§5.2). §3 additionally updated for the AGP 8.7.3 / Kotlin 2.0.21 / Gradle 8.10.2 tooling upgrade.*
+*Generated from codebase review on 2026-12-16; status table refreshed again the same day after PRs #26–#33 and verified against the tree at `main` 5077a0a (including corrections where the original draft misstated code that already existed, §1.1/§5.2). §3 additionally updated for the AGP 8.7.3 / Kotlin 2.0.21 / Gradle 8.10.2 tooling upgrade. The HomeScreen extraction and rejected-item cleanup are verified against this branch — re-verify against this PR's merge commit on the next refresh.*
 
 ---
 
@@ -26,7 +26,7 @@ The codebase is well-structured for a forked project with clear separation of co
 | Dynamic bitrate adaptation | **Done (already in code; doc previously misstated it as fixed)** — push-mode lag lowers bitrate ×0.7 and restores it | `link/MirrorFramePump.kt:208-213`, `video/CarVideoEncoder.kt:34` |
 | `StateFlow` migration (`ConnectionStateHolder`) | Not started — still `object` + `@Volatile snapshot` + listeners | `connection/ConnectionState.kt:48` |
 | FGS microphone type only during an active AA session (§2.1) | **Done** — declared when the AA session comes up, dropped when it ends; standby, wireless search and the USB diagnostics never declare it | `service/UsbLinkForegroundService.kt`, `aa/AaSessionProbe.kt` |
-| Home polling: server backoff + event-driven connectivity (§2.2) | **Done** — server poll backs off 2 s → 10 s after 30 s waiting; hotspot/Bluetooth/Wi-Fi/mode refresh from `NetworkCallback` + AP/Bluetooth state broadcasts, no polling | `ui/HomeScreen.kt` |
+| Home polling: server backoff + event-driven connectivity (§2.2) | **Done** — server poll backs off 2 s → 10 s after 30 s waiting; hotspot/Bluetooth/Wi-Fi/mode refresh from `NetworkCallback` + AP/Bluetooth state broadcasts, no polling | `ui/HomePolling.kt` |
 | `DiagnosticLogger` ring buffer (§2.3) | **Done** — last 500 written lines kept in memory (`recentLines()`), cleared with the log; no UI consumer yet | `diagnostics/DiagnosticLogger.kt` |
 
 Sections below keep their original analysis; treat "Current" values marked ✅ as already changed.
@@ -56,6 +56,7 @@ Sections below keep their original analysis; treat "Current" values marked ✅ a
 | **TLS Wrap/Unwrap** | `AaTlsChannel.wrap()`/`unwrap()` synchronized on channel instance; single `SSLEngine` | **Keep the lock.** `SSLEngine` is not thread-safe for concurrent `wrap`/`unwrap`; parallelising needs one engine per direction (new handshake) — not worth it | Correctness |
 | **Frame Logging** | `AaTlsChannel.receiveMessage()` already guards video, media-audio and microphone channels (`aa/AaTlsChannel.kt:132-134`); remaining channels still log per frame via `DiagnosticLogger`'s single-thread executor (flush on queue empty) | Extend the guard to sensor/input channels if they ever become high-volume; no batching change needed | Prevents frame drops under load |
 | **Protobuf Parsing** | `AaProtobuf` hand-rolled parser; `AaServiceDiscovery.build()` writes protobuf manually | Consider `Wire` or `Protobuf Java Lite` for schema safety; current approach is fast but fragile | Maintainability, fewer wire bugs |
+| **Audio over CarbitLink wire** | CarbitLink's wire protocol carries no audio packets; AA audio already reaches the car over its own Bluetooth (`AaAudioPlayer` prefers a connected A2DP device when BT-preferred, phone speaker as forced fallback) | **Blocked — do not retry from this app.** The head unit's CarbitLink client has no audio path in its mirror protocol (native CarbitLink likewise pairs Bluetooth A2DP separately). Revisit only if a capture of native CarbitLink traffic proves the head unit accepts audio packets | Blocked upstream |
 
 ### 1.3 Wireless Discovery (LAN/Wi-Fi Direct)
 
@@ -79,8 +80,8 @@ Sections below keep their original analysis; treat "Current" values marked ✅ a
 
 | Component | Poll Interval | Optimization |
 |-----------|---------------|--------------|
-| `HomeScreen.rememberServerRunning` | `CarSession.SERVER_POLL_MS` (2s) while the server is up or newly waited-for; loop is `RESUMED`-gated via `repeatOnLifecycle` | ✅ Backoff done: after 30s of waiting for the AA server the poll interval backs off to 10s (`serverPollIntervalMs`); it returns to 2s as soon as the server is seen |
-| `HomeScreen.rememberConnectivityState` | Event-driven, no polling | ✅ Done: `ConnectivityManager.NetworkCallback` (default + Wi-Fi registrations) for station changes, plus `WIFI_AP_STATE_CHANGED` and `BluetoothAdapter.ACTION_STATE_CHANGED` broadcasts for the two inputs callbacks cannot see (the AP toggle never surfaces as a client network). Any event refreshes all four inputs. Registrations live with the composition, so changes while backgrounded are reflected on return |
+| `HomePolling.rememberServerRunning` | `CarSession.SERVER_POLL_MS` (2s) while the server is up or newly waited-for; loop is `RESUMED`-gated via `repeatOnLifecycle` | ✅ Backoff done: after 30s of waiting for the AA server the poll interval backs off to 10s (`serverPollIntervalMs`); it returns to 2s as soon as the server is seen |
+| `HomePolling.rememberConnectivityState` | Event-driven, no polling | ✅ Done: `ConnectivityManager.NetworkCallback` (default + Wi-Fi registrations) for station changes, plus `WIFI_AP_STATE_CHANGED` and `BluetoothAdapter.ACTION_STATE_CHANGED` broadcasts for the two inputs callbacks cannot see (the AP toggle never surfaces as a client network). Any event refreshes all four inputs. Registrations live with the composition, so changes while backgrounded are reflected on return |
 | `WirelessLink.rescan` | ✅ backoff 8 s → 16 s → 32 s (`#28`), reset on peer | Pause when app backgrounded — still open |
 | `AaSessionController.watchdogTick` | 5s | Already adaptive stall threshold; good |
 
