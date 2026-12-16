@@ -39,7 +39,9 @@ class AaTlsChannel(
     )
 
     private var pending = ByteArray(0)
-    private val appOut = ByteBuffer.allocate(engine.session.applicationBufferSize.coerceAtLeast(64 * 1024))
+    private val appOut = ByteBuffer.allocate(
+        engine.session.applicationBufferSize.coerceAtLeast(APP_BUFFER_BYTES),
+    )
     private val netOut = ByteBuffer.allocate(engine.session.packetBufferSize)
 
     /** Sends an ENCRYPTED control-channel message: payload is TLS-wrapped. */
@@ -108,7 +110,7 @@ class AaTlsChannel(
         val acc = ByteArrayOutputStream()
 
         while (true) {
-            val frame = readFrame()
+            val frame = AaFraming.readFrame(input)
             frames++
             if (channelId < 0) {
                 channelId = frame.channelId
@@ -147,7 +149,7 @@ class AaTlsChannel(
             // overhead) and the loop would block forever waiting for bytes that
             // already arrived.
             if (frame.isLast) break
-            if (frames > 512) error("message did not terminate after $frames frames")
+            if (frames > MAX_MESSAGE_FRAMES) error("message did not terminate after $frames frames")
         }
 
         return Message(channelId, messageType, acc.toByteArray(), frames)
@@ -205,23 +207,8 @@ class AaTlsChannel(
         return out.toByteArray()
     }
 
-    private fun readFrame(): AaFraming.Frame {
-        val header = ByteArray(2)
-        input.readFully(header)
-        val channelId = header[0].toInt() and 0xFF
-        val flags = header[1].toInt() and 0xFF
-        val frameType = flags and 0x03
-        val messageType = flags and 0x04
-        val encryption = flags and 0x08
-
-        val sizeField = if (frameType == AaFraming.FRAME_FIRST) 6 else 2
-        val sizeBytes = ByteArray(sizeField)
-        input.readFully(sizeBytes)
-        val frameSize = AaFraming.u16(sizeBytes, 0)
-        val totalSize = if (sizeField == 6) AaFraming.u32(sizeBytes, 2) else frameSize
-
-        val payload = ByteArray(frameSize)
-        if (frameSize > 0) input.readFully(payload)
-        return AaFraming.Frame(channelId, frameType, messageType, encryption, frameSize, totalSize, payload)
+    private companion object {
+        private const val APP_BUFFER_BYTES = 64 * 1024
+        private const val MAX_MESSAGE_FRAMES = 512
     }
 }

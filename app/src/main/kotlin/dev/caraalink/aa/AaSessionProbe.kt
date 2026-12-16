@@ -71,6 +71,10 @@ class AaSessionProbe(
         private const val SHUTDOWN_ACK_TIMEOUT_MS = 1_000L
         private const val MAX_UNACKED_VIDEO = 10
         private const val MAX_UNACKED_DEFAULT = 16
+        private const val VERSION_MINOR_OFFSET = 4
+        private const val VERSION_STATUS_OFFSET = 6
+        private const val VERSION_STATUS_MIN_BYTES = 8
+        private const val PING_INTERVAL_MS = 5_000L
 
         /** `{status=0}` (STATUS_SUCCESS) body shared by the auth/channel-open/binding/sensor replies. */
         internal fun statusOk(): ByteArray = AaProtobuf.Writer().int(1, 0).build()
@@ -435,8 +439,12 @@ class AaSessionProbe(
                 return false
             }
             val major = AaFraming.u16(response.payload, 2)
-            val minor = AaFraming.u16(response.payload, 4)
-            val status = if (response.payload.size >= 8) AaFraming.u16(response.payload, 6) else -1
+            val minor = AaFraming.u16(response.payload, VERSION_MINOR_OFFSET)
+            val status = if (response.payload.size >= VERSION_STATUS_MIN_BYTES) {
+                AaFraming.u16(response.payload, VERSION_STATUS_OFFSET)
+            } else {
+                -1
+            }
             logger.log("VERSION_RESPONSE $major.$minor status=$status")
 
             // --- rung 2: TLS inside encapsulated-SSL control messages ---
@@ -513,7 +521,7 @@ class AaSessionProbe(
             }
             while (keepGoing()) {
                 index++
-                if (System.currentTimeMillis() - lastPingSentAt > 5_000) {
+                if (System.currentTimeMillis() - lastPingSentAt > PING_INTERVAL_MS) {
                     lastPingSentAt = System.currentTimeMillis()
                     touchSender.sendPing(channel)
                     nightModeSender.sendIfChanged()

@@ -12,6 +12,12 @@ import javax.net.ssl.SSLServerSocket
 import javax.net.ssl.SSLSocket
 import dev.caraalink.diagnostics.closeQuietly
 
+private const val DEFAULT_MAX_LOGGED_PAYLOAD_BYTES = 64 * 1024
+private const val READ_BUFFER_BYTES = 16 * 1024
+private const val RX_LOG_EVERY_BYTES = 256 * 1024
+private const val ROLE_RETRY_DELAY_MS = 500L
+private const val LISTEN_BACKLOG = 4
+
 /**
  * TLS endpoint that speaks Android Auto's gearhead handshake using the
  * head-unit identity from [AaIdentity].
@@ -64,7 +70,7 @@ class AaTlsReceiver(
         /** How long to wait for the TLS handshake before declaring the role wrong. */
         val handshakeTimeoutMs: Int = 15_000,
         /** Cap on how much payload gets hex-dumped into the log file. */
-        val maxLoggedPayloadBytes: Int = 64 * 1024,
+        val maxLoggedPayloadBytes: Int = DEFAULT_MAX_LOGGED_PAYLOAD_BYTES,
     )
 
     companion object {
@@ -165,7 +171,7 @@ class AaTlsReceiver(
             if (!running.get()) return
             if (index > 0) {
                 logger.log("--- retrying with the other TLS role ($role)")
-                Thread.sleep(500)
+                Thread.sleep(ROLE_RETRY_DELAY_MS)
             }
             if (attemptDial(cfg, identity, role)) return
         }
@@ -215,7 +221,7 @@ class AaTlsReceiver(
         try {
             val server = identity.sslContext.serverSocketFactory.createServerSocket() as SSLServerSocket
             server.reuseAddress = true
-            server.bind(InetSocketAddress(cfg.host, cfg.port), 4)
+            server.bind(InetSocketAddress(cfg.host, cfg.port), LISTEN_BACKLOG)
             synchronized(socketLock) { serverSocket = server }
             logger.log("listening ${cfg.host}:${cfg.port} (TLS server)")
             Log.i(TAG, "listening ${cfg.host}:${cfg.port}")
@@ -287,7 +293,7 @@ class AaTlsReceiver(
 
     /** Reads and dumps; sends nothing. Everything above TLS is still UNKNOWN. */
     private fun observe(ssl: SSLSocket) {
-        val buffer = ByteArray(16 * 1024)
+        val buffer = ByteArray(READ_BUFFER_BYTES)
         var total = 0L
         var loggedPayload = 0
         val input = ssl.inputStream
@@ -312,7 +318,7 @@ class AaTlsReceiver(
                     logger.log("--- payload logging cap reached (${config.maxLoggedPayloadBytes}B), counting only")
                 }
             }
-            if (total % (256 * 1024) < n) logger.log("RX total=$total bytes")
+            if (total % RX_LOG_EVERY_BYTES < n) logger.log("RX total=$total bytes")
         }
         logger.log("observation ended, total RX=$total bytes")
     }

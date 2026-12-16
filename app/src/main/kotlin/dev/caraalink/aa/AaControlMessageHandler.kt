@@ -3,6 +3,10 @@ package dev.caraalink.aa
 import android.content.Context
 import dev.caraalink.diagnostics.DiagnosticLogger
 
+private const val LOG_BODY_BYTES = 256
+private const val AUDIO_FOCUS_RELEASE = 4L
+private const val AUDIO_FOCUS_LOSS = 3
+
 /**
  * Answers control-channel messages of the Android Auto session: service
  * discovery, ping, shutdown, audio focus and navigation focus. State stays in
@@ -27,7 +31,7 @@ internal class AaControlMessageHandler(
             "MESSAGE ${AaFraming.controlMessageName(id ?: -1)} " +
                 "(${body.size}B, ${message.frames} frame(s))",
         )
-        logger.logBytes("RXBODY", body, minOf(body.size, 256))
+        logger.logBytes("RXBODY", body, minOf(body.size, LOG_BODY_BYTES))
         when (id) {
             AaFraming.MSG_SERVICE_DISCOVERY_REQUEST -> {
                 AaServiceDiscovery.decodeDiscoveryRequest(body, logger)
@@ -74,7 +78,7 @@ internal class AaControlMessageHandler(
                 // openauto's AndroidAutoEntity::onAudioFocusRequest(): release -> LOSS(3),
                 // anything else -> GAIN(1). AudioFocusNotification.focus_state = 1.
                 val requestType = AaProtobuf.parse(body).firstOrNull { it.number == 1 }?.varint
-                val focusState = if (requestType == 4L) 3 else 1
+                val focusState = if (requestType == AUDIO_FOCUS_RELEASE) AUDIO_FOCUS_LOSS else 1
                 logger.log("RX AUDIO_FOCUS_REQUEST type=$requestType -> focus_state=$focusState")
                 val notification = AaProtobuf.Writer().int(1, focusState).build()
                 channel.sendControlEncrypted(AaFraming.MSG_AUDIO_FOCUS_NOTIFICATION, notification)

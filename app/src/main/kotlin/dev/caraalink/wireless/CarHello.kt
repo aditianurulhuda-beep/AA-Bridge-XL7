@@ -19,17 +19,25 @@ object CarHello {
     // (".debug") so the two variants can coexist on one device.
     const val APP_PACKAGE = "com.aditianurulhuda.aaxl7"
 
+    private const val HEADER_BYTES = 16
+    private const val SEND_ATTEMPTS = 10
+    private const val CONNECT_TIMEOUT_MS = 3000
+    private const val RETRY_DELAY_MS = 1000L
+    private const val READ_TIMEOUT_MS = 5000
+    private const val REPLY_BUFFER_BYTES = 4096
+
     fun packet(packageName: String): ByteArray {
         // Package names are [A-Za-z0-9._] only, so no JSON escaping is needed.
         val body = """{"phoneType":"Android","packageName":"$packageName"}""".toByteArray()
-        val total = 16 + body.size
+        val total = HEADER_BYTES + body.size
         return ByteBuffer.allocate(total).order(ByteOrder.LITTLE_ENDIAN)
             .putInt(REQUEST).putInt(total).putInt(REQUEST xor total).putInt(0).put(body).array()
     }
 
     /** The command of a reply, or null when fewer than the 16 header bytes arrived. */
     fun answerCommand(reply: ByteArray, length: Int): Int? =
-        if (length < 16) null else ByteBuffer.wrap(reply, 0, 16).order(ByteOrder.LITTLE_ENDIAN).getInt(0)
+        if (length < HEADER_BYTES) null
+        else ByteBuffer.wrap(reply, 0, HEADER_BYTES).order(ByteOrder.LITTLE_ENDIAN).getInt(0)
 
     /**
      * True when the car answered with [ANSWER]. Retries only a failed connect, 10 times 1 s apart,
@@ -44,22 +52,22 @@ object CarHello {
     ): Boolean {
         val packet = packet(packageName)
         var lastError: IOException? = null
-        repeat(10) {
+        repeat(SEND_ATTEMPTS) {
             val s = Socket()
             try {
                 if (local != null) s.bind(InetSocketAddress(local, 0))
-                s.connect(InetSocketAddress(host, port), 3000)
+                s.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS)
             } catch (e: IOException) {
                 lastError = e
                 s.closeQuietly()
-                Thread.sleep(1000)
+                Thread.sleep(RETRY_DELAY_MS)
                 return@repeat
             }
             return s.use {
                 runCatching {
-                    it.soTimeout = 5000
+                    it.soTimeout = READ_TIMEOUT_MS
                     it.getOutputStream().write(packet)
-                    val reply = ByteArray(4096)
+                    val reply = ByteArray(REPLY_BUFFER_BYTES)
                     answerCommand(reply, it.getInputStream().read(reply)) == ANSWER
                 }.getOrDefault(false)
             }
