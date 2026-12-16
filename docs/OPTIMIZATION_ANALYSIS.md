@@ -205,7 +205,7 @@ Done since the first draft of this section:
 | Area | Current | Recommendation |
 |------|---------|----------------|
 | **TLS Certificates** | Hardcoded in `assets/aa/headunit.crt/key` (from aasdk) | **Not pursued (telaah, 2026-12-16)**: certs come from upstream aasdk — a wrong pin breaks head-unit compatibility, and the LAN/USB-only threat model does not justify it. Annual rotation likewise not planned |
-| **Network** | Cleartext TCP for mirror channels (10920/10921/10922) | Acceptable (local USB/LAN only); document threat model |
+| **Network** | Cleartext TCP for mirror channels (10920/10921/10922) | Acceptable (local USB/LAN only); threat model documented in `docs/THREAT_MODEL.md` |
 | **Debug APK** | Signed with committed `debug.keystore` | Intentional (shared signature); document |
 | **Release Signing** | `keystore.properties` + `.jks` gitignored | ✅ enforced by the tag-push guard in `.github/workflows/release.yml` |
 | **Exportable Components** | `MainActivity` exported + USB accessory filter | Minimal; `StandbyTrampolineActivity` not exported |
