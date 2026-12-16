@@ -216,6 +216,12 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
             ConnectionMetrics.recordStreaming(this)
             usbMetricsArmed = false
         }
+
+        // Refresh home-screen widget when connection phase changes so the
+        // Connect/Disconnect button stays in sync with the live link state.
+        if (previousPhase != snapshot.phase) {
+            dev.caraalink.widget.WidgetUpdater.refreshAll(this)
+        }
     }
 
     /**
