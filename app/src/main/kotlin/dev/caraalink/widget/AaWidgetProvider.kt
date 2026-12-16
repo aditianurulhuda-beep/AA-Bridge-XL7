@@ -80,7 +80,7 @@ class AaWidgetProvider : AppWidgetProvider() {
 
             // --- Kiri: AA Server (selalu redirect ke pengaturan Android Auto) ---
             views.setInt(
-                R.id.btn_aa_server,
+                R.id.circle_aa_server,
                 "setBackgroundResource",
                 R.drawable.widget_button_circle_primary,
             )
@@ -112,7 +112,7 @@ class AaWidgetProvider : AppWidgetProvider() {
                     false,
                 )
             }
-            views.setInt(R.id.btn_connect, "setBackgroundResource", connectBgRes)
+            views.setInt(R.id.circle_connect, "setBackgroundResource", connectBgRes)
             views.setTextViewText(R.id.text_connect, context.getString(connectTextRes))
 
             // --- PendingIntents ---

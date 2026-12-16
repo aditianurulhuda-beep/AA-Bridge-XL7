@@ -3,8 +3,10 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="horizontal"
-    android:padding="4dp"
-    android:gravity="center">
+    android:padding="0dp"
+    android:gravity="center"
+    android:clipToPadding="true"
+    android:clipChildren="true">
 
     <!-- Kiri: Tombol AA Server -->
     <LinearLayout
@@ -14,12 +16,17 @@
         android:orientation="vertical"
         android:gravity="center"
         android:clickable="true"
-        android:focusable="true">
+        android:focusable="true"
+        android:clipToPadding="true"
+        android:clipChildren="true">
 
         <FrameLayout
-            android:layout_width="60dp"
-            android:layout_height="60dp"
-            android:background="@drawable/widget_button_circle_primary">
+            android:id="@+id/circle_aa_server"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:background="@drawable/widget_button_circle_primary"
+            android:clipToPadding="true"
+            android:clipChildren="true">
 
             <ImageView
                 android:id="@+id/icon_aa_server"
@@ -42,7 +49,7 @@
     <!-- Pemisah vertikal -->
     <ImageView
         android:layout_width="1dp"
-        android:layout_height="40dp"
+        android:layout_height="44dp"
         android:layout_margin="4dp"
         android:src="@drawable/widget_divider_vertical" />
 
@@ -54,12 +61,17 @@
         android:orientation="vertical"
         android:gravity="center"
         android:clickable="true"
-        android:focusable="true">
+        android:focusable="true"
+        android:clipToPadding="true"
+        android:clipChildren="true">
 
         <FrameLayout
-            android:layout_width="60dp"
-            android:layout_height="60dp"
-            android:background="@drawable/widget_button_circle_secondary">
+            android:id="@+id/circle_connect"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:background="@drawable/widget_button_circle_secondary"
+            android:clipToPadding="true"
+            android:clipChildren="true">
 
             <ImageView
                 android:id="@+id/icon_connect"
