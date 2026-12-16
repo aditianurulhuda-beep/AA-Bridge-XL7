@@ -1,6 +1,6 @@
 # AA-Bridge XL7 — Optimization Analysis
 
-*Generated from codebase review on 2026-12-16; status table refreshed again the same day after PRs #26–#33 and verified against the tree at `main` 5077a0a (including corrections where the original draft misstated code that already existed, §1.1/§5.2). §3 additionally updated for the AGP 8.7.3 / Kotlin 2.0.21 / Gradle 8.10.2 tooling upgrade. The HomeScreen extraction has since merged (PR #38, `main` d1d9f25) and is verified in the tree (423 lines). Two further items — the `LanLink` probe pool reduction (§1.3) and pausing `WirelessLink` scanning while backgrounded (§2.2) — were evaluated and rejected by the owner on 2026-12-16; they are recorded as deliberately not done below so they are not re-proposed.*
+*Generated from codebase review on 2026-12-16; status table refreshed again the same day after PRs #26–#33 and verified against the tree at `main` 5077a0a (including corrections where the original draft misstated code that already existed, §1.1/§5.2). §3 additionally updated for the AGP 8.7.3 / Kotlin 2.0.21 / Gradle 8.10.2 tooling upgrade. The HomeScreen extraction has since merged (PR #38, `main` d1d9f25) and is verified in the tree (423 lines). Two further items — the `LanLink` probe pool reduction (§1.3) and pausing `WirelessLink` scanning while backgrounded (§2.2) — were evaluated and rejected by the owner on 2026-12-16; they are recorded as deliberately not done below so they are not re-proposed. The remaining open items were likewise re-triaged the same day: only the `StateFlow` migration (§4.3), the retained testing items (§4.2), and the two cheap security items (§6) stay open as planned work; everything else is marked rejected/deferred in place.*
 
 ---
 
@@ -20,6 +20,9 @@ The codebase is well-structured for a forked project with clear separation of co
 | `WirelessLink` rescan exponential backoff | **Done** — `#28`, 8 s → 16 s → 32 s, reset on peer | `wireless/WirelessLink.kt` |
 | `LanLink` subnet probe 8 → 4 threads | **Rejected (owner, 2026-12-16)** — deliberately not done: halving the pool roughly doubles worst-case probe time (254 hosts × 400 ms timeout ≈ 25.6 s vs the 20 s latch cap), so tail-of-subnet hosts would go unprobed on the mDNS-failure fallback path, for a negligible battery saving. Pool stays at 8 | `wireless/LanLink.kt:135` |
 | Pause `WirelessLink` scanning while backgrounded (§2.2) | **Rejected (owner, 2026-12-16)** — deliberately not done: discovery is owned by the foreground service, and "tap Connect, lock the phone, car connects itself" is the core flow; pausing on background would stall it until the app is reopened, for a small battery saving (rescan already backs off to 32 s) | `wireless/WirelessLink.kt:79-86` |
+| Share single `NsdManager` discovery (§1.3) | **Rejected (telaah, 2026-12-16)** — `lanMode` is exclusive per attempt (`restartLanScan` XOR `restartWirelessScan`), so the two discoveries never run concurrently and sharing saves nothing | `service/WirelessSessionController.kt` |
+| Dynamic `KEY_I_FRAME_INTERVAL` (§1.1) | **Rejected (telaah, 2026-12-16)** — fixed 3 s retained: no measurable user benefit (static frames already handled by the 500 ms repeat), scene-change detection adds frame analysis, and live `setParameters` support varies by OEM codec | `video/CarVideoEncoder.kt:56` |
+| Callback chain → coroutines `Channel`/`Flow` (§4.3) | **Rejected (telaah, 2026-12-16)** — the `AaSessionController → AaSessionProbe → AaTlsChannel → AaFraming` chain is the session critical path; refactor risk with hardware-only validation and no user benefit | `link/AaSessionController.kt` |
 | Gradle `parallel` + `caching` + configuration cache | **Done** — `#32`, all enabled; tooling upgraded (AGP 8.7.3 / Kotlin 2.0.21 + built-in Compose plugin / Gradle 8.10.2); remote HTTP build cache wired in settings (activates via `BUILD_CACHE_URL`, dormant until a cache server is configured); CI gains a separate `~/.android/build-cache` cache and an offline-resolution job | `gradle.properties:4-6`, `settings.gradle.kts`, `.github/workflows/android-ci.yml` |
 | Cache Robolectric `android-all` in CI | **Done** — `#31`, `~/.m2/repository/org/robolectric` cached in the Unit Tests job | `.github/workflows/android-ci.yml:72-80` |
 | Extract `HomeScreen` (~1358 lines) | **Done** — split into `HomePolling.kt`, `HomeAutoStart.kt`, `PrereqFlowState.kt`, `HomeRing.kt`, `HomeModeTiles.kt`, `HomeActions.kt`, `HomeConnection.kt`; `HomeScreen.kt` now holds only the `HomeScreen` composable (423 lines) | `ui/HomeScreen.kt` (+ the seven files above) |
@@ -40,7 +43,7 @@ Sections below keep their original analysis; treat "Current" values marked ✅ a
 
 | Area | Current | Optimization | Impact |
 |------|---------|--------------|--------|
-| **Encoder** | `CarVideoEncoder` uses `MediaCodec` async callback with `KEY_REPEAT_PREVIOUS_FRAME_AFTER=500ms` (was 100ms); `KEY_I_FRAME_INTERVAL` is fixed at 3 s; `KEY_LOW_LATENCY=1` is set | Dynamic `KEY_I_FRAME_INTERVAL` (3s → 1-2s on scene change) still open. Do **not** re-add `KEY_PRIORITY`/`KEY_OPERATING_RATE`: 1.2.0 shipped them, two users' encoders then never produced a frame and the car hung on initializing (`CarVideoEncoder.kt:67-68`) | Lower latency, fewer stalls |
+| **Encoder** | `CarVideoEncoder` uses `MediaCodec` async callback with `KEY_REPEAT_PREVIOUS_FRAME_AFTER=500ms` (was 100ms); `KEY_I_FRAME_INTERVAL` is fixed at 3 s; `KEY_LOW_LATENCY=1` is set | Dynamic `KEY_I_FRAME_INTERVAL` (3s → 1-2s on scene change) **rejected (telaah, 2026-12-16)** — no measurable benefit over the fixed 3 s + 500 ms repeat, and live parameter changes are OEM-dependent. Do **not** re-add `KEY_PRIORITY`/`KEY_OPERATING_RATE`: 1.2.0 shipped them, two users' encoders then never produced a frame and the car hung on initializing (`CarVideoEncoder.kt:67-68`) | Lower latency, fewer stalls |
 | **Decoder** | `AaVideoDecoder` already uses `MediaCodec.Callback.onInputBufferAvailable` (no polling) | — | Done in `#27` |
 | **Frame Pump** | Both modes already exist: pull (car requests frames, `wantFps == 0`) and push (car streams, backlog/bitrate handling) | — | Done (already in code; doc previously described pull-only) |
 | **Surface Swaps** | `CarDisplay.attach()` reuses the VirtualDisplay (`resize()` + new surface) when one exists; `CarSession.onCaptureConfig` skips the encoder rebuild entirely when the `CaptureConfig` (a `data class`) and bitrate are unchanged | — | Done (already in code) |
@@ -56,14 +59,14 @@ Sections below keep their original analysis; treat "Current" values marked ✅ a
 |------|---------|--------------|--------|
 | **TLS Wrap/Unwrap** | `AaTlsChannel.wrap()`/`unwrap()` synchronized on channel instance; single `SSLEngine` | **Keep the lock.** `SSLEngine` is not thread-safe for concurrent `wrap`/`unwrap`; parallelising needs one engine per direction (new handshake) — not worth it | Correctness |
 | **Frame Logging** | `AaTlsChannel.receiveMessage()` already guards video, media-audio and microphone channels (`aa/AaTlsChannel.kt:132-134`); remaining channels still log per frame via `DiagnosticLogger`'s single-thread executor (flush on queue empty) | Extend the guard to sensor/input channels if they ever become high-volume; no batching change needed | Prevents frame drops under load |
-| **Protobuf Parsing** | `AaProtobuf` hand-rolled parser; `AaServiceDiscovery.build()` writes protobuf manually | Consider `Wire` or `Protobuf Java Lite` for schema safety; current approach is fast but fragile | Maintainability, fewer wire bugs |
+| **Protobuf Parsing** | `AaProtobuf` hand-rolled parser; `AaServiceDiscovery.build()` writes protobuf manually | **Deferred (telaah, 2026-12-16)** — `Wire`/`Protobuf Java Lite` migration not worth it near-term: parser is small (108 lines), discovery build is a once-per-session cold path covered by `Aa*Test`, and migration means reverse-engineering the aasdk schema with real head-unit wire-compat risk. Revisit only if wire bugs recur | — |
 | **Audio over CarbitLink wire** | CarbitLink's wire protocol carries no audio packets; AA audio already reaches the car over its own Bluetooth (`AaAudioPlayer` prefers a connected A2DP device when BT-preferred, phone speaker as forced fallback) | **Blocked — do not retry from this app.** The head unit's CarbitLink client has no audio path in its mirror protocol (native CarbitLink likewise pairs Bluetooth A2DP separately). Revisit only if a capture of native CarbitLink traffic proves the head unit accepts audio packets | Blocked upstream |
 
 ### 1.3 Wireless Discovery (LAN/Wi-Fi Direct)
 
 | Area | Current | Optimization | Impact |
 |------|---------|--------------|--------|
-| **mDNS** | `LanLink` + `WirelessLink` each run independent `NsdManager` discovery (separate listeners). Since `#33`, a LAN session's streamed address is cached scoped to its network (`CarAddressCache`) and re-resolved on address change (`NetworkWatcher`) | Share single `NsdManager` discovery across both paths still open; continuous background discovery deliberately not used (battery) | Faster reconnect, less battery |
+| **mDNS** | `LanLink` + `WirelessLink` each run independent `NsdManager` discovery (separate listeners). Since `#33`, a LAN session's streamed address is cached scoped to its network (`CarAddressCache`) and re-resolved on address change (`NetworkWatcher`) | **Rejected (telaah, 2026-12-16)**: sharing one `NsdManager` saves nothing — `lanMode` picks exactly one path per attempt, so the discoveries never overlap. Continuous background discovery deliberately not used (battery) | — |
 | **Subnet Probe** | `LanLink.probeSubnet()` spawns 8 threads × 254 addresses = 2032 sockets with 400ms timeout | **Rejected (owner, 2026-12-16)**: reducing parallelism to 4 doubles worst-case probe time past the 20 s latch cap (≈25.6 s), leaving tail-of-subnet hosts unprobed on the mDNS-failure fallback, for negligible battery saving. `isReachable()` pre-filter also not pursued (ICMP often blocked, adds sequential delay). Stop-early via `AtomicBoolean` already in place | — |
 | **Wi-Fi Direct** | `WirelessLink` rescans with exponential backoff 8 s → 16 s → 32 s (`RESCAN_MS`/`RESCAN_MAX_MS`), reset on peer | **Rejected (owner, 2026-12-16)**: pausing scanning while backgrounded breaks the core flow (tap Connect → lock phone → car connects via the foreground service) for a small battery saving; discovery is service-owned, not UI-owned. See §2.2 | — |
 
@@ -90,7 +93,7 @@ Sections below keep their original analysis; treat "Current" values marked ✅ a
 
 - `DiagnosticLogger` writes every log line to disk via single-thread executor (flushes when the queue empties)
 - **Optimization**:
-  - ✅ In-memory ring buffer (last 500 written lines, file order) for immediate UI display — `DiagnosticLogger.recentLines()`, cleared together with `clearAll()`. No UI consumes it yet
+  - ✅ In-memory ring buffer (last 500 written lines, file order) for immediate UI display — `DiagnosticLogger.recentLines()`, cleared together with `clearAll()`. No UI consumes it yet — **deferred (telaah, 2026-12-16)**: build a consumer only when a debug screen actually needs it
   - Batch flush every 1s or 4KB (already flushes on queue empty)
   - Compress old logs automatically (already zips on share)
 
@@ -127,7 +130,7 @@ plugins {
 and a `build` job that fails unless every one of them succeeded.
 
 Remaining:
-- Provision an HTTP build-cache server and set the `BUILD_CACHE_URL` repository variable (wiring is in place; push is enabled only on `main` pushes)
+- **Deferred (telaah, 2026-12-16)**: provision an HTTP build-cache server and set the `BUILD_CACHE_URL` repository variable only if CI time becomes a proven pain (wiring is in place; push is enabled only on `main` pushes) — owner/infra decision, no code work pending
 
 Done since the first draft of this section:
 - ✅ `~/.android/build-cache` is cached separately from the Gradle cache (`actions/cache`, Assemble Debug job)
@@ -141,7 +144,7 @@ Done since the first draft of this section:
 ### 3.3 Dead Code Detection
 
 - `detektMain` runs `UnusedPrivateMember/Property/Parameter/Class` — good
-- **Gap**: No unused `internal`/`public` detection; no unused resource detection (lint does this)
+- **Gap (accepted, telaah 2026-12-16)**: no unused `internal`/`public` detection planned — `detektMain` private-member coverage plus lint's unused-resource detection are sufficient for this codebase size
 - Add `lint` rule `UnusedResources` (already runs via `lint` task)
 
 ---
@@ -153,29 +156,29 @@ Done since the first draft of this section:
 | File | Lines | Extraction Candidates |
 |------|-------|----------------------|
 | `HomeScreen.kt` | ~~1358~~ → 423 | ✅ Extracted: `PrereqFlowState.kt`, `HomeModeTiles.kt`, `HomeRing.kt`, `HomeActions.kt`, `HomeAutoStart.kt` (plus `HomePolling.kt`, `HomeConnection.kt`) |
-| `CarSession.kt` | 426 | `CarSessionReconnect`, `CarSessionVideo`, `CarSessionInput` |
-| `AaSessionController.kt` | 360 | `AaWatchdog`, `AaServerPoll`, `AaSurfaceManager` |
-| `AaServiceDiscovery.kt` | 419 | `AaResolutionPicker`, `AaConfigBuilder`, `AaMarginCalculator` |
-| `AppSettings.kt` | 521 | `VideoSettings`, `AudioSettings`, `NetworkSettings`, `LanguageSettings` |
+| `CarSession.kt` | 426 | No planned extraction — opportunistic only (telaah, 2026-12-16): session-lifecycle core, extraction risk outweighs navigability gain. Candidates if ever touched: `CarSessionReconnect`, `CarSessionVideo`, `CarSessionInput` |
+| `AaSessionController.kt` | 360 | No planned extraction — opportunistic only (telaah, 2026-12-16). Candidates if ever touched: `AaWatchdog`, `AaServerPoll`, `AaSurfaceManager` |
+| `AaServiceDiscovery.kt` | 419 | No planned extraction — opportunistic only (telaah, 2026-12-16). Candidates if ever touched: `AaResolutionPicker`, `AaConfigBuilder`, `AaMarginCalculator` |
+| `AppSettings.kt` | 521 | No planned extraction — opportunistic only (telaah, 2026-12-16); split is mechanical but churns many callers. Candidates if ever touched: `VideoSettings`, `AudioSettings`, `NetworkSettings`, `LanguageSettings` |
 
 ### 4.2 Testing Gaps
 
 | Area | Current Coverage | Missing |
 |------|------------------|---------|
-| **Video Pipeline** | Unit tests for encoder/decoder config | Integration test with fake `Surface`/`MediaCodec` |
-| **Wireless** | `LanLinkTest`, `WirelessLink` unit tests | End-to-end with fake `NsdManager`/`WifiP2pManager` |
-| **AA Session** | Many `Aa*Test` files | Full handshake replay test (recorded pcaps) |
-| **UI** | Robolectric + Compose smoke tests | Screenshot tests (Paparazzi/PixelPerfect) |
-| **Reconnect Logic** | `CarSessionReconnectTest`, `CarSessionWatchdogTest` | Chaos testing (network drop, car power cycle) |
+| **Video Pipeline** | Unit tests for encoder/decoder config | Integration test with fake `Surface`/`MediaCodec` — **not planned (telaah, 2026-12-16)**: high fake-surface effort, uncertain signal over device testing |
+| **Wireless** | `LanLinkTest`, `WirelessLink` unit tests | End-to-end with fake `NsdManager`/`WifiP2pManager` — **retained as worth it**: the wireless paths are otherwise hardware-only |
+| **AA Session** | Many `Aa*Test` files | Full handshake replay test (recorded pcaps) — **retained as worth it**: highest-value gap; catches protocol regressions without a head unit (effort is infra, tracked here and in §9) |
+| **UI** | Robolectric + Compose smoke tests | Screenshot tests (Paparazzi/PixelPerfect) — **not planned (telaah, 2026-12-16)**: low value for a utility app with smoke coverage |
+| **Reconnect Logic** | `CarSessionReconnectTest`, `CarSessionWatchdogTest` | Chaos testing (network drop, car power cycle) — **not planned (telaah, 2026-12-16)**: device/manual territory; unit coverage above is the retained investment |
 
 ### 4.3 Architecture Debt
 
 | Pattern | Location | Issue |
 |---------|----------|-------|
-| **God Object** | `CarSession` (426 lines) | Owns transport, encoder, display, AA controller, reconnect, PXC, features |
+| **God Object** | `CarSession` (426 lines) | Owns transport, encoder, display, AA controller, reconnect, PXC, features — **no planned split (telaah, 2026-12-16)**; see §4.1 |
 | **Shared Mutable State** | `ConnectionStateHolder` (object, still listener-based — not yet migrated) | Process-wide singleton; hard to test; use `StateFlow`/`SharedFlow` |
-| **Callback Hell** | `AaSessionController` → `AaSessionProbe` → `AaTlsChannel` → `AaFraming` | Deep callback chains; consider coroutines `Channel`/`Flow` |
-| **Manual Protobuf** | `AaServiceDiscovery.build()`, `AaDiscoveryServices` | Error-prone; schema drift risk |
+| **Callback Hell** | `AaSessionController` → `AaSessionProbe` → `AaTlsChannel` → `AaFraming` | **Rejected (telaah, 2026-12-16)**: session critical path — coroutines `Channel`/`Flow` rewrite has hardware-only validation risk and no user benefit |
+| **Manual Protobuf** | `AaServiceDiscovery.build()`, `AaDiscoveryServices` | **Deferred (telaah, 2026-12-16)** — see §1.2; revisit only if wire bugs recur |
 
 ---
 
@@ -194,7 +197,7 @@ Done since the first draft of this section:
 ### 5.3 Auto-Start Reliability
 
 - **Current**: `rememberAutoStartOnNetwork` + `rememberAutoStartOnHotspotTurnedOn` (in `HomeAutoStart.kt`, called only from `HomeScreen`) — still not moved
-- **Optimization**: Move to `StandbyWatcher`/`UsbLinkForegroundService` so it works when app closed (already has `StandbyBootReceiver`)
+- **Optimization**: Move to `StandbyWatcher`/`UsbLinkForegroundService` so it works when app closed (already has `StandbyBootReceiver`) — **deferred (telaah, 2026-12-16)**: `StandbyWatcher` already triggers a LAN search when the network returns (its own idle/cooldown/server/Bluetooth/gateway/budget gates), covering the app-closed case for standby-armed users. The UI auto-start additionally gates on the Compose prereq `READY` state, which a service cannot see. Unifying the two trigger paths is a product decision, not planned optimization work
 
 ---
 
@@ -202,7 +205,7 @@ Done since the first draft of this section:
 
 | Area | Current | Recommendation |
 |------|---------|----------------|
-| **TLS Certificates** | Hardcoded in `assets/aa/headunit.crt/key` (from aasdk) | Pin cert SHA-256 in code; rotate annually |
+| **TLS Certificates** | Hardcoded in `assets/aa/headunit.crt/key` (from aasdk) | **Not pursued (telaah, 2026-12-16)**: certs come from upstream aasdk — a wrong pin breaks head-unit compatibility, and the LAN/USB-only threat model does not justify it. Annual rotation likewise not planned |
 | **Network** | Cleartext TCP for mirror channels (10920/10921/10922) | Acceptable (local USB/LAN only); document threat model |
 | **Debug APK** | Signed with committed `debug.keystore` | Intentional (shared signature); document |
 | **Release Signing** | `keystore.properties` + `.jks` gitignored | Good; add `signingConfig` validation in CI |
@@ -221,7 +224,7 @@ Done since the first draft of this section:
 | **P2** | Add background mDNS cache for wireless | Medium | High (reconnect speed) | Feature | ✅ `#33` — via `CarAddressCache` + `NetworkWatcher`, no continuous listener (battery) |
 | **P2** | Dynamic bitrate adaptation | Medium | Medium (video quality) | Feature | ✅ already in code (push-mode reaction in `MirrorFramePump`) |
 | **P2** | Migrate `ConnectionStateHolder` to `StateFlow` | Medium | Medium (testability) | Architecture | open |
-| **P3** | Protobuf schema (Wire/Protobuf Lite) | High | Low (maintainability) | Code Quality | open |
+| **P3** | Protobuf schema (Wire/Protobuf Lite) | High | Low (maintainability) | Code Quality | **deferred (telaah, 2026-12-16)** — see §1.2 |
 | **P3** | Audio over Bluetooth to car | High | High (UX) | Feature | ✅ already in code — `AaAudioPlayer` routes to the car's A2DP when BT-preferred (not over the CarbitLink wire) |
 
 ---
@@ -240,6 +243,8 @@ Done since the first draft of this section:
 
 ## 9. Long-Term Strategic Items
 
+*Out of scope per telaah (2026-12-16): none of these are planned work for this app. They are retained below only as a record of options considered and set aside. The one exception is headless pcap CI testing, which is the same investment as the retained §4.2 handshake-replay item.*
+
 | Item | Description | Blocker |
 |------|-------------|---------|
 | **Kotlin 2.0 + Compose Compiler** | Faster compilation, better diagnostics | ✅ Done — Kotlin 2.0.21 with the built-in Compose plugin on AGP 8.7.3 (the former AGP 8.7+ blocker is resolved) |
@@ -253,6 +258,8 @@ Done since the first draft of this section:
 ## 10. Metrics to Track
 
 Add to `PerfStats` (already exists) and export via diagnostics:
+
+*Deferred (telaah, 2026-12-16): `PerfStats` already tracks fps/kbps/dropped frames/reconnects/decoder misses and `ConnectionMetrics` tracks attempts/retries/streaming. The unmeasured rows below (touch latency, p99 frame time, battery drain, build time) get instrumentation only if tester reports show a real latency/battery problem — no speculative instrumentation planned.*
 
 | Metric | Current | Target |
 |--------|---------|--------|
