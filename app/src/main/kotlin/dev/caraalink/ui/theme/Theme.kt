@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.Lifecycle
@@ -110,28 +111,33 @@ private fun <T> rememberSharedPreference(
     return state.value
 }
 
+/** Whether [this] mode resolves to the dark palette under [configuration]. */
+fun AppSettings.ThemeMode.isDarkTheme(configuration: Configuration): Boolean = when (this) {
+    AppSettings.ThemeMode.DARK -> true
+    AppSettings.ThemeMode.LIGHT -> false
+    AppSettings.ThemeMode.SYSTEM ->
+        configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+}
+
+/**
+ * The dark/light choice currently in effect, for callers outside composition
+ * (for example the activity's system bar style).
+ */
+fun isDarkTheme(context: Context, configuration: Configuration): Boolean =
+    AppSettings.themeMode(context).isDarkTheme(configuration)
+
 @Composable
 fun AaBridgeTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
+    // LocalConfiguration updates on onConfigurationChanged (the activity is not
+    // recreated for uiMode), so SYSTEM mode follows a live day/night switch.
+    val configuration = LocalConfiguration.current
     val themeMode = rememberSharedPreference(
         context = context,
         key = PreferenceKeys.THEME_MODE,
-        read = { prefs ->
-            when (prefs.getString(PreferenceKeys.THEME_MODE, "system")) {
-                "light" -> AppSettings.ThemeMode.LIGHT
-                "dark" -> AppSettings.ThemeMode.DARK
-                else -> AppSettings.ThemeMode.SYSTEM
-            }
-        }
+        read = { prefs -> AppSettings.themeMode(prefs) }
     )
-    val isSystemDark =
-        context.resources.configuration.uiMode.and(Configuration.UI_MODE_NIGHT_MASK) ==
-        Configuration.UI_MODE_NIGHT_YES
-    val useDark = when (themeMode) {
-        AppSettings.ThemeMode.DARK -> true
-        AppSettings.ThemeMode.LIGHT -> false
-        AppSettings.ThemeMode.SYSTEM -> isSystemDark
-    }
+    val useDark = themeMode.isDarkTheme(configuration)
     val scheme = if (useDark) DarkScheme else LightScheme
     // Screens read colours through the composable `Dash` accessor, so which
     // palette we install here decides the whole dashboard's look.

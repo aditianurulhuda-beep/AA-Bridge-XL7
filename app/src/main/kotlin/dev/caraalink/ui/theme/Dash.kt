@@ -36,6 +36,14 @@ internal interface DashColors {
     val GlowTeal: Color
     val GlowAmber: Color
     val GlowIdle: Color
+    // Status ring: the dashboard's metal bezel/disc plus the pulsing grey stop.
+    val RingPulse: Color
+    val RingBezel1: Color
+    val RingBezel2: Color
+    val RingBorder1: Color
+    val RingBorder2: Color
+    val RingDisc1: Color
+    val RingDisc2: Color
 }
 
 /** "Savanna Ivory" palette: warm ivory background, khaki accent, charcoal text. */
@@ -60,6 +68,13 @@ internal object SavannaIvory : DashColors {
     override val GlowTeal = Tile
     override val GlowAmber = Color(0xFFF5E6D0)
     override val GlowIdle = Color(0xFFF0E8D5)
+    override val RingPulse = Color(0xFF9CA3AF)
+    override val RingBezel1 = Color(0xFF6E6A60)
+    override val RingBezel2 = Color(0xFF4A463C)
+    override val RingBorder1 = Color(0xFF8D887C)
+    override val RingBorder2 = Color(0xFF33302A)
+    override val RingDisc1 = Color(0xFF4A4A4A)
+    override val RingDisc2 = Color(0xFF1F1F1F)
 }
 
 /** "Google Maps Night" palette: deep blue-grey backgrounds, teal accents, warm highlights. */
@@ -84,6 +99,14 @@ internal object GoogleMapsNight : DashColors {
     override val GlowTeal = Color(0xFF00695C)
     override val GlowAmber = Color(0xFF5D4037)
     override val GlowIdle = Color(0xFF2C3038)
+    // Cooler metal so the ring does not read as warm brass on the night palette.
+    override val RingPulse = Color(0xFF9AA0A6)
+    override val RingBezel1 = Color(0xFF3A3F47)
+    override val RingBezel2 = Color(0xFF22262C)
+    override val RingBorder1 = Color(0xFF565C66)
+    override val RingBorder2 = Color(0xFF14171A)
+    override val RingDisc1 = Color(0xFF2C3038)
+    override val RingDisc2 = Color(0xFF121518)
 }
 
 /** The palette [AaBridgeTheme] installs for the current theme mode. */

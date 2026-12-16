@@ -86,13 +86,6 @@ private const val RING_PULSE_HALF_MS = 600
 private const val RING_PRESS_MS = 90
 private const val RING_PRESS_SCALE = 0.96f
 private const val RING_REST_SCALE = 1f
-private val RING_GRAY = Color(0xFF9CA3AF)
-private val RING_BEZEL_COLOR_1 = Color(0xFF6E6A60)
-private val RING_BEZEL_COLOR_2 = Color(0xFF4A463C)
-private val RING_BORDER_COLOR_1 = Color(0xFF8D887C)
-private val RING_BORDER_COLOR_2 = Color(0xFF33302A)
-private val RING_DISC_COLOR_1 = Color(0xFF4A4A4A)
-private val RING_DISC_COLOR_2 = Color(0xFF1F1F1F)
 
 /** The dashboard's soft light behind the ring; its colour follows the status. */
 @Composable
@@ -121,8 +114,8 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
         label = "pulse",
     )
     // Searching: red <-> gray; connecting: gray <-> green.
-    val searchingColor = lerp(Dash.Alert, RING_GRAY, pulse)
-    val connectingColor = lerp(RING_GRAY, Dash.Success, pulse)
+    val searchingColor = lerp(Dash.Alert, Dash.RingPulse, pulse)
+    val connectingColor = lerp(Dash.RingPulse, Dash.Success, pulse)
     // Push-button feel: the whole ring dips briefly while pressed.
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -155,13 +148,13 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
         modifier = modifier
             .size(RING_BEZEL_DIAMETER)
             .background(
-                Brush.radialGradient(listOf(RING_BEZEL_COLOR_1, RING_BEZEL_COLOR_2)),
+                Brush.radialGradient(listOf(Dash.RingBezel1, Dash.RingBezel2)),
                 CircleShape
             )
             .border(
                 BorderStroke(
                     RING_BEZEL_BORDER_WIDTH,
-                    Brush.linearGradient(listOf(RING_BORDER_COLOR_1, RING_BORDER_COLOR_2, RING_BORDER_COLOR_1))
+                    Brush.linearGradient(listOf(Dash.RingBorder1, Dash.RingBorder2, Dash.RingBorder1))
                 ),
                 CircleShape
             )
@@ -187,6 +180,8 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
         contentAlignment = Alignment.Center
     ) {
         val trackColor = Dash.Track
+        val disc1 = Dash.RingDisc1
+        val disc2 = Dash.RingDisc2
         Canvas(Modifier.fillMaxSize()) {
             val width = RING_STROKE_WIDTH.toPx()
             val inset = RING_INSET.toPx()
@@ -194,7 +189,7 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
             val arcSize = Size(diameter, diameter)
             val topLeft = Offset((size.width - diameter) / 2, inset)
             drawCircle(
-                Brush.radialGradient(listOf(RING_DISC_COLOR_1, RING_DISC_COLOR_2)),
+                Brush.radialGradient(listOf(disc1, disc2)),
                 center = Offset(size.width / 2f, size.height / 2f),
                 radius = (size.minDimension - inset * 2) / 2f + width / 2f
             )

@@ -1,6 +1,10 @@
 package dev.caraalink.ui.theme
 
+import android.content.res.Configuration
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.junit4.createComposeRule
 import dev.caraalink.settings.AppSettings
 import org.junit.Assert.assertEquals
@@ -45,6 +49,13 @@ class ThemeModePaletteTest {
     }
 
     @Test
+    @Config(qualifiers = "+night")
+    fun systemModeFollowsNightConfiguration() {
+        AppSettings.setThemeMode(context, AppSettings.ThemeMode.SYSTEM)
+        assertEquals(GoogleMapsNight.Background, renderedBackground())
+    }
+
+    @Test
     fun switchingModeWhileComposedRepaintsWithoutRestart() {
         AppSettings.setThemeMode(context, AppSettings.ThemeMode.LIGHT)
         var background: Color? = null
@@ -54,6 +65,34 @@ class ThemeModePaletteTest {
         assertEquals(SavannaIvory.Background, background)
 
         composeRule.runOnIdle { AppSettings.setThemeMode(context, AppSettings.ThemeMode.DARK) }
+        composeRule.waitForIdle()
+
+        assertEquals(GoogleMapsNight.Background, background)
+    }
+
+    /**
+     * The activity declares `uiMode` in `configChanges`, so a system day/night
+     * flip calls `onConfigurationChanged` instead of recreating it. The theme
+     * reads `LocalConfiguration`, which Compose updates on that callback: this
+     * drives the configuration change the same way and expects a repaint.
+     */
+    @Test
+    fun systemModeRepaintsWhenSystemTurnsToNight() {
+        AppSettings.setThemeMode(context, AppSettings.ThemeMode.SYSTEM)
+        val dayConfig = Configuration(context.resources.configuration)
+        val nightConfig = Configuration(dayConfig).apply {
+            uiMode = uiMode and Configuration.UI_MODE_NIGHT_MASK.inv() or Configuration.UI_MODE_NIGHT_YES
+        }
+        val configuration = mutableStateOf(dayConfig)
+        var background: Color? = null
+        composeRule.setContent {
+            CompositionLocalProvider(LocalConfiguration provides configuration.value) {
+                AaBridgeTheme { background = Dash.Background }
+            }
+        }
+        assertEquals(SavannaIvory.Background, background)
+
+        composeRule.runOnIdle { configuration.value = nightConfig }
         composeRule.waitForIdle()
 
         assertEquals(GoogleMapsNight.Background, background)

@@ -1,6 +1,7 @@
 package dev.caraalink
 
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.hardware.usb.UsbAccessory
 import android.hardware.usb.UsbManager
@@ -24,7 +25,9 @@ import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.diagnostics.ConnectionMetrics
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppSettings
+import dev.caraalink.settings.PreferenceKeys
 import dev.caraalink.settings.activityInfoOrientation
+import dev.caraalink.settings.prefs
 import dev.caraalink.ui.AboutScreen
 import dev.caraalink.ui.ChangelogScreen
 import dev.caraalink.ui.DeveloperToolsScreen
@@ -35,6 +38,7 @@ import dev.caraalink.ui.SettingsScreen
 import dev.caraalink.ui.AutoCloseOnConnect
 import dev.caraalink.ui.SetupScreen
 import dev.caraalink.ui.theme.AaBridgeTheme
+import dev.caraalink.ui.theme.isDarkTheme
 import dev.caraalink.ui.SettingsDestination
 import dev.caraalink.ui.WhatsNewDialog
 import dev.caraalink.ui.isRepeatedAttach
@@ -124,13 +128,7 @@ class MainActivity : AppCompatActivity() {
         // language switch (flag persisted via onSaveInstanceState below).
         skipUpdateCheckOnRecreate = savedInstanceState?.getBoolean("skip_update_check_on_recreate") ?: false
         applyUiOrientationFromPrefs()
-        // Edge-to-edge may not be supported on all OEM skins / API levels -- don't let it crash launch.
-        runCatching {
-            enableEdgeToEdge(
-                SystemBarStyle.dark(Color.TRANSPARENT),
-                SystemBarStyle.dark(Color.TRANSPARENT),
-            )
-        }.onFailure { Log.w(TAG, "enableEdgeToEdge failed", it) }
+        applySystemBarStyle()
         Log.i(TAG, "onCreate: launch intent action=${intent?.action} extras=${intent?.extras}")
         CrashMarker.consumeLastCrash(this)?.let { summary ->
             Toast.makeText(this, getString(R.string.crash_restart, summary), Toast.LENGTH_LONG).show()
@@ -349,7 +347,30 @@ class MainActivity : AppCompatActivity() {
         // (rotation, dark/light mode, font scale, etc.) so the activity is
         // not recreated and the UI stays in place.
         applyUiOrientationFromPrefs()
+        applySystemBarStyle()
     }
+
+    /**
+     * Status/navigation bar icon contrast follows the resolved theme mode (not
+     * only the system one), so the bars stay readable when Theme is forced to
+     * Light or Dark in Settings.
+     */
+    private fun applySystemBarStyle() {
+        val style = SystemBarStyle.auto(
+            Color.TRANSPARENT,
+            Color.TRANSPARENT,
+            detectDarkMode = { resources -> isDarkTheme(this, resources.configuration) },
+        )
+        // Edge-to-edge may not be supported on all OEM skins / API levels -- don't let it crash launch.
+        runCatching { enableEdgeToEdge(style, style) }
+            .onFailure { Log.w(TAG, "enableEdgeToEdge failed", it) }
+    }
+
+    /** A Theme change made in Settings must repaint the system bars too. */
+    private val themeModeListener =
+        SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == PreferenceKeys.THEME_MODE) applySystemBarStyle()
+        }
 
     private fun applyUiOrientationFromPrefs() {
         requestedOrientation = AppSettings.uiOrientation(this).activityInfoOrientation()
@@ -357,8 +378,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        prefs(this).registerOnSharedPreferenceChangeListener(themeModeListener)
         // No auto-connect: LAN/hotspot is started explicitly with "Connect without a cable".
         // Auto-starting caused repeated session churn that broke the car's connect-back.
+    }
+
+    override fun onStop() {
+        prefs(this).unregisterOnSharedPreferenceChangeListener(themeModeListener)
+        super.onStop()
     }
 
     /** The car's USB attach opens the app right as the driver sets off; no pop-up then. */
