@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+
+    <!-- scale artwork into the 66dp safe zone (paths unchanged) -->
+    <group
+        android:pivotX="512"
+        android:pivotY="512"
+        android:scaleX="0.5"
+        android:scaleY="0.5">
+
+        <!-- Android Auto-inspired upward chevron -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M512,112
+                C480,112 451,128 433,155
+                L184,530
+                C166,557 160,589 171,618
+                C182,647 209,666 241,666
+                L783,666
+                C815,666 842,647 853,618
+                C864,589 858,557 840,530
+                L591,155
+                C573,128 544,112 512,112 Z
+                M512,268
+                L731,598
+                L293,598 Z" />
+
+        <!-- XL7 wordmark, custom geometric italic lettering -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M128,754
+                L253,754
+                L303,817
+                L382,754
+                L510,754
+                L372,862
+                L445,954
+                L316,954
+                L267,892
+                L188,954
+                L58,954
+                L198,846 Z
+
+                M487,754
+                L617,754
+                L520,954
+                L390,954 Z
+
+                M641,754
+                L961,754
+                L932,813
+                L779,954
+                L641,954
+                L801,814
+                L612,814 Z" />
+    </group>
+</vector>
