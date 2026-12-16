@@ -3,74 +3,92 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="horizontal"
-    android:padding="4dp">
+    android:padding="0dp"
+    android:gravity="center"
+    android:clipToPadding="true"
+    android:clipChildren="true">
 
-    <!-- Kiri: Tombol AA Server (nyalakan/matikan via pengaturan Android Auto) -->
-    <FrameLayout
+    <!-- Kiri: Tombol AA Server -->
+    <LinearLayout
         android:id="@+id/btn_aa_server"
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:background="@drawable/widget_button_bg_secondary"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center"
         android:clickable="true"
-        android:focusable="true">
+        android:focusable="true"
+        android:clipToPadding="true"
+        android:clipChildren="true">
 
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:orientation="vertical">
+        <FrameLayout
+            android:id="@+id/circle_aa_server"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:background="@drawable/widget_button_circle_primary"
+            android:clipToPadding="true"
+            android:clipChildren="true">
 
             <ImageView
                 android:id="@+id/icon_aa_server"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_gravity="center_horizontal"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center"
                 android:src="@drawable/ic_aa_server" />
+        </FrameLayout>
 
-            <TextView
-                android:id="@+id/text_aa_server"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:textColor="#FFFFFF"
-                android:textSize="10sp"
-                android:text="@string/widget_aa_server" />
-        </LinearLayout>
-    </FrameLayout>
-
-    <!-- Kanan: Tombol Connect/Disconnect ke head unit -->
-    <FrameLayout
-        android:id="@+id/btn_connect"
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:background="@drawable/widget_button_bg_secondary"
-        android:clickable="true"
-        android:focusable="true">
-
-        <LinearLayout
+        <TextView
+            android:id="@+id/text_aa_server"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:orientation="vertical">
+            android:layout_marginTop="2dp"
+            android:textColor="#FFFFFF"
+            android:textSize="9sp"
+            android:text="@string/widget_aa_server" />
+    </LinearLayout>
+
+    <!-- Pemisah vertikal -->
+    <ImageView
+        android:layout_width="1dp"
+        android:layout_height="44dp"
+        android:layout_margin="4dp"
+        android:src="@drawable/widget_divider_vertical" />
+
+    <!-- Kanan: Tombol Connect/Disconnect -->
+    <LinearLayout
+        android:id="@+id/btn_connect"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:clickable="true"
+        android:focusable="true"
+        android:clipToPadding="true"
+        android:clipChildren="true">
+
+        <FrameLayout
+            android:id="@+id/circle_connect"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:background="@drawable/widget_button_circle_secondary"
+            android:clipToPadding="true"
+            android:clipChildren="true">
 
             <ImageView
                 android:id="@+id/icon_connect"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_gravity="center_horizontal"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center"
                 android:src="@mipmap/ic_launcher" />
+        </FrameLayout>
 
-            <TextView
-                android:id="@+id/text_connect"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:textColor="#FFFFFF"
-                android:textSize="10sp"
-                android:text="@string/widget_connect" />
-        </LinearLayout>
-    </FrameLayout>
+        <TextView
+            android:id="@+id/text_connect"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="#FFFFFF"
+            android:textSize="9sp"
+            android:text="@string/widget_connect" />
+    </LinearLayout>
 
 </LinearLayout>

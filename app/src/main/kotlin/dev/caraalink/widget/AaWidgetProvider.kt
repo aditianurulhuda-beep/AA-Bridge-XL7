@@ -47,11 +47,17 @@ class AaWidgetProvider : AppWidgetProvider() {
     /**
      * Tombol kanan (Connect/Disconnect): mulai atau hentikan LAN link ke head unit.
      *
-     * Keputusan aksi diambil oleh [WidgetStateMapper] agar sinkron dengan
-     * teks dan background yang ditampilkan di widget.
+     * Hanya akan dilakukan jika [state.connectEnabled] true (AA server aktif).
+     * Jika disabled, hanya refresh widget agar state diperbarui.
      */
     private fun handleClickConnect(context: Context) {
-        val state = WidgetStateMapper.from(ConnectionStateHolder.snapshot)
+        val serverRunning = AndroidAutoServer.isRunning()
+        val state = WidgetStateMapper.from(ConnectionStateHolder.snapshot, serverRunning)
+        if (!state.connectEnabled || state.connectAction == null) {
+            // AA server mati → hanya refresh widget agar state diperbarui.
+            WidgetUpdater.refreshAll(context)
+            return
+        }
         val intent = Intent(context, UsbLinkForegroundService::class.java).setAction(state.connectAction)
         context.startForegroundService(intent)
         WidgetUpdater.refreshAll(context)
@@ -71,13 +77,14 @@ class AaWidgetProvider : AppWidgetProvider() {
             appWidgetId: Int,
         ) {
             val views = RemoteViews(context.packageName, R.layout.widget_aa_bridge)
-            val state = WidgetStateMapper.from(ConnectionStateHolder.snapshot)
+            val serverRunning = AndroidAutoServer.isRunning()
+            val state = WidgetStateMapper.from(ConnectionStateHolder.snapshot, serverRunning)
 
             // --- Kiri: AA Server (selalu redirect ke pengaturan Android Auto) ---
             views.setInt(
-                R.id.btn_aa_server,
+                R.id.circle_aa_server,
                 "setBackgroundResource",
-                R.drawable.widget_button_bg_primary,
+                R.drawable.widget_button_circle_primary,
             )
             views.setTextViewText(
                 R.id.text_aa_server,
@@ -87,19 +94,23 @@ class AaWidgetProvider : AppWidgetProvider() {
             // --- Kanan: Connect / Disconnect ---
             val (connectBgRes, connectTextRes) = when (state.connectPhase) {
                 ConnectPhase.CONNECTED -> Pair(
-                    R.drawable.widget_button_bg_primary,
+                    R.drawable.widget_button_circle_primary,
                     R.string.widget_disconnect,
                 )
                 ConnectPhase.SEARCHING -> Pair(
-                    R.drawable.widget_button_bg_searching,
+                    R.drawable.widget_button_circle_searching,
                     R.string.widget_searching,
                 )
                 ConnectPhase.DISCONNECTED -> Pair(
-                    R.drawable.widget_button_bg_secondary,
+                    R.drawable.widget_button_circle_secondary,
+                    R.string.widget_connect,
+                )
+                ConnectPhase.DISABLED -> Pair(
+                    R.drawable.widget_button_circle_disabled,
                     R.string.widget_connect,
                 )
             }
-            views.setInt(R.id.btn_connect, "setBackgroundResource", connectBgRes)
+            views.setInt(R.id.circle_connect, "setBackgroundResource", connectBgRes)
             views.setTextViewText(R.id.text_connect, context.getString(connectTextRes))
 
             // --- PendingIntents ---
@@ -109,6 +120,9 @@ class AaWidgetProvider : AppWidgetProvider() {
                 PendingIntent.getBroadcast(context, REQUEST_SERVER, serverIntent, PendingIntent.FLAG_IMMUTABLE),
             )
 
+            // Selalu pasang PendingIntent untuk tombol connect. Saat disabled,
+            // handleClickConnect hanya akan refresh widget (mis. AA server
+            // di-toggle di pengaturan Android Auto).
             val connectIntent = Intent(context, AaWidgetProvider::class.java).setAction(ACTION_CLICK_CONNECT)
             views.setOnClickPendingIntent(
                 R.id.btn_connect,
