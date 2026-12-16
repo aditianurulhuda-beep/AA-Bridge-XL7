@@ -48,6 +48,12 @@ import dev.caraalink.wireless.LanLink
 import dev.caraalink.wireless.LanNetworkMode
 import dev.caraalink.wireless.LanNetworkModeDetector
 import dev.caraalink.wireless.NearbyDevice
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import dev.caraalink.wireless.RememberedCar
 import dev.caraalink.wireless.WirelessLink
 import dev.caraalink.wireless.findCar
@@ -169,25 +175,51 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
     override fun refreshNotification() = updateNotification(ConnectionStateHolder.snapshot)
 
 
-    private val stateListener: (ConnectionSnapshot) -> Unit = {
-        updateNotification(it)
-        requestQsTileSync(it)
-        // A reconnect that streams again refills the budget; a dead link never streams, so it still gives up.
-        if (it.phase == ConnectionPhase.STREAMING && it.link == CarLink.WIRELESS && it.wireless != WirelessPhase.IDLE) {
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var stateCollectJob: Job? = null
+
+    /**
+     * Handles a new connection snapshot with previous-phase awareness so that
+     * short-lived transitions are not lost due to StateFlow conflation.
+     */
+    private fun onConnectionSnapshot(snapshot: ConnectionSnapshot, previousPhase: ConnectionPhase?) {
+        updateNotification(snapshot)
+        requestQsTileSync(snapshot)
+
+        // Edge-triggered: wireless budget refill fires only on the transition
+        // into STREAMING with WIRELESS link (not on every STREAMING snapshot).
+        val isWirelessStreamingTransition =
+            previousPhase != ConnectionPhase.STREAMING &&
+            snapshot.phase == ConnectionPhase.STREAMING &&
+            snapshot.link == CarLink.WIRELESS &&
+            snapshot.wireless != WirelessPhase.IDLE
+        if (isWirelessStreamingTransition) {
             handler.post { wirelessController.onWirelessStreaming() }
         }
-        if (it.link == CarLink.CABLE && it.phase != ConnectionPhase.STREAMING) {
+
+        // Edge-triggered: arm USB metrics when transitioning from a non-STREAMING
+        // cable snapshot to a STREAMING cable snapshot.
+        val wasCableNonStreaming = snapshot.link == CarLink.CABLE &&
+            previousPhase != ConnectionPhase.STREAMING
+        val isCableStreaming = snapshot.link == CarLink.CABLE &&
+            snapshot.phase == ConnectionPhase.STREAMING
+
+        if (wasCableNonStreaming) {
             usbMetricsArmed = true
         }
-        if (it.phase == ConnectionPhase.STREAMING) {
+
+        // Phase-only effects: run for ANY link that reaches STREAMING (cable or wireless).
+        if (snapshot.phase == ConnectionPhase.STREAMING) {
             handler.post { transportReconnectAttempts = 0 }
             AppSettings.setCarConnectedOnce(this)
-            if (it.link == CarLink.CABLE && usbMetricsArmed) {
-                // No-ops unless a USB attempt is pending, so repeated
-                // streaming snapshots still count exactly one success.
-                ConnectionMetrics.recordStreaming(this)
-                usbMetricsArmed = false
-            }
+        }
+
+        // Cable-only metrics bookkeeping.
+        if (isCableStreaming && usbMetricsArmed) {
+            // No-ops unless a USB attempt is pending, so repeated
+            // streaming snapshots still count exactly one success.
+            ConnectionMetrics.recordStreaming(this)
+            usbMetricsArmed = false
         }
     }
 
@@ -270,7 +302,23 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
             @Suppress("UnspecifiedRegisterReceiverFlag")
             registerReceiver(mediaButtonReceiver, mediaFilter)
         }
-        ConnectionStateHolder.addListener(stateListener)
+        // drop(1): act on changes only, matching the former listener semantics
+        // (registration never fired for the then-current snapshot).
+        // Exception handling + previous-phase tracking so one bad snapshot cannot mute
+        // the service and short-lived phase transitions are not conflated away.
+        var previousPhase: ConnectionPhase? = ConnectionStateHolder.snapshot.phase
+        val thisService = this
+        stateCollectJob = serviceScope.launch {
+            ConnectionStateHolder.state.drop(1).collect { snapshot ->
+                runCatching {
+                    onConnectionSnapshot(snapshot, previousPhase)
+                }.onFailure { e ->
+                    DiagnosticLogger(thisService, "UsbLinkForegroundService")
+                        .log("onConnectionSnapshot failed: ${e.message}")
+                }
+                previousPhase = snapshot.phase
+            }
+        }
         val filter = IntentFilter(UsbManager.ACTION_USB_ACCESSORY_DETACHED)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(detachReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
@@ -453,7 +501,9 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         wirelessController.closeWireless(disconnect = true)
         session?.stop()
         session = null
-        ConnectionStateHolder.removeListener(stateListener)
+        stateCollectJob?.cancel()
+        stateCollectJob = null
+        serviceScope.coroutineContext[Job]?.cancel()
         detachStopRunnable?.let { handler.removeCallbacks(it) }
         detachStopRunnable = null
         runCatching { unregisterReceiver(detachReceiver) }

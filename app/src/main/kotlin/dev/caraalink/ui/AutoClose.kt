@@ -2,13 +2,12 @@ package dev.caraalink.ui
 
 import android.app.Activity
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.ConnectionStateHolder
 import kotlinx.coroutines.delay
 
@@ -30,14 +29,11 @@ fun AutoCloseOnConnect(activity: Activity) {
         mutableStateOf(ConnectionStateHolder.snapshot.phase.isCarConnected())
     }
     var connected by remember { mutableStateOf(false) }
-    DisposableEffect(Unit) {
-        val listener: (ConnectionSnapshot) -> Unit = { s ->
-            val nowConnected = s.phase.isCarConnected()
-            if (isConnectTransition(wasConnected, nowConnected)) connected = true
-            wasConnected = nowConnected
-        }
-        ConnectionStateHolder.addListener(listener)
-        onDispose { ConnectionStateHolder.removeListener(listener) }
+    val snapshot by ConnectionStateHolder.state.collectAsState()
+    LaunchedEffect(snapshot.phase) {
+        val nowConnected = snapshot.phase.isCarConnected()
+        if (isConnectTransition(wasConnected, nowConnected)) connected = true
+        wasConnected = nowConnected
     }
     LaunchedEffect(connected) {
         if (shouldAutoClose(connected, LaunchSourceHolder.isAutoCloseEligible())) {

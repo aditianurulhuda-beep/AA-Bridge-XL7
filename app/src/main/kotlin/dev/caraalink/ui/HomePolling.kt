@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
@@ -108,16 +109,8 @@ fun rememberServerRunning(): Boolean? {
 
 
 @Composable
-internal fun rememberConnection(): ConnectionSnapshot {
-    val env = linkEnvironment()
-    var snapshot by remember(env) { mutableStateOf(env.snapshot()) }
-    DisposableEffect(env) {
-        val main = Handler(Looper.getMainLooper())
-        val dispose = env.observeConnection { s -> main.post { snapshot = s } }
-        onDispose { dispose() }
-    }
-    return snapshot
-}
+internal fun rememberConnection(): ConnectionSnapshot =
+    linkEnvironment().connectionState.collectAsState().value
 
 /** Radio/mode inputs for the Home tiles and hints. */
 internal data class PolledHomeInputs(
