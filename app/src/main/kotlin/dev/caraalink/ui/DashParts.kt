@@ -95,14 +95,18 @@ private val RING_DISC_COLOR_1 = Color(0xFF4A4A4A)
 private val RING_DISC_COLOR_2 = Color(0xFF1F1F1F)
 
 /** The dashboard's soft light behind the ring; its colour follows the status. */
-fun Modifier.dashGlow(glow: Color): Modifier = background(Dash.Background).drawBehind {
-    drawRect(
-        Brush.radialGradient(
-            listOf(glow, Dash.Background),
-            center = Offset(size.width / 2, size.height * 0.3f),
-            radius = size.width * 1.1f,
-        ),
-    )
+@Composable
+fun Modifier.dashGlow(glow: Color): Modifier {
+    val bg = Dash.Background
+    return background(bg).drawBehind {
+        drawRect(
+            Brush.radialGradient(
+                listOf(glow, bg),
+                center = Offset(size.width / 2, size.height * 0.3f),
+                radius = size.width * 1.1f,
+            ),
+        )
+    }
 }
 
 /** The engine start/stop style status ring: pulses while searching/connecting, steady when connected or alert. */
@@ -182,6 +186,7 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
             ),
         contentAlignment = Alignment.Center
     ) {
+        val trackColor = Dash.Track
         Canvas(Modifier.fillMaxSize()) {
             val width = RING_STROKE_WIDTH.toPx()
             val inset = RING_INSET.toPx()
@@ -193,7 +198,7 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
                 center = Offset(size.width / 2f, size.height / 2f),
                 radius = (size.minDimension - inset * 2) / 2f + width / 2f
             )
-            drawArc(Dash.Track, 0f, 360f, false, topLeft, arcSize, style = Stroke(width))
+            drawArc(trackColor, 0f, 360f, false, topLeft, arcSize, style = Stroke(width))
             val brush = Brush.sweepGradient(colors)
             // No rotation: color alternates instead of a spinning arc.
             // Wide faint strokes under the ring read as glow without a blur pass.
@@ -353,6 +358,7 @@ fun Wordmark() {
 }
 
 /** Rounded dashboard-card surface shared by [DashGroup] and the setup/help cards. */
+@Composable
 fun Modifier.dashCard(
     containerColor: Color = Dash.Tile,
     border: BorderStroke? = BorderStroke(1.dp, Dash.TileBorder),

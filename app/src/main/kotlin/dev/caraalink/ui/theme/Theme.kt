@@ -8,6 +8,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,38 +23,40 @@ import dev.caraalink.settings.AppSettings
 import dev.caraalink.settings.PreferenceKeys
 import dev.caraalink.settings.prefs
 
+@Suppress("MagicNumber")
 private val LightScheme = lightColorScheme(
-    primary = Dash.Teal, onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Dash.GlowTeal, onPrimaryContainer = Color(0xFF3A2F1F),
-    secondary = Dash.Cyan, onSecondary = Color(0xFFFFFFFF),
-    tertiary = Dash.Amber, onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Dash.GlowAmber, onTertiaryContainer = Color(0xFF3A2408),
-    error = Dash.Amber, onError = Color(0xFFFFFFFF),
-    background = Dash.Background, onBackground = Dash.Text,
-    surface = Dash.Background, onSurface = Dash.Text,
-    surfaceVariant = Dash.Track, onSurfaceVariant = Dash.Muted,
+    primary = SavannaIvory.Teal, onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = SavannaIvory.GlowTeal, onPrimaryContainer = Color(0xFF3A2F1F),
+    secondary = SavannaIvory.Cyan, onSecondary = Color(0xFFFFFFFF),
+    tertiary = SavannaIvory.Amber, onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = SavannaIvory.GlowAmber, onTertiaryContainer = Color(0xFF3A2408),
+    error = SavannaIvory.Amber, onError = Color(0xFFFFFFFF),
+    background = SavannaIvory.Background, onBackground = SavannaIvory.Text,
+    surface = SavannaIvory.Background, onSurface = SavannaIvory.Text,
+    surfaceVariant = SavannaIvory.Track, onSurfaceVariant = SavannaIvory.Muted,
     surfaceContainerLowest = Color(0xFFF8F2E4), surfaceContainerLow = Color(0xFFF5EDD8),
-    surfaceContainer = Dash.Tile, surfaceContainerHigh = Color(0xFFE8DFC8), surfaceContainerHighest = Color(0xFFE0D6BC),
-    outline = Dash.TileBorder, outlineVariant = Dash.Track,
+    surfaceContainer = SavannaIvory.Tile,
+    surfaceContainerHigh = Color(0xFFE8DFC8), surfaceContainerHighest = Color(0xFFE0D6BC),
+    outline = SavannaIvory.TileBorder, outlineVariant = SavannaIvory.Track,
 )
 
 @Suppress("MagicNumber")
 private val DarkScheme = darkColorScheme(
-    primary = NightDash.Teal, onPrimary = Color(0xFF001F1E),
-    primaryContainer = NightDash.GlowTeal, onPrimaryContainer = Color(0xFFA7F3EE),
-    secondary = NightDash.Cyan, onSecondary = Color(0xFF001F24),
-    tertiary = NightDash.Amber, onTertiary = Color(0xFF2E1A00),
-    tertiaryContainer = NightDash.GlowAmber, onTertiaryContainer = Color(0xFFFFDFAA),
-    error = NightDash.Amber, onError = Color(0xFF690005),
-    background = NightDash.Background, onBackground = NightDash.Text,
-    surface = NightDash.Background, onSurface = NightDash.Text,
-    surfaceVariant = NightDash.Track, onSurfaceVariant = NightDash.Muted,
+    primary = GoogleMapsNight.Teal, onPrimary = Color(0xFF001F1E),
+    primaryContainer = GoogleMapsNight.GlowTeal, onPrimaryContainer = Color(0xFFA7F3EE),
+    secondary = GoogleMapsNight.Cyan, onSecondary = Color(0xFF001F24),
+    tertiary = GoogleMapsNight.Amber, onTertiary = Color(0xFF2E1A00),
+    tertiaryContainer = GoogleMapsNight.GlowAmber, onTertiaryContainer = Color(0xFFFFDFAA),
+    error = GoogleMapsNight.Amber, onError = Color(0xFF690005),
+    background = GoogleMapsNight.Background, onBackground = GoogleMapsNight.Text,
+    surface = GoogleMapsNight.Background, onSurface = GoogleMapsNight.Text,
+    surfaceVariant = GoogleMapsNight.Track, onSurfaceVariant = GoogleMapsNight.Muted,
     surfaceContainerLowest = Color(0xFF121518),
     surfaceContainerLow = Color(0xFF1A1D21),
-    surfaceContainer = NightDash.Tile,
+    surfaceContainer = GoogleMapsNight.Tile,
     surfaceContainerHigh = Color(0xFF2C3038),
     surfaceContainerHighest = Color(0xFF3A3F47),
-    outline = NightDash.TileBorder, outlineVariant = NightDash.Track,
+    outline = GoogleMapsNight.TileBorder, outlineVariant = GoogleMapsNight.Track,
 )
 
 private val Base = Typography()
@@ -130,5 +133,10 @@ fun AaBridgeTheme(content: @Composable () -> Unit) {
         AppSettings.ThemeMode.SYSTEM -> isSystemDark
     }
     val scheme = if (useDark) DarkScheme else LightScheme
-    MaterialTheme(colorScheme = scheme, typography = Type, content = content)
+    // Screens read colours through the composable `Dash` accessor, so which
+    // palette we install here decides the whole dashboard's look.
+    val dash = if (useDark) GoogleMapsNight else SavannaIvory
+    CompositionLocalProvider(LocalDashColors provides dash) {
+        MaterialTheme(colorScheme = scheme, typography = Type, content = content)
+    }
 }
