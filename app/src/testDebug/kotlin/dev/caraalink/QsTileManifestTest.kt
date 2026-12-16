@@ -101,8 +101,8 @@ class QsTileManifestTest {
         // labelRes, not loadLabel: loadLabel falls back to the application
         // label, so it would pass even without an android:label here.
         assertEquals(R.string.app_name, tileService().labelRes)
-        // The manifest pins the tile icon to the filled ic_car silhouette
+        // The manifest pins the tile icon to the filled chevron silhouette
         // (SystemUI can tint it), not to a 0/absent icon.
-        assertEquals(R.drawable.ic_car, tileService().icon)
+        assertEquals(R.drawable.ic_qs_logo, tileService().icon)
     }
 }
