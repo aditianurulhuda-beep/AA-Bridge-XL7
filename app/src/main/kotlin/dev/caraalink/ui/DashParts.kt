@@ -87,10 +87,12 @@ private const val RING_PRESS_MS = 90
 private const val RING_PRESS_SCALE = 0.96f
 private const val RING_REST_SCALE = 1f
 
-/** The dashboard's soft light behind the ring; its colour follows the status. */
+/** The dashboard's soft light behind the ring; a neutral glow that never
+ *  tints the background (same on Home and Settings, connected or not). */
 @Composable
-fun Modifier.dashGlow(glow: Color): Modifier {
+fun Modifier.dashGlow(): Modifier {
     val bg = Dash.Background
+    val glow = Dash.GlowIdle
     return background(bg).drawBehind {
         drawRect(
             Brush.radialGradient(
@@ -373,7 +375,7 @@ fun SubScreen(
     showBack: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface(Modifier.fillMaxSize().dashGlow(Dash.GlowIdle), color = Color.Transparent, contentColor = Dash.Text) {
+    Surface(Modifier.fillMaxSize().dashGlow(), color = Color.Transparent, contentColor = Dash.Text) {
         Column(
             Modifier
                 .fillMaxSize()

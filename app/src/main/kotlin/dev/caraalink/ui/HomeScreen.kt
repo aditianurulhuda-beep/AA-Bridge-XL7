@@ -38,7 +38,6 @@ import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.WirelessPhase
 import dev.caraalink.diagnostics.ConnectionMetrics
 import dev.caraalink.settings.AppSettings
-import dev.caraalink.ui.theme.Dash
 import dev.caraalink.wireless.LanNetworkMode
 import dev.caraalink.wireless.WifiGateway
 import dev.caraalink.wireless.LanNetworkModeDetector
@@ -164,9 +163,6 @@ fun HomeScreen(
     val searchName = stringResource(R.string.nearby_your_car)
 
 
-
-    val alert = displayState == HomeState.NOT_FOUND ||
-        displayState == HomeState.WIFI_OFF
 
     // Inline hint state: shown when user taps connect but LAN is not ready.
     var hotspotHint by remember { mutableStateOf(false) }
@@ -345,13 +341,7 @@ fun HomeScreen(
         Modifier
             .fillMaxSize()
             .testTag(UiTags.HOME_SCREEN)
-            .dashGlow(
-                when {
-                    alert -> Dash.GlowAmber
-                    displayState == HomeState.READY -> Dash.GlowIdle
-                    else -> Dash.GlowTeal
-                },
-            )
+            .dashGlow()
             .systemBarsPadding(),
     ) {
         DashTopBar(onOpenSettings)
