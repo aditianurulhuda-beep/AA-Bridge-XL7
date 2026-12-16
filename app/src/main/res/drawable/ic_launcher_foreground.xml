@@ -3,22 +3,50 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- AA-Bridge XL7 brand logo mark -->
-    <!-- Unified symbol: stylized 'A' bridge shape with car silhouette -->
+    <!-- AA-Bridge XL7 brand logo mark (simplified for adaptive icon safe zone) -->
+    <!-- Based on: Android Auto triangle/arrow + Suzuki red "S" + XL7 -->
+    <!-- Centered in ~66dp safe zone (viewport ~21..87) -->
+    
+    <!-- Android Auto triangle/arrow (primary symbol) -->
+    <!-- Outer triangle: #42A5F5 (blue), Inner arrow: #FFFFFF (white) -->
+    <path
+        android:fillColor="#42A5F5"
+        android:pathData="M54,22 L36,54 L72,54 Z" />
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M54,18 L30,72 L78,72 Z" />
+        android:pathData="M54,27 L42,50 L66,50 Z" />
+    
+    <!-- Suzuki "S" (red #E53935) - centered below arrow -->
     <path
-        android:fillColor="#8B7355"
-        android:pathData="M54,26 L36,66 L72,66 Z" />
-    <!-- Car silhouette integrated in negative space / lower portion -->
+        android:fillColor="#E53935"
+        android:pathData="M44,60 
+            Q50,60 54,58 
+            Q58,56 58,52 
+            Q58,48 54,46 
+            Q50,44 44,46 
+            Q38,48 38,52 
+            Q38,56 40,59 
+            Q44,62 50,62 Z
+            M44,63 
+            Q50,63 54,61 
+            Q56,59 56,55 
+            Q56,51 54,49 
+            Q50,47 44,49 
+            Q38,51 38,55 
+            Q38,59 40,61 
+            Q44,63 50,63 Z" />
+    
+    <!-- XL7 (white, simplified block letters) -->
+    <!-- X -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M38,66 L38,58 Q38,54 42,54 L66,54 Q70,54 70,58 L70,66 L38,66 Z" />
+        android:pathData="M36,72 L36,84 L42,84 L42,78 L48,78 L48,84 L54,84 L54,72 L48,72 L48,76 L42,76 L42,72 Z" />
+    <!-- L -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M44,66 L44,62 Q44,60 46,60 L50,60 Q52,60 52,62 L52,66 L44,66 Z" />
+        android:pathData="M58,72 L58,84 L64,84 L64,72 Z" />
+    <!-- 7 -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M56,66 L56,62 Q56,60 58,60 L62,60 Q64,60 64,62 L64,66 L56,66 Z" />
+        android:pathData="M68,72 L78,72 L72,72 L72,84 L78,84 Z" />
 </vector>
