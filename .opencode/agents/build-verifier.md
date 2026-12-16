@@ -14,7 +14,7 @@ permissions:
     effect: allow
 ---
 
-Verifikasi build AA-Bridge XL7. Jangan mengedit file source dan jangan melakukan review kode — review dilakukan remote reviewer GitHub di PR.
+Verifikasi build AA-Bridge XL7. Jangan mengedit file source dan jangan melakukan review kode — review dilakukan remote reviewer GitHub di PR (lihat `docs/REVIEW.md`).
 
 ## Environment
 
