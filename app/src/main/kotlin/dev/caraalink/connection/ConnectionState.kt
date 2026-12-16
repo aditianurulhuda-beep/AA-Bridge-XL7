@@ -58,6 +58,15 @@ object ConnectionStateHolder {
     val snapshot: ConnectionSnapshot
         get() = mutableState.value
 
+    /**
+     * Atomically updates the snapshot by applying [transform] to the current value.
+     *
+     * The transform MUST be a pure function: no side effects (logging, I/O, counting,
+     * mutation of external state), no blocking, and must return a new
+     * [ConnectionSnapshot] derived only from its input. Internally
+     * [MutableStateFlow.update] uses a CAS loop, so the lambda may be invoked
+     * multiple times under contention — side effects would be duplicated.
+     */
     fun update(transform: (ConnectionSnapshot) -> ConnectionSnapshot) {
         mutableState.update { transform(it) }
     }

@@ -178,22 +178,39 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var stateCollectJob: Job? = null
 
-    private fun onConnectionSnapshot(snapshot: ConnectionSnapshot) {
+    /**
+     * Handles a new connection snapshot with previous-phase awareness so that
+     * short-lived transitions are not lost due to StateFlow conflation.
+     */
+    private fun onConnectionSnapshot(snapshot: ConnectionSnapshot, previousPhase: ConnectionPhase?) {
         updateNotification(snapshot)
         requestQsTileSync(snapshot)
-        // A reconnect that streams again refills the budget; a dead link never streams, so it still gives up.
-        if (snapshot.phase == ConnectionPhase.STREAMING && snapshot.link == CarLink.WIRELESS &&
+
+        // Edge-triggered: wireless budget refill fires only on the transition
+        // into STREAMING with WIRELESS link (not on every STREAMING snapshot).
+        if (previousPhase != ConnectionPhase.STREAMING &&
+            snapshot.phase == ConnectionPhase.STREAMING &&
+            snapshot.link == CarLink.WIRELESS &&
             snapshot.wireless != WirelessPhase.IDLE
         ) {
             handler.post { wirelessController.onWirelessStreaming() }
         }
-        if (snapshot.link == CarLink.CABLE && snapshot.phase != ConnectionPhase.STREAMING) {
+
+        // Edge-triggered: arm USB metrics when transitioning from a non-STREAMING
+        // cable snapshot to a STREAMING cable snapshot.
+        val wasCableNonStreaming = snapshot.link == CarLink.CABLE &&
+            previousPhase != ConnectionPhase.STREAMING
+        val isCableStreaming = snapshot.link == CarLink.CABLE &&
+            snapshot.phase == ConnectionPhase.STREAMING
+
+        if (wasCableNonStreaming) {
             usbMetricsArmed = true
         }
-        if (snapshot.phase == ConnectionPhase.STREAMING) {
+
+        if (isCableStreaming) {
             handler.post { transportReconnectAttempts = 0 }
             AppSettings.setCarConnectedOnce(this)
-            if (snapshot.link == CarLink.CABLE && usbMetricsArmed) {
+            if (usbMetricsArmed) {
                 // No-ops unless a USB attempt is pending, so repeated
                 // streaming snapshots still count exactly one success.
                 ConnectionMetrics.recordStreaming(this)
@@ -283,8 +300,20 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         }
         // drop(1): act on changes only, matching the former listener semantics
         // (registration never fired for the then-current snapshot).
+        // Exception handling + previous-phase tracking so one bad snapshot cannot mute
+        // the service and short-lived phase transitions are not conflated away.
+        var previousPhase: ConnectionPhase? = ConnectionStateHolder.snapshot.phase
+        val thisService = this
         stateCollectJob = serviceScope.launch {
-            ConnectionStateHolder.state.drop(1).collect { onConnectionSnapshot(it) }
+            ConnectionStateHolder.state.drop(1).collect { snapshot ->
+                runCatching {
+                    onConnectionSnapshot(snapshot, previousPhase)
+                }.onFailure { e ->
+                    DiagnosticLogger(thisService, "UsbLinkForegroundService")
+                        .log("onConnectionSnapshot failed: ${e.message}")
+                }
+                previousPhase = snapshot.phase
+            }
         }
         val filter = IntentFilter(UsbManager.ACTION_USB_ACCESSORY_DETACHED)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -470,6 +499,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         session = null
         stateCollectJob?.cancel()
         stateCollectJob = null
+        serviceScope.coroutineContext[Job]?.cancel()
         detachStopRunnable?.let { handler.removeCallbacks(it) }
         detachStopRunnable = null
         runCatching { unregisterReceiver(detachReceiver) }

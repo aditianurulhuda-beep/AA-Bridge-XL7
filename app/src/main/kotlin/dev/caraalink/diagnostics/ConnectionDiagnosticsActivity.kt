@@ -11,8 +11,11 @@ import dev.caraalink.connection.ConnectionStateHolder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.cancel
 
 /**
  * Live view of [ConnectionStateHolder] — phase, accessory identity, byte
@@ -22,6 +25,7 @@ import kotlinx.coroutines.launch
 class ConnectionDiagnosticsActivity : Activity() {
 
     private lateinit var statusView: TextView
+    private val mainScope = MainScope()
     private var collectJob: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,6 +48,8 @@ class ConnectionDiagnosticsActivity : Activity() {
             })
             addView(statusView)
         })
+        // Initial render; the collector below will emit the current value immediately,
+        // then changes, so no gap and no lost updates.
         render(ConnectionStateHolder.snapshot)
     }
 
@@ -52,10 +58,16 @@ class ConnectionDiagnosticsActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        render(ConnectionStateHolder.snapshot)
-        // drop(1): the current snapshot was just rendered above; collect changes only.
-        collectJob = CoroutineScope(Dispatchers.Main).launch {
-            ConnectionStateHolder.state.drop(1).collect { render(it) }
+        // Collect from the current snapshot (no drop(1)), so no gap between
+        // initial render and first collected emission. drop(1) would lose any
+        // change between the two lines. Error handling keeps the collector alive.
+        collectJob = mainScope.launch {
+            ConnectionStateHolder.state
+                .catch { e ->
+                    DiagnosticLogger(this@ConnectionDiagnosticsActivity, "ConnDiag")
+                        .log("collect error: ${e.message}")
+                }
+                .collect { render(it) }
         }
     }
 
@@ -63,6 +75,11 @@ class ConnectionDiagnosticsActivity : Activity() {
         collectJob?.cancel()
         collectJob = null
         super.onPause()
+    }
+
+    override fun onDestroy() {
+        mainScope.coroutineContext[Job]?.cancel()
+        super.onDestroy()
     }
 
     private fun render(snapshot: ConnectionSnapshot) {
