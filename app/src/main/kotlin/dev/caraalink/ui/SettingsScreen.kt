@@ -51,6 +51,7 @@ import dev.aditixl7.BuildConfig
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.settings.activityInfoOrientation
 import dev.caraalink.ui.theme.Dash
+import dev.caraalink.settings.AppSettings.ThemeMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Alignment
@@ -103,6 +104,8 @@ fun SettingsScreen(
         key(prefsEpoch) {
             SectionHeader(stringResource(R.string.settings_section_language))
             LanguageRow(onLanguageChange)
+            SectionHeader(stringResource(R.string.settings_section_appearance))
+            ThemeModeRow()
             SectionHeader(stringResource(R.string.settings_section_connection))
             WirelessCarRow()
             ConnectionModeRow()
@@ -206,6 +209,35 @@ private fun LanguageRow(onLanguageChange: (String) -> Unit) {
             },
         )
     }
+}
+
+/** Theme mode: System / Light / Dark. */
+@Composable
+private fun ThemeModeRow() {
+    val context = LocalContext.current
+    var mode by rememberPrefState { AppSettings.themeMode(context) }
+    EnumSettingRow(
+        titleRes = R.string.settings_theme_mode,
+        value = mode,
+        options = listOf(
+            EnumOption(ThemeMode.SYSTEM, R.string.settings_theme_mode_system),
+            EnumOption(ThemeMode.LIGHT, R.string.settings_theme_mode_light),
+            EnumOption(ThemeMode.DARK, R.string.settings_theme_mode_dark),
+        ),
+        summary = { v ->
+            stringResource(
+                when (v) {
+                    ThemeMode.SYSTEM -> R.string.settings_theme_mode_system_desc
+                    ThemeMode.LIGHT -> R.string.settings_theme_mode_light_desc
+                    ThemeMode.DARK -> R.string.settings_theme_mode_dark_desc
+                },
+            )
+        },
+        onSelect = { v ->
+            mode = v
+            AppSettings.setThemeMode(context, v)
+        },
+    )
 }
 
 /** Debug-only mock mode toggle. */

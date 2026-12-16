@@ -232,6 +232,23 @@
     <ID>MagicNumber:Dash.kt$Dash$0xFFF0E8D5</ID>
     <ID>MagicNumber:Dash.kt$Dash$0xFFF5E6D0</ID>
     <ID>MagicNumber:Dash.kt$Dash$0xFFF5EDD8</ID>
+    <ID>MagicNumber:Dash.kt$NightDash$0xFF1A1D21</ID>
+    <ID>MagicNumber:Dash.kt$NightDash$0xFF23272E</ID>
+    <ID>MagicNumber:Dash.kt$NightDash$0xFF3A3F47</ID>
+    <ID>MagicNumber:Dash.kt$NightDash$0xFF2C3038</ID>
+    <ID>MagicNumber:Dash.kt$NightDash$0xFF4DB6AC</ID>
+    <ID>MagicNumber:Dash.kt$NightDash$0xFF80DEEA</ID>
+    <ID>MagicNumber:Dash.kt$NightDash$0xFFFFB74D</ID>
+    <ID>MagicNumber:Dash.kt$NightDash$0xFFFF8A65</ID>
+    <ID>MagicNumber:Dash.kt$NightDash$0xFF66BB6A</ID>
+    <ID>MagicNumber:Dash.kt$NightDash$0xFFE8EAED</ID>
+    <ID>MagicNumber:Dash.kt$NightDash$0xFF9AA0A6</ID>
+    <ID>MagicNumber:Dash.kt$NightDash$0xFFEF5350</ID>
+    <ID>MagicNumber:Dash.kt$NightDash$0xFF5F6368</ID>
+    <ID>MagicNumber:Dash.kt$NightDash$0xFF8AB4F8</ID>
+    <ID>MagicNumber:Dash.kt$NightDash$0xFF1A1A1A</ID>
+    <ID>MagicNumber:Dash.kt$NightDash$0xFF00695C</ID>
+    <ID>MagicNumber:Dash.kt$NightDash$0xFF5D4037</ID>
     <ID>MagicNumber:DashParts.kt$0.3f</ID>
     <ID>MagicNumber:DashParts.kt$0xFF1F1F1F</ID>
     <ID>MagicNumber:DashParts.kt$0xFF33302A</ID>
@@ -434,6 +451,16 @@
     <ID>MagicNumber:Theme.kt$0xFFF5EDD8</ID>
     <ID>MagicNumber:Theme.kt$0xFFF8F2E4</ID>
     <ID>MagicNumber:Theme.kt$0xFFFFFFFF</ID>
+    <ID>MagicNumber:Theme.kt$0xFF001F1E</ID>
+    <ID>MagicNumber:Theme.kt$0xFFA7F3EE</ID>
+    <ID>MagicNumber:Theme.kt$0xFF001F24</ID>
+    <ID>MagicNumber:Theme.kt$0xFF2E1A00</ID>
+    <ID>MagicNumber:Theme.kt$0xFFFFDFAA</ID>
+    <ID>MagicNumber:Theme.kt$0xFF690005</ID>
+    <ID>MagicNumber:Theme.kt$0xFF121518</ID>
+    <ID>MagicNumber:Theme.kt$0xFF1A1D21</ID>
+    <ID>MagicNumber:Theme.kt$0xFF2C3038</ID>
+    <ID>MagicNumber:Theme.kt$0xFF3A3F47</ID>
     <ID>NestedBlockDepth:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun feed(aacFrame: ByteArray)</ID>
     <ID>NestedBlockDepth:AaTlsHandshake.kt$AaTlsHandshake$fun handshake()</ID>
     <ID>NestedBlockDepth:AaTlsReceiver.kt$AaTlsReceiver$private fun runListen(cfg: Config, identity: AaIdentity.Loaded)</ID>
