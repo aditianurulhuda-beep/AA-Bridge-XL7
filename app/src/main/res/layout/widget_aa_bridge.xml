@@ -3,10 +3,10 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="horizontal"
-    android:padding="8dp"
+    android:padding="4dp"
     android:gravity="center">
 
-    <!-- Kiri: Tombol AA Server (selalu redirect ke pengaturan Android Auto) -->
+    <!-- Kiri: Tombol AA Server -->
     <LinearLayout
         android:id="@+id/btn_aa_server"
         android:layout_width="wrap_content"
@@ -17,14 +17,14 @@
         android:focusable="true">
 
         <FrameLayout
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="60dp"
+            android:layout_height="60dp"
             android:background="@drawable/widget_button_circle_primary">
 
             <ImageView
                 android:id="@+id/icon_aa_server"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
                 android:layout_gravity="center"
                 android:src="@drawable/ic_aa_server" />
         </FrameLayout>
@@ -33,20 +33,20 @@
             android:id="@+id/text_aa_server"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="2dp"
             android:textColor="#FFFFFF"
-            android:textSize="10sp"
+            android:textSize="9sp"
             android:text="@string/widget_aa_server" />
     </LinearLayout>
 
-    <!-- Pemisah vertikal antara dua tombol -->
+    <!-- Pemisah vertikal -->
     <ImageView
         android:layout_width="1dp"
-        android:layout_height="36dp"
+        android:layout_height="40dp"
         android:layout_margin="4dp"
         android:src="@drawable/widget_divider_vertical" />
 
-    <!-- Kanan: Tombol Connect/Disconnect ke head unit -->
+    <!-- Kanan: Tombol Connect/Disconnect -->
     <LinearLayout
         android:id="@+id/btn_connect"
         android:layout_width="wrap_content"
@@ -57,14 +57,14 @@
         android:focusable="true">
 
         <FrameLayout
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="60dp"
+            android:layout_height="60dp"
             android:background="@drawable/widget_button_circle_secondary">
 
             <ImageView
                 android:id="@+id/icon_connect"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
                 android:layout_gravity="center"
                 android:src="@mipmap/ic_launcher" />
         </FrameLayout>
@@ -73,9 +73,9 @@
             android:id="@+id/text_connect"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="2dp"
             android:textColor="#FFFFFF"
-            android:textSize="10sp"
+            android:textSize="9sp"
             android:text="@string/widget_connect" />
     </LinearLayout>
 
