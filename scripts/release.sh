@@ -5,7 +5,8 @@
 # This push is the documented release-train exception to the PR-only rule
 # in AGENTS.md: day-to-day changes land via PR, but cutting a release tags
 # the already-merged main directly. The owner runs this interactively;
-# agents must not run it (the pre-push review gate applies to agent pushes).
+# agents must not run it (agent pushes go through the local build-verifier
+# gate first, then remote review on the PR).
 set -e
 VERSION="$1"
 if [ -z "$VERSION" ]; then echo "Usage: $0 <version>"; exit 1; fi
