@@ -5,7 +5,8 @@
     android:viewportWidth="1080"
     android:viewportHeight="1080">
 
-    <!-- A.E.F. chevron emblem for the Quick Settings tile, tinted by the system -->
+    <!-- A.E.F. chevron emblem (used with permission of the A.E.F. community),
+         sized for the Quick Settings tile and tinted by the system -->
     <group
         android:scaleX="0.816327"
         android:scaleY="0.816327"
