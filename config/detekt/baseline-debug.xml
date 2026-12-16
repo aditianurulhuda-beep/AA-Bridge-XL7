@@ -18,8 +18,6 @@
     <ID>CyclomaticComplexMethod:QdProtocol.kt$QdReader$fun feed(data: ByteArray, len: Int)</ID>
     <ID>CyclomaticComplexMethod:QdTransport.kt$QdTransport$private fun onBin(b: ByteArray, extra: ByteArray)</ID>
     <ID>CyclomaticComplexMethod:QdTransport.kt$QdTransport$private fun onCommand(msg: JSONObject)</ID>
-    <ID>HasPlatformType:AaTouchSender.kt$AaTouchSender$fun shutdown()</ID>
-    <ID>InjectDispatcher:HomeActions.kt$IO</ID>
     <ID>LongMethod:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun setCodecConfig(csd0: ByteArray)</ID>
     <ID>LongMethod:AaCarPresentation.kt$AaCarPresentation$@SuppressLint("ClickableViewAccessibility") override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:AaSessionProbe.kt$AaSessionProbe$private fun attemptOnce(): Boolean</ID>
@@ -147,8 +145,6 @@
     <ID>MagicNumber:AaTlsReceiver.kt$AaTlsReceiver$500</ID>
     <ID>MagicNumber:AaTlsReceiver.kt$AaTlsReceiver.Config$1024</ID>
     <ID>MagicNumber:AaTlsReceiver.kt$AaTlsReceiver.Config$64</ID>
-    <ID>MagicNumber:AaTouchSender.kt$AaTouchSender$1000</ID>
-    <ID>MagicNumber:AaTouchSender.kt$AaTouchSender$3</ID>
     <ID>MagicNumber:AaVersionProbe.kt$AaVersionProbe$0x03</ID>
     <ID>MagicNumber:AaVersionProbe.kt$AaVersionProbe$0x04</ID>
     <ID>MagicNumber:AaVersionProbe.kt$AaVersionProbe$0x08</ID>
@@ -196,8 +192,6 @@
     <ID>MagicNumber:CarHello.kt$CarHello$3000</ID>
     <ID>MagicNumber:CarHello.kt$CarHello$4096</ID>
     <ID>MagicNumber:CarHello.kt$CarHello$5000</ID>
-    <ID>MagicNumber:CarSession.kt$CarSession$1000</ID>
-    <ID>MagicNumber:CarSession.kt$CarSession$30</ID>
     <ID>MagicNumber:CarStatusPresentation.kt$CarStatusPresentation$10</ID>
     <ID>MagicNumber:CarStatusPresentation.kt$CarStatusPresentation$12</ID>
     <ID>MagicNumber:CarStatusPresentation.kt$CarStatusPresentation$16</ID>
@@ -210,8 +204,6 @@
     <ID>MagicNumber:CarStatusPresentation.kt$CarStatusPresentation$32</ID>
     <ID>MagicNumber:CarStatusPresentation.kt$CarStatusPresentation$40</ID>
     <ID>MagicNumber:CarStatusPresentation.kt$CarStatusPresentation$48</ID>
-    <ID>MagicNumber:CarVideoEncoder.kt$CarVideoEncoder$1920</ID>
-    <ID>MagicNumber:CarVideoEncoder.kt$CarVideoEncoder$3</ID>
     <ID>MagicNumber:ConnectionDiagnosticsActivity.kt$ConnectionDiagnosticsActivity$16f</ID>
     <ID>MagicNumber:ConnectionDiagnosticsActivity.kt$ConnectionDiagnosticsActivity$20</ID>
     <ID>MagicNumber:ConnectionDiagnosticsActivity.kt$ConnectionDiagnosticsActivity$24</ID>
@@ -385,8 +377,6 @@
     <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$88</ID>
     <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$90</ID>
     <ID>MagicNumber:QdTransport.kt$QdTransport.VideoStream$92</ID>
-    <ID>MagicNumber:QdWatchdog.kt$QdWatchdog$1000</ID>
-    <ID>MagicNumber:SetupScreen.kt$5</ID>
     <ID>MagicNumber:SocketTransport.kt$SocketTransport$1024</ID>
     <ID>MagicNumber:SocketTransport.kt$SocketTransport$11</ID>
     <ID>MagicNumber:SocketTransport.kt$SocketTransport$12</ID>
@@ -396,12 +386,7 @@
     <ID>MagicNumber:UpdateChecker.kt$UpdateChecker$299</ID>
     <ID>MagicNumber:UpdateChecker.kt$UpdateChecker$404</ID>
     <ID>MagicNumber:UpdateChecker.kt$UpdateChecker$5000</ID>
-    <ID>MagicNumber:UsbLinkForegroundService.kt$UsbLinkForegroundService.&lt;no name provided&gt;$30_000L</ID>
-    <ID>MagicNumber:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$1024</ID>
-    <ID>MagicNumber:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$16</ID>
-    <ID>MaxLineLength:DashParts.kt$Text(label.uppercase(), color = labelColor, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)</ID>
     <ID>MaxLineLength:DashParts.kt$fun</ID>
-    <ID>MaxLineLength:QdTransport.kt$QdTransport$QdWatchdog.check(System.currentTimeMillis(), startedAt, lastReadAt, reads &gt; 0, carInfo, writeSince)</ID>
     <ID>NestedBlockDepth:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun feed(aacFrame: ByteArray)</ID>
     <ID>NestedBlockDepth:AaTlsHandshake.kt$AaTlsHandshake$fun handshake()</ID>
     <ID>NestedBlockDepth:AaTlsReceiver.kt$AaTlsReceiver$private fun runListen(cfg: Config, identity: AaIdentity.Loaded)</ID>
@@ -452,14 +437,5 @@
     <ID>UnsafeCallOnNullableType:AaVersionProbe.kt$AaVersionProbe$worker!!</ID>
     <ID>UnsafeCallOnNullableType:CarDisplay.kt$CarDisplay$aaVideoSize!!</ID>
     <ID>UnsafeCallOnNullableType:CarFeatures.kt$CarFeatures$last!!</ID>
-    <ID>UseOrEmpty:AaFraming.kt$AaFraming$controlMessageId(f.payload)?.let { " ${controlMessageName(it)}" } ?: ""</ID>
-    <ID>UseOrEmpty:AaTlsHandshake.kt$AaTlsHandshake$AaFraming.controlMessageId(f.payload)?.let { " ${AaFraming.controlMessageName(it)}" } ?: ""</ID>
-    <ID>UseOrEmpty:AaTlsReceiver.kt$AaTlsReceiver$e.cause?.let { " &lt;- ${it.javaClass.simpleName}: ${it.message}" } ?: ""</ID>
-    <ID>UseOrEmpty:AaVersionProbe.kt$AaVersionProbe$AaFraming.controlMessageId(f.payload)?.let { " ${AaFraming.controlMessageName(it)}" } ?: ""</ID>
-    <ID>UseOrEmpty:AppSettings.kt$AppSettings$prefs(context).getString(PreferenceKeys.CHANGELOG_LAST_SEEN_VERSION, "") ?: ""</ID>
-    <ID>UseOrEmpty:AppSettings.kt$AppSettings$prefs(context).getString(PreferenceKeys.LAST_CONNECTED_GATEWAY, "") ?: ""</ID>
-    <ID>UseOrEmpty:ChangelogRepository.kt$ChangelogRepository$runCatching { context.assets.open(ASSET).use { it.readBytes().toString(Charsets.UTF_8) } }.logSwallowedFailure(context, "changelog") .getOrNull()?.let { parse(it) } ?: emptyList()</ID>
-    <ID>UseOrEmpty:ChangelogScreen.kt$note.date?.let { " • $it" } ?: ""</ID>
-    <ID>UseOrEmpty:UpdateChecker.kt$UpdateChecker$result.exceptionOrNull()?.message ?: ""</ID>
   </CurrentIssues>
 </SmellBaseline>

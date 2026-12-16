@@ -25,7 +25,7 @@ fun ChangelogScreen(onBack: () -> Unit) {
             notes.forEach { note ->
                 Column(Modifier.padding(vertical = 12.dp)) {
                     Text(
-                        note.version + (note.date?.let { "  •  $it" } ?: ""),
+                        note.version + note.date?.let { "  •  $it" }.orEmpty(),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,

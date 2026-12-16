@@ -14,7 +14,7 @@ object ChangelogRepository {
     fun loadAll(context: Context): List<ReleaseNote> = runCatching {
         context.assets.open(ASSET).use { it.readBytes().toString(Charsets.UTF_8) }
     }.logSwallowedFailure(context, "changelog")
-    .getOrNull()?.let { parse(it) } ?: emptyList()
+    .getOrNull()?.let { parse(it) }.orEmpty()
 
     fun forVersion(context: Context, version: String): ReleaseNote? =
         loadAll(context).firstOrNull { it.version == version }

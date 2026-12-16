@@ -118,7 +118,7 @@ fun SetupScreen(onDone: () -> Unit, activity: Activity) {
         if (!setupDone) {
             val running = env.serverRunning()
             step = progress(context, running).currentStep()
-            if (step == 5) {
+            if (step == STEP_DONE) {
                 setupDone = true
                 AppSettings.setSetupComplete(context, true)
                 onDone()

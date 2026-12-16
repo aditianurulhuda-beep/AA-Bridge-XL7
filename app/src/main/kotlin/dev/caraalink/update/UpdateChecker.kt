@@ -52,7 +52,7 @@ object UpdateChecker {
             android.os.Handler(android.os.Looper.getMainLooper()).post {
                 when {
                     result.isFailure -> if (manual) {
-                        val message = result.exceptionOrNull()?.message ?: ""
+                        val message = result.exceptionOrNull()?.message.orEmpty()
                         toast(context, context.getString(dev.aditixl7.R.string.update_check_failed, message))
                     }
                     outcome != null -> promptUpdate(context, outcome)

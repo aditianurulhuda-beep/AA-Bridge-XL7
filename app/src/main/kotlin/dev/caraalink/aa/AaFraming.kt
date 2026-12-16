@@ -243,7 +243,7 @@ object AaFraming {
         val enc = if (f.isPlain) "PLAIN" else "ENCRYPTED"
         val mtype = if (f.messageType == MESSAGE_CONTROL) "CONTROL" else "SPECIFIC"
         val named = if (f.channelId == CHANNEL_CONTROL && f.isPlain) {
-            controlMessageId(f.payload)?.let { " ${controlMessageName(it)}" } ?: ""
+            controlMessageId(f.payload)?.let { " ${controlMessageName(it)}" }.orEmpty()
         } else ""
         logger.log(
             "RX #$index ch=${channelName(f.channelId)}(${f.channelId}) " +

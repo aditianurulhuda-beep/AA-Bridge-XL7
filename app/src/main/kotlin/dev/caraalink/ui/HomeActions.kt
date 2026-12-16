@@ -20,6 +20,7 @@ import dev.aditixl7.BuildConfig
 import dev.aditixl7.R
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.ui.theme.Dash
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -118,13 +119,13 @@ internal fun HomeActions(
 
 /** Zips the logs and opens the share sheet, so a tester far away can send them over any chat app. */
 @Composable
-fun SendLogsLink() {
+fun SendLogsLink(ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     Spacer(Modifier.height(4.dp))
     DashLink(stringResource(R.string.home_send_logs)) {
         scope.launch {
-            runCatching { withContext(Dispatchers.IO) { DiagnosticLogger(context, "app").shareAllLogsIntent() } }
+            runCatching { withContext(ioDispatcher) { DiagnosticLogger(context, "app").shareAllLogsIntent() } }
                 .onSuccess {
                     context.startActivity(
                         Intent.createChooser(it, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),

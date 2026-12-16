@@ -251,12 +251,12 @@ class CarSession(
         val previous = this.config
         this.config = config
         CarScreenInfo.update(config.width, config.height)
-        val fps = if (config.wantFps > 0) config.wantFps else 30
+        val fps = if (config.wantFps > 0) config.wantFps else DEFAULT_FPS
         // The car's own request, as CarbitLink sends it; the setting only covers a car that asks for none.
         val bitRate = if (config.bitRate > 0) {
             config.bitRate
         } else {
-            AppSettings.videoBitrateKbps(context) * 1000
+            AppSettings.videoBitrateKbps(context) * MS_PER_SECOND
         }
         // The dongle re-sends this CONFIG_CAPTURE control message on its own
         // periodically -- not just on an actual resolution/orientation change
@@ -334,6 +334,8 @@ class CarSession(
 
     companion object {
         private const val TAG = "CarSession"
+        private const val DEFAULT_FPS = 30
+        private const val MS_PER_SECOND = 1000
         private const val AA_VIDEO_STALL_MS = 90_000L
         internal const val SERVER_POLL_MS = 2_000L
 
