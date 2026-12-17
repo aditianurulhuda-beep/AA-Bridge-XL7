@@ -3,7 +3,6 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>CyclomaticComplexMethod:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun setCodecConfig(csd0: ByteArray)</ID>
-    <ID>CyclomaticComplexMethod:AdbHandshakeProbe.kt$AdbHandshakeProbe$private fun readLoop(conn: UsbAccessoryConnection)</ID>
     <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$@Suppress("TooGenericExceptionCaught") override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$private fun maybeStartAaTls(intent: Intent?)</ID>
     <ID>CyclomaticComplexMethod:MirrorChannels.kt$MirrorControlChannel$private fun handle(stream: MirrorStream, type: Int, body: ByteArray)</ID>
@@ -35,7 +34,6 @@
     <ID>NestedBlockDepth:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized @Suppress("TooGenericExceptionCaught") fun feed(aacFrame: ByteArray)</ID>
     <ID>NestedBlockDepth:AaTlsReceiver.kt$AaTlsReceiver$private fun runListen(cfg: Config, identity: AaIdentity.Loaded)</ID>
     <ID>NestedBlockDepth:AaVersionProbe.kt$AaVersionProbe$@Suppress("TooGenericExceptionCaught") private fun run()</ID>
-    <ID>NestedBlockDepth:AdbHandshakeProbe.kt$AdbHandshakeProbe$private fun readLoop(conn: UsbAccessoryConnection)</ID>
     <ID>NestedBlockDepth:MainActivity.kt$MainActivity$private fun maybeStartAaTls(intent: Intent?)</ID>
     <ID>NestedBlockDepth:QdTransport.kt$QdTransport$private fun onBinCommand(b: ByteArray, cmd: Int, value: Int)</ID>
     <ID>NestedBlockDepth:QdTransport.kt$QdTransport$private fun timerLoop()</ID>

@@ -101,28 +101,9 @@ class AdbHandshakeProbe(private val context: Context) {
             logger.logBytes("RX", buffer, n)
             pending += buffer.copyOfRange(0, n)
 
-            while (true) {
-                // Stale bytes from a previous session can precede the first
-                // real header; drop until a header's magic checks out.
-                while (pending.size >= HEADER_BYTES && !headerMagicValid(pending)) {
-                    pending = pending.copyOfRange(1, pending.size)
-                }
-                val (message, consumed) = parseAdbMessage(pending) ?: break
-                pending = pending.copyOfRange(consumed, pending.size)
-                Log.i(TAG, "RX ADB message: $message")
-                logger.log("Parsed ADB message: $message")
-                if (message.command == CMD_CNXN && !handshakeSent) {
-                    sendConnectReply(conn, message.arg0, message.arg1)
-                    handshakeSent = true
-                } else if (message.command == CMD_OPEN || message.command == CMD_WRTE) {
-                    // Public ADB: OKAY(local-id, remote-id) accepts an OPEN and
-                    // acks each WRTE. Data is only logged, never executed.
-                    send(conn, "OKAY", buildAdbMessage(CMD_OKAY, LOCAL_STREAM_ID, message.arg0, ByteArray(0)))
-                    if (message.command == CMD_WRTE && !maybeAnswerClientInfo(conn, message)) {
-                        maybeAnswerPxcHead(conn, message)
-                    }
-                }
-            }
+            val (newPending, newHandshake) = processPending(conn, pending, handshakeSent)
+            pending = newPending
+            handshakeSent = newHandshake
             ConnectionStateHolder.update { it.copy(bytesRead = totalRead) }
         }
         // Link died on its own: release the accessory fd, or Android won't
@@ -131,6 +112,39 @@ class AdbHandshakeProbe(private val context: Context) {
             conn.close()
             connection = null
         }
+    }
+
+    private fun processPending(
+        conn: UsbAccessoryConnection,
+        pendingIn: ByteArray,
+        handshakeSentIn: Boolean,
+    ): Pair<ByteArray, Boolean> {
+        var pending = pendingIn
+        var handshakeSent = handshakeSentIn
+        while (true) {
+            // Stale bytes from a previous session can precede the first
+            // real header; drop until a header's magic checks out.
+            while (pending.size >= HEADER_BYTES && !headerMagicValid(pending)) {
+                pending = pending.copyOfRange(1, pending.size)
+            }
+            val parsed = parseAdbMessage(pending) ?: break
+            val (message, consumed) = parsed
+            pending = pending.copyOfRange(consumed, pending.size)
+            Log.i(TAG, "RX ADB message: $message")
+            logger.log("Parsed ADB message: $message")
+            if (message.command == CMD_CNXN && !handshakeSent) {
+                sendConnectReply(conn, message.arg0, message.arg1)
+                handshakeSent = true
+            } else if (message.command == CMD_OPEN || message.command == CMD_WRTE) {
+                // Public ADB: OKAY(local-id, remote-id) accepts an OPEN and
+                // acks each WRTE. Data is only logged, never executed.
+                send(conn, "OKAY", buildAdbMessage(CMD_OKAY, LOCAL_STREAM_ID, message.arg0, ByteArray(0)))
+                if (message.command == CMD_WRTE && !maybeAnswerClientInfo(conn, message)) {
+                    maybeAnswerPxcHead(conn, message)
+                }
+            }
+        }
+        return pending to handshakeSent
     }
 
     /**
