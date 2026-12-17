@@ -24,8 +24,15 @@ import kotlin.math.abs
  * present (same as any other app's call audio) and the on-device mic
  * otherwise. `DEVICE_ONLY` explicitly turns Bluetooth SCO off first so a
  * paired BT device can't be picked even if connected.
+ *
+ * Microphone gain is configurable via Settings > Android Auto > Microphone gain
+ * (default 1.0x, range 0.1x–10.0x).
  */
-class AaMicCapture(private val context: Context, private val onChunk: (ByteArray) -> Unit) {
+class AaMicCapture(
+    private val context: Context,
+    private val onChunk: (ByteArray) -> Unit,
+    private val micGain: Float = AppSettings.aaMicGain(context),
+) {
 
     companion object {
         private const val SAMPLE_RATE = 16_000
@@ -34,6 +41,9 @@ class AaMicCapture(private val context: Context, private val onChunk: (ByteArray
         private const val MIN_BUFFER_CHUNKS = 4
         private const val BYTE_MASK = 0xFF
         private const val HIGH_BYTE_SHIFT = 8
+        private const val GAIN_UNITY = 1.0f
+        private const val MIN_SHORT = -32768
+        private const val MAX_SHORT = 32767
         // 20ms per chunk at 16kHz/16-bit/mono.
         private const val CHUNK_BYTES = (SAMPLE_RATE / CHUNKS_PER_SECOND) * BYTES_PER_SAMPLE
     }
@@ -84,6 +94,7 @@ class AaMicCapture(private val context: Context, private val onChunk: (ByteArray
         val rec = createRecorder() ?: return
         record = rec
         rec.startRecording()
+        logger.log("mic capture started, gain=${micGain}x")
         thread = Thread({
             val buf = ByteArray(CHUNK_BYTES)
             var chunks = 0
@@ -91,6 +102,15 @@ class AaMicCapture(private val context: Context, private val onChunk: (ByteArray
             while (running.get()) {
                 val n = rec.read(buf, 0, buf.size)
                 if (n <= 0) continue
+                // Apply microphone gain to PCM samples (little-endian 16-bit mono)
+                if (micGain != GAIN_UNITY) {
+                    for (i in 0 until n - 1 step 2) {
+                        val sample = (buf[i + 1].toInt() shl HIGH_BYTE_SHIFT) or (buf[i].toInt() and BYTE_MASK)
+                        val gained = (sample.toFloat() * micGain).toInt().coerceIn(MIN_SHORT, MAX_SHORT)
+                        buf[i] = (gained and BYTE_MASK).toByte()
+                        buf[i + 1] = (gained shr HIGH_BYTE_SHIFT).toByte()
+                    }
+                }
                 for (i in 0 until n - 1 step 2) {
                     val high = buf[i + 1].toInt() shl HIGH_BYTE_SHIFT
                     peak = maxOf(peak, abs(high or (buf[i].toInt() and BYTE_MASK)))

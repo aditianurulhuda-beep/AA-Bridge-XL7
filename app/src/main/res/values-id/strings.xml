@@ -66,6 +66,8 @@
     <string name="settings_audio_route_bt_preferred">Bluetooth jika tersedia, lain ponsel</string>
     <string name="settings_audio_route_device_only">Selalu mic/speaker ponsel</string>
     <string name="settings_audio_route_phone_direct">Ponsel memutar musik dan prompt melalui Bluetooth ke mobil</string>
+    <string name="settings_mic_gain">Gain mikrofon</string>
+    <string name="settings_mic_gain_summary">Atur tingkat input mikrofon untuk perintah suara dan panggilan (default: 1.0x)</string>
     <string name="settings_close">Tutup</string>
     <string name="settings_ui_orientation">Orientasi aplikasi</string>
     <string name="settings_ui_orientation_auto">Otomatis (ikuti ponsel)</string>
