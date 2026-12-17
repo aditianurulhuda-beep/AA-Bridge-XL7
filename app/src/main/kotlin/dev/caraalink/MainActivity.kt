@@ -319,21 +319,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun maybeAutoStartOnAttach(intent: Intent?, recreated: Boolean = false) {
-        if (intent?.action != UsbManager.ACTION_USB_ACCESSORY_ATTACHED) return
-        val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (
-            isRepeatedAttach(
-                recreated || fromRecents,
-                ConnectionStateHolder.snapshot,
-            )
-        ) return
-        @Suppress("DEPRECATION")
-        val accessory = intent.getParcelableExtra<UsbAccessory>(UsbManager.EXTRA_ACCESSORY) ?: return
-        Log.i(TAG, "maybeAutoStartOnAttach: launched via attach intent, starting car session")
-        val serviceIntent = Intent(this, UsbLinkForegroundService::class.java)
-            .setAction(UsbLinkForegroundService.ACTION_START_SESSION)
-            .putExtra(UsbManager.EXTRA_ACCESSORY, accessory)
-        startForegroundService(serviceIntent)
+        if (intent?.action == UsbManager.ACTION_USB_ACCESSORY_ATTACHED) {
+            val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+            if (!isRepeatedAttach(recreated || fromRecents, ConnectionStateHolder.snapshot)) {
+                @Suppress("DEPRECATION")
+                val accessory = intent.getParcelableExtra<UsbAccessory>(UsbManager.EXTRA_ACCESSORY)
+                if (accessory != null) {
+                    Log.i(TAG, "maybeAutoStartOnAttach: launched via attach intent, starting car session")
+                    val serviceIntent = Intent(this, UsbLinkForegroundService::class.java)
+                        .setAction(UsbLinkForegroundService.ACTION_START_SESSION)
+                        .putExtra(UsbManager.EXTRA_ACCESSORY, accessory)
+                    startForegroundService(serviceIntent)
+                }
+            }
+        }
     }
 
     // When the app is already running, picking it in the USB chooser delivers
