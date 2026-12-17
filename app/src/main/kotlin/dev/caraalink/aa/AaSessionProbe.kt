@@ -421,33 +421,38 @@ class AaSessionProbe(
             logger.log("tcp connected ${s.localSocketAddress} -> ${s.remoteSocketAddress}")
 
             // --- rung 1: version exchange ---
-            if (!exchangeVersion(input, output)) return false
+            if (exchangeVersion(input, output)) {
+                // --- rung 2: TLS inside encapsulated-SSL control messages ---
+                val engine = createEngine(identity, config)
+                logger.log("TLS engine: client mode, ${engine.session.protocol} max=${engine.session.packetBufferSize}")
+                AaTlsHandshake(engine, input, output, logger, { running.get() }).handshake()
+                if (running.get()) {
+                    val session = engine.session
+                    logger.log("TLS ESTABLISHED ${session.protocol} ${session.cipherSuite}")
+                    Log.i(TAG, "TLS established ${session.protocol} ${session.cipherSuite}")
+                    logPeer(engine)
 
-            // --- rung 2: TLS inside encapsulated-SSL control messages ---
-            val engine = createEngine(identity, config)
-            logger.log("TLS engine: client mode, ${engine.session.protocol} max=${engine.session.packetBufferSize}")
-            AaTlsHandshake(engine, input, output, logger, { running.get() }).handshake()
-            if (!running.get()) return true
+                    // --- rung 3: control channel is live, wait for the phone ---
+                    val channel = AaTlsChannel(engine, input, output, logger)
+                    activeChannel = channel
+                    nightModeSender.reset()
 
-            val session = engine.session
-            logger.log("TLS ESTABLISHED ${session.protocol} ${session.cipherSuite}")
-            Log.i(TAG, "TLS established ${session.protocol} ${session.cipherSuite}")
-            logPeer(engine)
+                    val authResponse = statusOk() // AuthResponse.status = MessageStatus::STATUS_SUCCESS
+                    logger.log("TX AUTH_COMPLETE status=0")
+                    channel.sendControlPlain(AaFraming.MSG_AUTH_COMPLETE, authResponse)
+                    // grace period before the watchdog can call this stale
+                    lastVideoFrameAt = System.currentTimeMillis()
+                    lastMessageAt = lastVideoFrameAt
+                    videoThisConnection = false
+                    setConnectionActive(true)
 
-            // --- rung 3: control channel is live, wait for the phone ---
-            val channel = AaTlsChannel(engine, input, output, logger)
-            activeChannel = channel
-            nightModeSender.reset()
-
-            val authResponse = statusOk() // AuthResponse.status = MessageStatus::STATUS_SUCCESS
-            logger.log("TX AUTH_COMPLETE status=0")
-            channel.sendControlPlain(AaFraming.MSG_AUTH_COMPLETE, authResponse)
-            lastVideoFrameAt = System.currentTimeMillis() // grace period before the watchdog can call this stale
-            lastMessageAt = lastVideoFrameAt
-            videoThisConnection = false
-            setConnectionActive(true)
-
-            observeSession(channel)
+                    observeSession(channel)
+                } else {
+                    true
+                }
+            } else {
+                false
+            }
         } catch (e: Exception) {
             logger.log("failed: ${e.javaClass.simpleName}: ${e.message}")
             Log.w(TAG, "session failed", e)

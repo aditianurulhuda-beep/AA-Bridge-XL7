@@ -27,7 +27,6 @@
     <ID>LoopWithTooManyJumpStatements:QdProtocol.kt$QdReader$while</ID>
     <ID>LoopWithTooManyJumpStatements:SocketTransport.kt$SocketTransport$while</ID>
     <ID>LoopWithTooManyJumpStatements:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$while</ID>
-    <ID>ReturnCount:AaSessionProbe.kt$AaSessionProbe$@Suppress("TooGenericExceptionCaught") private fun attemptOnce(): Boolean</ID>
     <ID>ReturnCount:QdProtocol.kt$QdReader$fun feed(data: ByteArray, len: Int)</ID>
     <ID>TooManyFunctions:AaChannelHandler.kt$AaChannelHandler</ID>
     <ID>TooManyFunctions:AaFraming.kt$AaFraming</ID>
