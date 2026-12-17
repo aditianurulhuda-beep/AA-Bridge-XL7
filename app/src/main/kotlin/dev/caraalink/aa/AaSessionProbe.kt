@@ -7,6 +7,7 @@ import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.diagnostics.ProtocolSniffer
 import dev.caraalink.settings.AppSettings
 import java.io.DataInputStream
+import java.io.OutputStream
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.nio.ByteBuffer
@@ -412,49 +413,17 @@ class AaSessionProbe(
     private fun attemptOnce(): Boolean {
         return try {
             val identity = AaIdentity.load(context)
-            val s = Socket().apply {
-                // Nagle held our small acks and touch writes about 30 ms each.
-                tcpNoDelay = true
-                connect(InetSocketAddress(config.host, config.port), config.connectTimeoutMs)
-                soTimeout = config.readTimeoutMs
-            }
+            val s = connectSocket()
             socket = s
             val input = DataInputStream(s.getInputStream())
             val output = s.getOutputStream()
             logger.log("tcp connected ${s.localSocketAddress} -> ${s.remoteSocketAddress}")
 
             // --- rung 1: version exchange ---
-            val request = AaFraming.versionRequest(
-                major = config.versionMajor ?: AaFraming.PROTOCOL_MAJOR,
-                minor = config.versionMinor ?: AaFraming.PROTOCOL_MINOR,
-            )
-            logger.logBytes("TX", request, request.size)
-            output.write(request); output.flush()
-
-            val response = AaFraming.readFrame(input)
-            AaFraming.logFrame(logger, 1, response)
-            val versionId = AaFraming.controlMessageId(response.payload)
-            if (versionId != AaFraming.MSG_VERSION_RESPONSE) {
-                logger.log("unexpected first reply ${AaFraming.controlMessageName(versionId ?: -1)}")
-                return false
-            }
-            val major = AaFraming.u16(response.payload, 2)
-            val minor = AaFraming.u16(response.payload, VERSION_MINOR_OFFSET)
-            val status = if (response.payload.size >= VERSION_STATUS_MIN_BYTES) {
-                AaFraming.u16(response.payload, VERSION_STATUS_OFFSET)
-            } else {
-                -1
-            }
-            logger.log("VERSION_RESPONSE $major.$minor status=$status")
+            if (!exchangeVersion(input, output)) return false
 
             // --- rung 2: TLS inside encapsulated-SSL control messages ---
-            val engine = identity.sslContextLeafOnly.createSSLEngine(config.host, config.port).apply {
-                useClientMode = true
-                // Reference app pins TLSv1.2 only (`enabled=[TLSv1.2]`); offering
-                // 1.3 as well made our ClientHello 233B vs their 138B. Match it.
-                enabledProtocols = arrayOf("TLSv1.2")
-                beginHandshake()
-            }
+            val engine = createEngine(identity, config)
             logger.log("TLS engine: client mode, ${engine.session.protocol} max=${engine.session.packetBufferSize}")
             AaTlsHandshake(engine, input, output, logger, { running.get() }).handshake()
             if (!running.get()) return true
@@ -465,21 +434,10 @@ class AaSessionProbe(
             logPeer(engine)
 
             // --- rung 3: control channel is live, wait for the phone ---
-            //
-            // Direction corrected against aasdk: the *phone* sends
-            // SERVICE_DISCOVERY_REQUEST and the head unit answers with
-            // SERVICE_DISCOVERY_RESPONSE (ENCRYPTED). So there is nothing to
-            // send unprompted here -- we listen and decode.
             val channel = AaTlsChannel(engine, input, output, logger)
             activeChannel = channel
             nightModeSender.reset()
 
-            // AUTH_COMPLETE (PLAIN) immediately after the handshake.
-            // openauto's AndroidAutoEntity::onHandshake() does exactly this:
-            //   if (cryptor_->doHandshake()) { AuthResponse{status=STATUS_SUCCESS};
-            //     controlServiceChannel_->sendAuthComplete(...); }
-            // ControlServiceChannel never *handles* AUTH_COMPLETE, so it is a
-            // head-unit -> phone step only, and it was the one we were missing.
             val authResponse = statusOk() // AuthResponse.status = MessageStatus::STATUS_SUCCESS
             logger.log("TX AUTH_COMPLETE status=0")
             channel.sendControlPlain(AaFraming.MSG_AUTH_COMPLETE, authResponse)
@@ -488,55 +446,7 @@ class AaSessionProbe(
             videoThisConnection = false
             setConnectionActive(true)
 
-            var index = 0
-            // Confirmed from mrmees/open-android-auto's own protocol docs
-            // (docs/interactions/05-session-maintenance-teardown.md,
-            // GPL-3.0 -- paraphrased field layout only): "Either side may
-            // initiate a ping", with sample head-unit code sending periodic
-            // PingRequests proactively, not just replying to the phone's
-            // own. We previously only ever replied -- never initiated.
-            // Plausible, doc-supported explanation for the long-standing,
-            // never-fully-explained ~30s periodic AA disconnect: gearhead
-            // may expect to hear from the head unit periodically to confirm
-            // it's alive, same as the sample code's own timeout-detection
-            // pattern implies. Not confirmed to be the actual cause --
-            // worth specifically watching whether that disconnect cadence
-            // changes on the next live test.
-            // maxMessages=2000 was sized for the pre-streaming startup phase
-            // (discovery/channel-open chatter is ~10 messages) and was never
-            // meant to cap an ACTIVE streaming session -- confirmed from a
-            // real log: hitting this cap mid-stream is exactly the long-
-            // standing, never-fully-explained ~30s periodic AA disconnect.
-            // At 30fps video plus continuous audio chunks, 2000 incoming
-            // messages passes in well under a minute, so the loop was
-            // cleanly exiting (no exception, no SHUTDOWN_REQUEST -- which
-            // is why it never showed up as a real failure) and immediately
-            // reconnecting itself on a timer nobody asked for. Once a
-            // session is actually established there's no reason to cap it
-            // at all; the cap still protects the pre-streaming phase from
-            // hanging indefinitely on a wedged handshake.
-            var lastPingSentAt = System.currentTimeMillis()
-            val keepGoing: () -> Boolean = {
-                (running.get() || draining) && (everEstablished || index < config.maxMessages)
-            }
-            while (keepGoing()) {
-                index++
-                if (System.currentTimeMillis() - lastPingSentAt > PING_INTERVAL_MS) {
-                    lastPingSentAt = System.currentTimeMillis()
-                    touchSender.sendPing(channel)
-                    nightModeSender.sendIfChanged()
-                }
-                val message = channel.receiveMessage()
-                lastMessageAt = System.currentTimeMillis()
-                if (message.channelId != AaFraming.CHANNEL_CONTROL) {
-                    handleChannelMessage(channel, message)
-                    continue
-                }
-                handleControlMessage(channel, message)
-            }
-
-
-            true
+            observeSession(channel)
         } catch (e: Exception) {
             logger.log("failed: ${e.javaClass.simpleName}: ${e.message}")
             Log.w(TAG, "session failed", e)
@@ -550,6 +460,86 @@ class AaSessionProbe(
             socket?.closeQuietly()
             socket = null
         }
+    }
+
+    private fun connectSocket(): Socket =
+        Socket().apply {
+            // Nagle held our small acks and touch writes about 30 ms each.
+            tcpNoDelay = true
+            connect(InetSocketAddress(config.host, config.port), config.connectTimeoutMs)
+            soTimeout = config.readTimeoutMs
+        }
+
+    private fun exchangeVersion(input: DataInputStream, output: OutputStream): Boolean {
+        val request = AaFraming.versionRequest(
+            major = config.versionMajor ?: AaFraming.PROTOCOL_MAJOR,
+            minor = config.versionMinor ?: AaFraming.PROTOCOL_MINOR,
+        )
+        logger.logBytes("TX", request, request.size)
+        output.write(request); output.flush()
+
+        val response = AaFraming.readFrame(input)
+        AaFraming.logFrame(logger, 1, response)
+        val versionId = AaFraming.controlMessageId(response.payload)
+        if (versionId != AaFraming.MSG_VERSION_RESPONSE) {
+            logger.log("unexpected first reply ${AaFraming.controlMessageName(versionId ?: -1)}")
+            return false
+        }
+        val major = AaFraming.u16(response.payload, 2)
+        val minor = AaFraming.u16(response.payload, VERSION_MINOR_OFFSET)
+        val status = if (response.payload.size >= VERSION_STATUS_MIN_BYTES) {
+            AaFraming.u16(response.payload, VERSION_STATUS_OFFSET)
+        } else {
+            -1
+        }
+        logger.log("VERSION_RESPONSE $major.$minor status=$status")
+        return true
+    }
+
+    private fun createEngine(identity: AaIdentity.Loaded, config: Config): SSLEngine =
+        identity.sslContextLeafOnly.createSSLEngine(config.host, config.port).apply {
+            useClientMode = true
+            // Reference app pins TLSv1.2 only (`enabled=[TLSv1.2]`); offering
+            // 1.3 as well made our ClientHello 233B vs their 138B. Match it.
+            enabledProtocols = arrayOf("TLSv1.2")
+            beginHandshake()
+        }
+
+    private fun observeSession(channel: AaTlsChannel): Boolean {
+        var index = 0
+        // Confirmed from mrmees/open-android-auto's own protocol docs
+        // (docs/interactions/05-session-maintenance-teardown.md,
+        // GPL-3.0 -- paraphrased field layout only): "Either side may
+        // initiate a ping", with sample head-unit code sending periodic
+        // PingRequests proactively, not just replying to the phone's
+        // own. We previously only ever replied -- never initiated.
+        // Plausible, doc-supported explanation for the long-standing,
+        // never-fully-explained ~30s periodic AA disconnect: gearhead
+        // may expect to hear from the head unit periodically to confirm
+        // it's alive, same as the sample code's own timeout-detection
+        // pattern implies. Not confirmed to be the actual cause -- worth
+        // specifically watching whether that disconnect cadence changes on
+        // the next live test.
+        var lastPingSentAt = System.currentTimeMillis()
+        val keepGoing: () -> Boolean = {
+            (running.get() || draining) && (everEstablished || index < config.maxMessages)
+        }
+        while (keepGoing()) {
+            index++
+            if (System.currentTimeMillis() - lastPingSentAt > PING_INTERVAL_MS) {
+                lastPingSentAt = System.currentTimeMillis()
+                touchSender.sendPing(channel)
+                nightModeSender.sendIfChanged()
+            }
+            val message = channel.receiveMessage()
+            lastMessageAt = System.currentTimeMillis()
+            if (message.channelId != AaFraming.CHANNEL_CONTROL) {
+                handleChannelMessage(channel, message)
+                continue
+            }
+            handleControlMessage(channel, message)
+        }
+        return true
     }
 
     /**

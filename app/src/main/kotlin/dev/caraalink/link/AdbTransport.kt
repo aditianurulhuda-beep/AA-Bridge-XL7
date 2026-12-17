@@ -184,82 +184,102 @@ class AdbTransport(
         var reason = "eof"
         var end = TransportEnd.OTHER
         try {
-            while (running.get()) {
-                val n = conn.input.read(buffer)
-                if (n < 0) break
-                if (n == 0) continue
-                pending += buffer.copyOfRange(0, n)
-                while (true) {
-                    while (pending.size >= HEADER_BYTES && !headerValid(pending)) {
-                        pending = pending.copyOfRange(1, pending.size)
+            try {
+                while (running.get()) {
+                    val n = conn.input.read(buffer)
+                    if (n < 0) break
+                    if (n == 0) continue
+                    pending = consumePending(pending, buffer, n) { cmd, arg0, arg1, payload ->
+                        handlePacket(cmd, arg0, arg1, payload)
                     }
-                    if (pending.size < HEADER_BYTES) break
-                    val hb = ByteBuffer.wrap(pending, 0, HEADER_BYTES).order(ByteOrder.LITTLE_ENDIAN)
-                    val len = hb.getInt(OFF_LENGTH)
-                    if (len < 0 || pending.size < HEADER_BYTES + len) break
-                    val payload = pending.copyOfRange(HEADER_BYTES, HEADER_BYTES + len)
-                    handlePacket(hb.getInt(OFF_COMMAND), hb.getInt(OFF_ARG0), hb.getInt(OFF_ARG1), payload)
-                    pending = pending.copyOfRange(HEADER_BYTES + len, pending.size)
                 }
+            } catch (e: IOException) {
+                reason = e.message ?: "io error"
+                end = TransportEnd.fromReason(reason)
             }
-        } catch (e: IOException) {
-            reason = e.message ?: "io error"
-            end = TransportEnd.fromReason(reason)
-        } catch (e: Exception) {
-            Log.e(TAG, "readLoop crashed", e)
-            reason = "crash: ${e.message}"
+        } finally {
+            stop(reason, end)
         }
-        stop(reason, end)
+    }
+
+    /** Splits one read into complete ADB packets and feeds each to [onPacket], returning leftover bytes. */
+    private fun consumePending(
+        pending: ByteArray,
+        buffer: ByteArray,
+        n: Int,
+        onPacket: (Int, Int, Int, ByteArray) -> Unit,
+    ): ByteArray {
+        var buf = pending + buffer.copyOfRange(0, n)
+        while (true) {
+            while (buf.size >= HEADER_BYTES && !headerValid(buf)) {
+                buf = buf.copyOfRange(1, buf.size)
+            }
+            if (buf.size < HEADER_BYTES) return buf
+            val hb = ByteBuffer.wrap(buf, 0, HEADER_BYTES).order(ByteOrder.LITTLE_ENDIAN)
+            val len = hb.getInt(OFF_LENGTH)
+            if (len < 0 || buf.size < HEADER_BYTES + len) return buf
+            val payload = buf.copyOfRange(HEADER_BYTES, HEADER_BYTES + len)
+            onPacket(hb.getInt(OFF_COMMAND), hb.getInt(OFF_ARG0), hb.getInt(OFF_ARG1), payload)
+            buf = buf.copyOfRange(HEADER_BYTES + len, buf.size)
+        }
     }
 
     private fun handlePacket(cmd: Int, arg0: Int, arg1: Int, payload: ByteArray) {
         when (cmd) {
-            CMD_CNXN -> {
-                // Values per libjadbd TransportBase::handleConn (claude/roadmap.md).
-                val isNew = (arg0 == VERSION || arg0 == VERSION_SKIP_CHECKSUM) && arg1 != MAX_DATA_LIMIT
-                maxData = if (isNew) arg1 else DEFAULT_MAX_DATA
-                logger.log("CNXN from head unit v=0x${Integer.toHexString(arg0)} maxdata=$arg1 '${ascii(payload)}'")
-                // Old streams belong to the previous connection.
-                streams.values.toList().forEach { it.closedByRemote() }
-                sendPacket(CMD_CNXN, if (isNew) VERSION_SKIP_CHECKSUM else VERSION, maxData, BANNER)
-            }
-            CMD_OPEN -> {
-                val service = ascii(payload).trimEnd('\u0000')
-                val handler = handlerFor(service)
-                if (handler == null) {
-                    logger.log("OPEN '$service' remote=$arg0 -> refused")
-                    sendPacket(CMD_CLSE, 0, arg0, EMPTY)
-                    return
-                }
-                val stream = Stream(nextLocalId.getAndIncrement(), arg0, service, handler)
-                streams[stream.localId] = stream
-                logger.log("OPEN '$service' remote=$arg0 -> local=${stream.localId}")
-                sendPacket(CMD_OKAY, stream.localId, arg0, EMPTY)
-                handler.onOpen(stream)
-            }
-            CMD_WRTE -> {
-                val stream = streams[arg1]
-                if (stream == null) {
-                    sendPacket(CMD_CLSE, 0, arg0, EMPTY)
-                    return
-                }
-                sendPacket(CMD_OKAY, stream.localId, stream.remoteId, EMPTY)
-                try {
-                    stream.handler.onData(stream, payload)
-                } catch (e: Exception) {
-                    Log.e(TAG, "handler for ${stream.service} threw", e)
-                    logger.log("handler ${stream.service} threw: $e")
-                }
-            }
+            CMD_CNXN -> handleCnxn(arg0, arg1, payload)
+            CMD_OPEN -> handleOpen(arg0, payload)
+            CMD_WRTE -> handleWrite(arg0, arg1, payload)
             CMD_OKAY -> streams[arg1]?.onRemoteOkay()
-            CMD_CLSE -> {
-                val stream = streams[arg1]
-                if (stream != null) {
-                    logger.log("CLSE '${stream.service}' local=${stream.localId}")
-                    stream.closedByRemote()
-                }
-            }
+            CMD_CLSE -> handleClose(arg1)
             else -> logger.log("unhandled ADB cmd 0x${Integer.toHexString(cmd)}")
+        }
+    }
+
+    private fun handleCnxn(arg0: Int, arg1: Int, payload: ByteArray) {
+        // Values per libjadbd TransportBase::handleConn (claude/roadmap.md).
+        val isNew = (arg0 == VERSION || arg0 == VERSION_SKIP_CHECKSUM) && arg1 != MAX_DATA_LIMIT
+        maxData = if (isNew) arg1 else DEFAULT_MAX_DATA
+        logger.log("CNXN from head unit v=0x${Integer.toHexString(arg0)} maxdata=$arg1 '${ascii(payload)}'")
+        // Old streams belong to the previous connection.
+        streams.values.toList().forEach { it.closedByRemote() }
+        sendPacket(CMD_CNXN, if (isNew) VERSION_SKIP_CHECKSUM else VERSION, maxData, BANNER)
+    }
+
+    private fun handleOpen(arg0: Int, payload: ByteArray) {
+        val service = ascii(payload).trimEnd('\u0000')
+        val handler = handlerFor(service)
+        if (handler == null) {
+            logger.log("OPEN '$service' remote=$arg0 -> refused")
+            sendPacket(CMD_CLSE, 0, arg0, EMPTY)
+            return
+        }
+        val stream = Stream(nextLocalId.getAndIncrement(), arg0, service, handler)
+        streams[stream.localId] = stream
+        logger.log("OPEN '$service' remote=$arg0 -> local=${stream.localId}")
+        sendPacket(CMD_OKAY, stream.localId, arg0, EMPTY)
+        handler.onOpen(stream)
+    }
+
+    private fun handleWrite(arg0: Int, arg1: Int, payload: ByteArray) {
+        val stream = streams[arg1]
+        if (stream == null) {
+            sendPacket(CMD_CLSE, 0, arg0, EMPTY)
+            return
+        }
+        sendPacket(CMD_OKAY, stream.localId, stream.remoteId, EMPTY)
+        try {
+            stream.handler.onData(stream, payload)
+        } catch (e: Exception) {
+            Log.e(TAG, "handler for ${stream.service} threw", e)
+            logger.log("handler ${stream.service} threw: $e")
+        }
+    }
+
+    private fun handleClose(arg1: Int) {
+        val stream = streams[arg1]
+        if (stream != null) {
+            logger.log("CLSE '${stream.service}' local=${stream.localId}")
+            stream.closedByRemote()
         }
     }
 

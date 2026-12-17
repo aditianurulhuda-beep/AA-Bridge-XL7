@@ -5,12 +5,9 @@
     <ID>CyclomaticComplexMethod:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun setCodecConfig(csd0: ByteArray)</ID>
     <ID>CyclomaticComplexMethod:AaFraming.kt$AaFraming$fun controlMessageName(id: Int): String</ID>
     <ID>CyclomaticComplexMethod:AaServiceDiscovery.kt$AaServiceDiscovery$fun serviceName(field: Int): String</ID>
-    <ID>CyclomaticComplexMethod:AaSessionProbe.kt$AaSessionProbe$private fun attemptOnce(): Boolean</ID>
     <ID>CyclomaticComplexMethod:AaTlsChannel.kt$AaTlsChannel$@Synchronized private fun unwrap(record: ByteArray): ByteArray</ID>
     <ID>CyclomaticComplexMethod:AaTlsHandshake.kt$AaTlsHandshake$fun handshake()</ID>
     <ID>CyclomaticComplexMethod:AdbHandshakeProbe.kt$AdbHandshakeProbe$private fun readLoop(conn: UsbAccessoryConnection)</ID>
-    <ID>CyclomaticComplexMethod:AdbTransport.kt$AdbTransport$private fun handlePacket(cmd: Int, arg0: Int, arg1: Int, payload: ByteArray)</ID>
-    <ID>CyclomaticComplexMethod:AdbTransport.kt$AdbTransport$private fun readLoop()</ID>
     <ID>CyclomaticComplexMethod:HomeScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun HomeScreen( onOpenSettings: () -&gt; Unit, onPermissionsRevoked: () -&gt; Unit = {}, connectRequested: Boolean = false, connectRequestedAtMs: Long = 0L, onConnectConsumed: () -&gt; Unit = {}, )</ID>
     <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$private fun maybeStartAaTls(intent: Intent?)</ID>
@@ -20,7 +17,6 @@
     <ID>CyclomaticComplexMethod:QdTransport.kt$QdTransport$private fun onCommand(msg: JSONObject)</ID>
     <ID>LongMethod:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun setCodecConfig(csd0: ByteArray)</ID>
     <ID>LongMethod:AaCarPresentation.kt$AaCarPresentation$@SuppressLint("ClickableViewAccessibility") override fun onCreate(savedInstanceState: Bundle?)</ID>
-    <ID>LongMethod:AaSessionProbe.kt$AaSessionProbe$private fun attemptOnce(): Boolean</ID>
     <ID>LongMethod:DashParts.kt$@Composable fun StatusRing( mode: RingMode, icon: Painter, label: String, modifier: Modifier = Modifier, onClick: (() -&gt; Unit)? = null, )</ID>
     <ID>LongMethod:HomeScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun HomeScreen( onOpenSettings: () -&gt; Unit, onPermissionsRevoked: () -&gt; Unit = {}, connectRequested: Boolean = false, connectRequestedAtMs: Long = 0L, onConnectConsumed: () -&gt; Unit = {}, )</ID>
     <ID>LongMethod:MainActivity.kt$MainActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
@@ -74,6 +70,7 @@
     <ID>TooManyFunctions:AaSessionProbe.kt$AaSessionProbe</ID>
     <ID>TooManyFunctions:AaTlsReceiver.kt$AaTlsReceiver</ID>
     <ID>TooManyFunctions:AdbHandshakeProbe.kt$AdbHandshakeProbe</ID>
+    <ID>TooManyFunctions:AdbTransport.kt$AdbTransport : CarTransport</ID>
     <ID>TooManyFunctions:AppSettings.kt$AppSettings</ID>
     <ID>TooManyFunctions:CarSession.kt$CarSession : MirrorHost</ID>
     <ID>TooManyFunctions:DashParts.kt$dev.caraalink.ui.DashParts.kt</ID>
