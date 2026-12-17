@@ -122,6 +122,7 @@ class MainActivity : AppCompatActivity() {
         outState.putBoolean("skip_update_check_on_recreate", skipUpdateCheckOnRecreate)
     }
 
+    @Suppress("TooGenericExceptionCaught")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Skip automatic update check when this recreate was triggered by a

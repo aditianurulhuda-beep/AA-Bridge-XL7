@@ -93,6 +93,7 @@ class CarAALinkApplication : Application() {
      * permission -- logd scopes what a non-system UID sees to itself. The
      * explicit --pid makes that intent clear rather than relying on it.
      */
+    @Suppress("TooGenericExceptionCaught")
     private fun startSelfLogcatCapture() {
         Thread({
             try {

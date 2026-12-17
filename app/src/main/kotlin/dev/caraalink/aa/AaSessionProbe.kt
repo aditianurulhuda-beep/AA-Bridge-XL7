@@ -410,6 +410,7 @@ class AaSessionProbe(
         controlHandler.handle(channel, message)
 
     /** @return true if a full session ran (handshake + observation) rather than failing. */
+    @Suppress("TooGenericExceptionCaught")
     private fun attemptOnce(): Boolean {
         return try {
             val identity = AaIdentity.load(context)
