@@ -172,12 +172,14 @@ class QdTransport(
                     )
                 }
                 QdWatchdog.check(
-                    System.currentTimeMillis(),
-                    startedAt,
-                    lastReadAt,
-                    reads > 0,
-                    carInfo,
-                    writeSince,
+                    QdWatchdog.WatchdogState(
+                        System.currentTimeMillis(),
+                        startedAt,
+                        lastReadAt,
+                        reads > 0,
+                        carInfo,
+                        writeSince,
+                    ),
                 )?.let {
                     stop(it, TransportEnd.WATCHDOG)
                     return
