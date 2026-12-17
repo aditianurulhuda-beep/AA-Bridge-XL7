@@ -184,19 +184,18 @@ class AdbTransport(
         var reason = "eof"
         var end = TransportEnd.OTHER
         try {
-            try {
-                while (running.get()) {
-                    val n = conn.input.read(buffer)
-                    if (n < 0) break
-                    if (n == 0) continue
-                    pending = consumePending(pending, buffer, n) { cmd, arg0, arg1, payload ->
-                        handlePacket(cmd, arg0, arg1, payload)
-                    }
-                }
-            } catch (e: IOException) {
-                reason = e.message ?: "io error"
-                end = TransportEnd.fromReason(reason)
+            while (running.get()) {
+                val n = conn.input.read(buffer)
+                if (n < 0) break
+                if (n == 0) continue
+                pending = consumePending(pending, buffer, n, ::handlePacket)
             }
+        } catch (e: IOException) {
+            reason = e.message ?: "io error"
+            end = TransportEnd.fromReason(reason)
+        } catch (e: Exception) {
+            Log.e(TAG, "readLoop crashed", e)
+            reason = "crash: ${e.message}"
         } finally {
             stop(reason, end)
         }
