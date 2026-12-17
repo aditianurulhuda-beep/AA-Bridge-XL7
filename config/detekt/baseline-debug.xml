@@ -3,7 +3,6 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$@Suppress("TooGenericExceptionCaught") override fun onCreate(savedInstanceState: Bundle?)</ID>
-    <ID>CyclomaticComplexMethod:QdTransport.kt$QdTransport$private fun onBin(b: ByteArray, extra: ByteArray)</ID>
     <ID>LongMethod:AaCarPresentation.kt$AaCarPresentation$@SuppressLint("ClickableViewAccessibility") override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:HomeScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable @Suppress("TooGenericExceptionCaught") fun HomeScreen( onOpenSettings: () -&gt; Unit, onPermissionsRevoked: () -&gt; Unit = {}, connectRequested: Boolean = false, connectRequestedAtMs: Long = 0L, onConnectConsumed: () -&gt; Unit = {}, )</ID>
     <ID>LongMethod:MainActivity.kt$MainActivity$@Suppress("TooGenericExceptionCaught") override fun onCreate(savedInstanceState: Bundle?)</ID>
