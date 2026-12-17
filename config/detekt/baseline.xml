@@ -33,7 +33,6 @@
     <ID>NestedBlockDepth:QdTransport.kt$QdTransport$private fun timerLoop()</ID>
     <ID>NestedBlockDepth:QdTransport.kt$QdTransport.VideoStream$override fun write(data: ByteArray)</ID>
     <ID>ReturnCount:AaSessionProbe.kt$AaSessionProbe$@Suppress("TooGenericExceptionCaught") private fun attemptOnce(): Boolean</ID>
-    <ID>ReturnCount:CarSession.kt$CarSession$fun start(): Boolean</ID>
     <ID>ReturnCount:MainActivity.kt$MainActivity$private fun maybeAutoStartOnAttach(intent: Intent?, recreated: Boolean = false)</ID>
     <ID>ReturnCount:QdProtocol.kt$QdReader$fun feed(data: ByteArray, len: Int)</ID>
     <ID>TooManyFunctions:AaChannelHandler.kt$AaChannelHandler</ID>
