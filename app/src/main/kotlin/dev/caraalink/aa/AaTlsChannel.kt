@@ -183,21 +183,12 @@ class AaTlsChannel(
         pending += record
         val out = ByteArrayOutputStream()
         while (pending.isNotEmpty()) {
-            val buf = ByteBuffer.wrap(pending)
-            appOut.clear()
-            val result = engine.unwrap(buf, appOut)
-            val consumed = buf.position()
-            if (consumed > 0) pending = pending.copyOfRange(consumed, pending.size)
-            appOut.flip()
-            if (appOut.remaining() > 0) {
-                val chunk = ByteArray(appOut.remaining())
-                appOut.get(chunk)
-                out.write(chunk)
-            }
-            when (result.status) {
+            val step = unwrapChunk(pending, out)
+            pending = step.pending
+            when (step.status) {
                 SSLEngineResult.Status.OK -> {
-                    if (consumed == 0) break
-                    if (result.bytesProduced() == 0 && pending.isEmpty()) break
+                    if (step.consumed == 0) break
+                    if (step.produced == 0 && pending.isEmpty()) break
                 }
                 SSLEngineResult.Status.BUFFER_UNDERFLOW -> break
                 SSLEngineResult.Status.CLOSED -> break
@@ -205,6 +196,28 @@ class AaTlsChannel(
             }
         }
         return out.toByteArray()
+    }
+
+    private data class UnwrapStep(
+        val pending: ByteArray,
+        val status: SSLEngineResult.Status,
+        val consumed: Int,
+        val produced: Int,
+    )
+
+    private fun unwrapChunk(pending: ByteArray, out: ByteArrayOutputStream): UnwrapStep {
+        val buf = ByteBuffer.wrap(pending)
+        appOut.clear()
+        val result = engine.unwrap(buf, appOut)
+        val consumed = buf.position()
+        val nextPending = if (consumed > 0) pending.copyOfRange(consumed, pending.size) else pending
+        appOut.flip()
+        if (appOut.remaining() > 0) {
+            val chunk = ByteArray(appOut.remaining())
+            appOut.get(chunk)
+            out.write(chunk)
+        }
+        return UnwrapStep(nextPending, result.status, consumed, result.bytesProduced())
     }
 
     private companion object {
