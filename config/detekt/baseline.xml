@@ -28,7 +28,6 @@
     <ID>LoopWithTooManyJumpStatements:SocketTransport.kt$SocketTransport$while</ID>
     <ID>LoopWithTooManyJumpStatements:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$while</ID>
     <ID>NestedBlockDepth:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized @Suppress("TooGenericExceptionCaught") fun feed(aacFrame: ByteArray)</ID>
-    <ID>NestedBlockDepth:QdTransport.kt$QdTransport$private fun timerLoop()</ID>
     <ID>NestedBlockDepth:QdTransport.kt$QdTransport.VideoStream$override fun write(data: ByteArray)</ID>
     <ID>ReturnCount:AaSessionProbe.kt$AaSessionProbe$@Suppress("TooGenericExceptionCaught") private fun attemptOnce(): Boolean</ID>
     <ID>ReturnCount:QdProtocol.kt$QdReader$fun feed(data: ByteArray, len: Int)</ID>
