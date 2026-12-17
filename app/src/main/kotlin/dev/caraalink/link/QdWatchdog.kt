@@ -10,23 +10,26 @@ internal object QdWatchdog {
     private const val HANDSHAKE_MS = 12_000L
     private const val MS_PER_SECOND = 1000L
 
+    /** Snapshot of the session health inputs the watchdog evaluates. */
+    internal data class WatchdogState(
+        val now: Long,
+        val startedAt: Long,
+        val lastReadAt: Long,
+        val carSpoke: Boolean,
+        val carInfo: Boolean,
+        val writeSince: Long,
+    )
+
     /** Why to end a session the car stopped serving, so the service can reopen it; null while it's healthy. */
-    fun check(
-        now: Long,
-        startedAt: Long,
-        lastReadAt: Long,
-        carSpoke: Boolean,
-        carInfo: Boolean,
-        writeSince: Long,
-    ): String? {
-        val silent = now - lastReadAt
-        val stuck = if (writeSince == 0L) 0L else now - writeSince
+    fun check(state: WatchdogState): String? {
+        val silent = state.now - state.lastReadAt
+        val stuck = if (state.writeSince == 0L) 0L else state.now - state.writeSince
         return when {
-            carSpoke && silent >= SILENT_CLOSE_MS ->
+            state.carSpoke && silent >= SILENT_CLOSE_MS ->
                 "watchdog: no bytes from the car for ${silent / MS_PER_SECOND}s"
             stuck >= STUCK_CLOSE_MS && (silent >= CAR_TALKING_MS || stuck >= STUCK_TALKING_CLOSE_MS) ->
                 "watchdog: a write has been stuck for ${stuck / MS_PER_SECOND}s"
-            !carInfo && now - startedAt >= HANDSHAKE_MS ->
+            !state.carInfo && state.now - state.startedAt >= HANDSHAKE_MS ->
                 "watchdog: no CAR_INFO after ${HANDSHAKE_MS / MS_PER_SECOND}s"
             else -> null
         }

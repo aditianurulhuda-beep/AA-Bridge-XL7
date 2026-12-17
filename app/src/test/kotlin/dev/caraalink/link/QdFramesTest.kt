@@ -109,12 +109,14 @@ class QdFramesTest {
     fun watchdogEndsOnlySessionsTheCarStoppedServing() {
         fun w(now: Long, lastRead: Long = now, spoke: Boolean = true, info: Boolean = true, writeSince: Long = 0) =
             QdWatchdog.check(
-                now,
-                startedAt = 0,
-                lastReadAt = lastRead,
-                carSpoke = spoke,
-                carInfo = info,
-                writeSince = writeSince,
+                QdWatchdog.WatchdogState(
+                    now,
+                    startedAt = 0,
+                    lastReadAt = lastRead,
+                    carSpoke = spoke,
+                    carInfo = info,
+                    writeSince = writeSince,
+                ),
             )
         assertNull(w(60_000, lastRead = 46_000))
         assertEquals(
