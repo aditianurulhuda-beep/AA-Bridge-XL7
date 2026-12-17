@@ -39,6 +39,8 @@ import dev.caraalink.settings.AppSettings
 import dev.caraalink.settings.activityInfoOrientation
 import dev.caraalink.ui.theme.Dash
 
+private const val MIC_GAIN_STEP = 0.1f
+
 /** The remembered car, with Forget; hidden when there is none. */
 @Composable
 internal fun WirelessCarRow() {
@@ -181,7 +183,7 @@ internal fun AudioRouteRow() {
     )
 }
 
-/** Microphone gain slider: 0.1x – 10.0x (default 1.0x). */
+/** Microphone gain slider: 0.1x – 5.0x (default 1.0x). */
 @Composable
 internal fun MicGainRow() {
     val context = LocalContext.current
@@ -211,8 +213,8 @@ internal fun MicGainRow() {
                     gain = v
                     AppSettings.setAaMicGain(context, v)
                 },
-                valueRange = 0.1f..5.0f,
-                steps = ((5.0f - 0.1f) / 0.1f).toInt(),
+                valueRange = AppSettings.AA_MIC_GAIN_MIN..AppSettings.AA_MIC_GAIN_MAX,
+                steps = ((AppSettings.AA_MIC_GAIN_MAX - AppSettings.AA_MIC_GAIN_MIN) / MIC_GAIN_STEP).toInt(),
                 colors = SliderDefaults.colors(
                     thumbColor = MaterialTheme.colorScheme.primary,
                     activeTrackColor = MaterialTheme.colorScheme.primary,

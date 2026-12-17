@@ -314,8 +314,7 @@ internal class AaChannelHandler(
                         channel.sendChannelSpecific(channelId, AaFraming.MSG_MEDIA_DATA, payload)
                     }
                 },
-                micGain = AppSettings.aaMicGain(context)
-            )
+            ).also { it.start() }
         } else {
             micCapture?.stop()
             micCapture = null
