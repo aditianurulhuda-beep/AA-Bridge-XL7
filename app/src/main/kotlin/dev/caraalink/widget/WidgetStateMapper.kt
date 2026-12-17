@@ -6,7 +6,7 @@ import dev.caraalink.connection.WirelessPhase
 import dev.caraalink.service.UsbLinkForegroundService
 
 /**
- * Hasil pemetaan logis [ConnectionSnapshot] ke tampilan widget 2×1.
+ * Hasil pemetaan logis [ConnectionSnapshot] ke tampilan widget Connect.
  * Tanpa dependensi Android/resource sehingga dapat diuji secara terisolasi.
  */
 data class WidgetState(
