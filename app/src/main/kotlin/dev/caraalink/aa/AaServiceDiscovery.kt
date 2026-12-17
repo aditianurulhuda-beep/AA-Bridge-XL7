@@ -48,22 +48,24 @@ import dev.caraalink.settings.AppSettings
 object AaServiceDiscovery {
 
     /** aap_protobuf/service/Service.proto field numbers. */
-    fun serviceName(field: Int): String = when (field) {
-        2 -> "sensor_source"
-        3 -> "media_sink"
-        4 -> "input_source"
-        5 -> "media_source"
-        6 -> "bluetooth"
-        7 -> "radio"
-        8 -> "navigation_status"
-        9 -> "media_playback"
-        10 -> "phone_status"
-        11 -> "media_browser"
-        12 -> "vendor_extension"
-        13 -> "generic_notification"
-        14 -> "wifi_projection"
-        else -> "field$field"
-    }
+    fun serviceName(field: Int): String =
+        SERVICE_NAMES[field] ?: "field$field"
+
+    private val SERVICE_NAMES: Map<Int, String> = mapOf(
+        2 to "sensor_source",
+        3 to "media_sink",
+        4 to "input_source",
+        5 to "media_source",
+        6 to "bluetooth",
+        7 to "radio",
+        8 to "navigation_status",
+        9 to "media_playback",
+        10 to "phone_status",
+        11 to "media_browser",
+        12 to "vendor_extension",
+        13 to "generic_notification",
+        14 to "wifi_projection",
+    )
 
     /**
      * `VideoCodecResolutionType` — only the values AA actually defines
