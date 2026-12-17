@@ -37,7 +37,6 @@
     <ID>MaxLineLength:HomeScreen.kt$val modeTilesUi = homeModeTilesUi(connectionMode, detectedMode, serverRunning, hotspotEnabled, bluetoothEnabled, wifiEnabled, showTurnOffServerPrompt, currentStartConnect) { showTurnOffServerPrompt = false }</ID>
     <ID>NestedBlockDepth:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized @Suppress("TooGenericExceptionCaught") fun feed(aacFrame: ByteArray)</ID>
     <ID>NestedBlockDepth:AaTlsReceiver.kt$AaTlsReceiver$private fun runListen(cfg: Config, identity: AaIdentity.Loaded)</ID>
-    <ID>NestedBlockDepth:AaVersionProbe.kt$AaVersionProbe$@Suppress("TooGenericExceptionCaught") private fun run()</ID>
     <ID>NestedBlockDepth:AdbHandshakeProbe.kt$AdbHandshakeProbe$private fun readLoop(conn: UsbAccessoryConnection)</ID>
     <ID>NestedBlockDepth:MainActivity.kt$MainActivity$private fun maybeStartAaTls(intent: Intent?)</ID>
     <ID>NestedBlockDepth:QdTransport.kt$QdTransport$private fun onBinCommand(b: ByteArray, cmd: Int, value: Int)</ID>
