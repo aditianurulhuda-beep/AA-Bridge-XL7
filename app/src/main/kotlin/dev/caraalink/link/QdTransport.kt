@@ -212,39 +212,52 @@ class QdTransport(
         val para = msg.optJSONObject("PARA") ?: JSONObject()
         when (msg.optString("CMD")) {
             "HEARTBEAT" -> if (!carInfo) resendAppStatus()
-            "CAR_INFO" -> {
-                carInfo = true
-                val w = para.optInt("CarWidth")
-                val h = para.optInt("CarHeight")
-                if (w > 0 || h > 0) {
-                    carW = even(maxOf(w, h))
-                    carH = even(minOf(w, h))
-                }
-                whitelistWanted = para.optJSONObject("CarFeature")?.optInt("legal_app_watch") == 1
-                sendCmd("PHONE_INFO", phoneInfo(w, h, para.optInt("MirrorTypeReq")))
-                sendCmd("UPDATE_NOTIFY", JSONObject().put("UpdateStatus", UPDATE_STATUS_AVAILABLE))
-            }
-            "VIDEO_SUP_REQ" -> {
-                sendCmd("VIDEO_SUP_RSP", JSONObject().put("VideoFormat", VIDEO_FORMAT).put("VideoSupport", 1))
-                whitelist = whitelistWanted
-            }
-            "VIDEO_ARGS" -> {
-                encodingType = para.optInt("EncodingType").takeIf { it > 0 } ?: DEFAULT_ENCODING_TYPE
-                fps = para.optInt("FrameRate")
-                bitRate = para.optInt("BitRate")
-                interval = para.optInt("FrameInterval")
-                sendCmd("SPEECH_ARGS", JSONObject().put("EncodingType", 1).put("SampleRate", SPEECH_SAMPLE_RATE)
-                    .put("ChannelConfig", 1).put("AudioFormat", SPEECH_AUDIO_FORMAT))
-                configure()
-            }
-            "VIDEO_CTRL" -> if (para.optInt("PlayStatus") == 1) {
-                if (!configured) configure()
-                host.onDataStreamOpen(video)
-            }
+            "CAR_INFO" -> handleCarInfo(para)
+            "VIDEO_SUP_REQ" -> handleVideoSupReq()
+            "VIDEO_ARGS" -> handleVideoArgs(para)
+            "VIDEO_CTRL" -> handleVideoCtrl(para)
             "KEY_FRAME_REQ" -> host.onStartVideo()
-            "LAND_MODE_REQ" -> sendCmd("LAND_MODE_RSP", JSONObject().put("Orientation", para.optInt("Orientation"))
-                .put("Authority", 1).put("StatusArg", 0))
+            "LAND_MODE_REQ" -> handleLandModeReq(para)
         }
+    }
+
+    private fun handleCarInfo(para: JSONObject) {
+        carInfo = true
+        val w = para.optInt("CarWidth")
+        val h = para.optInt("CarHeight")
+        if (w > 0 || h > 0) {
+            carW = even(maxOf(w, h))
+            carH = even(minOf(w, h))
+        }
+        whitelistWanted = para.optJSONObject("CarFeature")?.optInt("legal_app_watch") == 1
+        sendCmd("PHONE_INFO", phoneInfo(w, h, para.optInt("MirrorTypeReq")))
+        sendCmd("UPDATE_NOTIFY", JSONObject().put("UpdateStatus", UPDATE_STATUS_AVAILABLE))
+    }
+
+    private fun handleVideoSupReq() {
+        sendCmd("VIDEO_SUP_RSP", JSONObject().put("VideoFormat", VIDEO_FORMAT).put("VideoSupport", 1))
+        whitelist = whitelistWanted
+    }
+
+    private fun handleVideoArgs(para: JSONObject) {
+        encodingType = para.optInt("EncodingType").takeIf { it > 0 } ?: DEFAULT_ENCODING_TYPE
+        fps = para.optInt("FrameRate")
+        bitRate = para.optInt("BitRate")
+        interval = para.optInt("FrameInterval")
+        sendCmd("SPEECH_ARGS", JSONObject().put("EncodingType", 1).put("SampleRate", SPEECH_SAMPLE_RATE)
+            .put("ChannelConfig", 1).put("AudioFormat", SPEECH_AUDIO_FORMAT))
+        configure()
+    }
+
+    private fun handleVideoCtrl(para: JSONObject) {
+        if (para.optInt("PlayStatus") != 1) return
+        if (!configured) configure()
+        host.onDataStreamOpen(video)
+    }
+
+    private fun handleLandModeReq(para: JSONObject) {
+        sendCmd("LAND_MODE_RSP", JSONObject().put("Orientation", para.optInt("Orientation"))
+            .put("Authority", 1).put("StatusArg", 0))
     }
 
     /** An old-format car: Version, capture support, the capture request and PlayStatus lead to video. */
