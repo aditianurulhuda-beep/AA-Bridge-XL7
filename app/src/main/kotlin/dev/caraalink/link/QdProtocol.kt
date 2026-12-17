@@ -195,6 +195,7 @@ class QdReader(
 ) {
     private var buf = ByteArray(0)
 
+    @Suppress("CyclomaticComplexMethod")
     fun feed(data: ByteArray, len: Int) {
         buf += data.copyOf(len)
         while (true) {
@@ -204,24 +205,24 @@ class QdReader(
             if (magic < 0) {
                 if (start < buf.size) onJunk(buf.copyOfRange(start, buf.size))
                 buf = ByteArray(0)
-                return
+                break
             }
             if (magic > start) onJunk(buf.copyOfRange(start, magic))
             buf = buf.copyOfRange(magic, buf.size)
             if (QdBin.isBin(buf)) {
-                if (buf.size < QdBin.SIZE) return
+                if (buf.size < QdBin.SIZE) break
                 val extra = QdBin.extraLength(buf)
                 if (extra < 0 || extra > MAX_FRAME) {
                     onJunk(buf.copyOf(QdFrames.HEADER))
                     buf = buf.copyOfRange(JUNK_SKIP_BYTES, buf.size)
                     continue
                 }
-                if (buf.size < QdBin.SIZE + extra) return
+                if (buf.size < QdBin.SIZE + extra) break
                 onBin(buf.copyOf(QdBin.SIZE), buf.copyOfRange(QdBin.SIZE, QdBin.SIZE + extra))
                 buf = buf.copyOfRange(QdBin.SIZE + extra, buf.size)
                 continue
             }
-            if (buf.size < QdFrames.HEADER) return
+            if (buf.size < QdFrames.HEADER) break
             val bb = ByteBuffer.wrap(buf)
             val total = bb.getInt(OFF_TOTAL)
             val ext = bb.getShort(OFF_EXT_SIZE).toInt() and U16_MASK
@@ -230,7 +231,7 @@ class QdReader(
                 buf = buf.copyOfRange(JUNK_SKIP_BYTES, buf.size)
                 continue
             }
-            if (buf.size < total) return
+            if (buf.size < total) break
             onFrame(
                 buf[OFF_MSG_TYPE].toInt() and BYTE_MASK,
                 buf[OFF_PAYLOAD_FORMAT].toInt() and BYTE_MASK,
