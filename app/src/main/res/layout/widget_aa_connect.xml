@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget 1x1: tombol Connect/Disconnect. Ukuran lingkaran 56dp mengikuti tile widget native launcher. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="0dp"
+    android:paddingTop="1dp"
+    android:gravity="top|center_horizontal"
+    android:clipToPadding="true"
+    android:clipChildren="true">
+
+    <LinearLayout
+        android:id="@+id/btn_connect"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:clickable="true"
+        android:focusable="true"
+        android:clipToPadding="true"
+        android:clipChildren="true">
+
+        <FrameLayout
+            android:id="@+id/circle_connect"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:background="@drawable/widget_button_circle_secondary"
+            android:clipToPadding="true"
+            android:clipChildren="true">
+
+            <ImageView
+                android:id="@+id/icon_connect"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:src="@mipmap/ic_launcher" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/text_connect"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            android:text="@string/widget_connect" />
+    </LinearLayout>
+
+</LinearLayout>
