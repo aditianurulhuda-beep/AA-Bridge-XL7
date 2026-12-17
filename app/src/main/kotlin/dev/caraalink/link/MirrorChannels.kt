@@ -154,41 +154,45 @@ class MirrorControlChannel(
                 stream.write(req(RLY_GET_VERSION, versionBody))
             }
             REQ_HEARTBEAT -> stream.write(req(RLY_HEARTBEAT, null))
-            REQ_CONFIG_CAPTURE -> {
-                val cfg = CaptureConfig.parse(body)
-                logger.log("CONFIG_CAPTURE $cfg")
-                host.onCaptureConfig(cfg)
-                val rly = ByteBuffer.allocate(
-                    REQ_HEADER_BYTES + if (cfg.supportExtendProtocol != 0) 1 else 0,
-                )
-                    .order(ByteOrder.LITTLE_ENDIAN)
-                    .putInt(H264)
-                    .putShort(cfg.encodeWidth.toShort()).putShort(cfg.encodeHeight.toShort())
-                if (cfg.supportExtendProtocol != 0) rly.put(cfg.supportExtendProtocol.toByte())
-                stream.write(req(RLY_CONFIG_CAPTURE, rly.array()))
-            }
+            REQ_CONFIG_CAPTURE -> handleConfigCapture(stream, body)
             REQ_DATA_START -> stream.write(req(if (host.onStartVideo()) RLY_DATA_START else RLY_INIT_FAILED, null))
-            REQ_SCREEN_EVENT -> {
-                if (body.size < SCREEN_EVENT_MIN_BYTES) return
-                val bb = ByteBuffer.wrap(body).order(ByteOrder.LITTLE_ENDIAN)
-                val evType = bb.short.toInt()
-                val x = bb.short.toInt()
-                val y = bb.short.toInt()
-                bb.short // slot
-                val key = bb.short.toInt() and U16_MASK
-                // Catat event tombol (evType=4) selalu, bukan hanya saat verbose logging,
-                // agar kita bisa lihat apakah head unit mengirim tombol steering-wheel
-                // dan kode mentahnya.
-                // Event sentuhan (1-3) sengaja tidak dicatat di mode normal terlalu sering.
-                if (evType == EV_KEY) logger.log("MIRROR screen-event key=$key evType=$EV_KEY")
-                when (evType) {
-                    1 -> host.onTouch(MotionEvent.ACTION_UP, x, y)
-                    2 -> host.onTouch(MotionEvent.ACTION_DOWN, x, y)
-                    EV_TOUCH_MOVE -> host.onTouch(MotionEvent.ACTION_MOVE, x, y)
-                    EV_KEY -> host.onKey(key)
-                }
-            }
+            REQ_SCREEN_EVENT -> handleScreenEvent(body)
             else -> stream.write(req(RLY_UN_SUPPORT, null))
+        }
+    }
+
+    private fun handleConfigCapture(stream: MirrorStream, body: ByteArray) {
+        val cfg = CaptureConfig.parse(body)
+        logger.log("CONFIG_CAPTURE $cfg")
+        host.onCaptureConfig(cfg)
+        val rly = ByteBuffer.allocate(
+            REQ_HEADER_BYTES + if (cfg.supportExtendProtocol != 0) 1 else 0,
+        )
+            .order(ByteOrder.LITTLE_ENDIAN)
+            .putInt(H264)
+            .putShort(cfg.encodeWidth.toShort()).putShort(cfg.encodeHeight.toShort())
+        if (cfg.supportExtendProtocol != 0) rly.put(cfg.supportExtendProtocol.toByte())
+        stream.write(req(RLY_CONFIG_CAPTURE, rly.array()))
+    }
+
+    private fun handleScreenEvent(body: ByteArray) {
+        if (body.size < SCREEN_EVENT_MIN_BYTES) return
+        val bb = ByteBuffer.wrap(body).order(ByteOrder.LITTLE_ENDIAN)
+        val evType = bb.short.toInt()
+        val x = bb.short.toInt()
+        val y = bb.short.toInt()
+        bb.short // slot
+        val key = bb.short.toInt() and U16_MASK
+        // Catat event tombol (evType=4) selalu, bukan hanya saat verbose logging,
+        // agar kita bisa lihat apakah head unit mengirim tombol steering-wheel
+        // dan kode mentahnya.
+        // Event sentuhan (1-3) sengaja tidak dicatat di mode normal terlalu sering.
+        if (evType == EV_KEY) logger.log("MIRROR screen-event key=$key evType=$EV_KEY")
+        when (evType) {
+            1 -> host.onTouch(MotionEvent.ACTION_UP, x, y)
+            2 -> host.onTouch(MotionEvent.ACTION_DOWN, x, y)
+            EV_TOUCH_MOVE -> host.onTouch(MotionEvent.ACTION_MOVE, x, y)
+            EV_KEY -> host.onKey(key)
         }
     }
 
