@@ -302,7 +302,6 @@ private data class HomeRingTapContext(
     val context: Context,
     val modeReady: Boolean,
     val serverRunning: Boolean,
-    val bluetoothEnabled: Boolean,
     val prereqFlow: PrereqFlowState,
     val mockSessionActive: Boolean,
     val currentStartConnect: () -> Unit,
@@ -314,7 +313,7 @@ private data class HomeRingTapContext(
 private fun homeRingTap(c: HomeRingTapContext): (HomeState) -> Unit = { tapped ->
     when (tapped) {
         HomeState.READY -> {
-            if (c.modeReady && c.serverRunning && c.bluetoothEnabled) {
+            if (c.modeReady && c.serverRunning && AppSettings.isBluetoothEnabled(c.context)) {
                 ConnectionMetrics.recordConnectTap(c.context)
                 c.currentStartConnect()
             } else {
@@ -497,7 +496,6 @@ private fun rememberHomeRingTap(
             context = context,
             modeReady = modeReady,
             serverRunning = serverRunning,
-            bluetoothEnabled = AppSettings.isBluetoothEnabled(context),
             prereqFlow = prereqFlow,
             mockSessionActive = mockSessionActive,
             currentStartConnect = currentStartConnect,
