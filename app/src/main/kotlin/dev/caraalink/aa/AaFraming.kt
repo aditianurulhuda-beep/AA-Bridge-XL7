@@ -234,11 +234,10 @@ object AaFraming {
         MSG_MEDIA_DATA to "MEDIA_DATA",
         MSG_MEDIA_SETUP to "MEDIA_SETUP",
         MSG_MEDIA_START to "MEDIA_START/SENSOR_REQUEST", // same numeric id, different channel namespace
-        MSG_MEDIA_STOP to "MEDIA_STOP",
+        MSG_MEDIA_STOP to "MEDIA_STOP", // also id 32770: MSG_SENSOR_RESPONSE shares it; first match wins
         MSG_MEDIA_CONFIG to "MEDIA_CONFIG",
         MSG_MEDIA_VIDEO_FOCUS_REQUEST to "MEDIA_VIDEO_FOCUS_REQUEST",
         MSG_MEDIA_VIDEO_FOCUS_NOTIFICATION to "MEDIA_VIDEO_FOCUS_NOTIFICATION",
-        MSG_SENSOR_RESPONSE to "SENSOR_RESPONSE",
         MSG_AV_MEDIA_ACK to "AV_MEDIA_ACK",
     )
 
