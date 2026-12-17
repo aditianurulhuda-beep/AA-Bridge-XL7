@@ -536,26 +536,30 @@ class QdTransport(
                 val n = bb.int
                 if (n <= 0 || n > bb.remaining()) return
                 val au = ByteArray(n).also { bb.get(it) }
-                val nal = QdFrames.nalType(au)
-                if (nal == NAL_SPS_PPS) {
-                    parameterSets = au
-                    continue
-                }
-                if (bin) {
-                    // QDLink 1.5.0 sends SPS+PPS as their own frame; we repeat them before each key
-                    // frame, which some encoders open with SEI or AUD.
-                    if (nal != 1) parameterSets?.let { send(binFrame(it), video = true) }
-                    send(binFrame(au), video = true)
-                } else {
-                    // QDLink 1.9.8 sends SPS+PPS ahead of every frame over USB.
-                    parameterSets?.let { send(videoFrame(it), video = true) }
-                    send(videoFrame(au), video = true)
-                }
-                framesSent++
-                videoBytes += n
-                if (framesSent <= FRAMES_LOGGED) {
-                    logger.log("QD video frame #$framesSent ($n bytes, nal ${QdFrames.nalType(au)})")
-                }
+                processAu(au, n)
+            }
+        }
+
+        private fun processAu(au: ByteArray, n: Int) {
+            val nal = QdFrames.nalType(au)
+            if (nal == NAL_SPS_PPS) {
+                parameterSets = au
+                return
+            }
+            if (bin) {
+                // QDLink 1.5.0 sends SPS+PPS as their own frame; we repeat them before each key
+                // frame, which some encoders open with SEI or AUD.
+                if (nal != 1) parameterSets?.let { send(binFrame(it), video = true) }
+                send(binFrame(au), video = true)
+            } else {
+                // QDLink 1.9.8 sends SPS+PPS ahead of every frame over USB.
+                parameterSets?.let { send(videoFrame(it), video = true) }
+                send(videoFrame(au), video = true)
+            }
+            framesSent++
+            videoBytes += n
+            if (framesSent <= FRAMES_LOGGED) {
+                logger.log("QD video frame #$framesSent ($n bytes, nal ${QdFrames.nalType(au)})")
             }
         }
 
