@@ -21,6 +21,9 @@ class AaTlsHandshake(
     private val running: () -> Boolean,
 ) {
     fun handshake() {
+        val app = ByteBuffer.allocate(engine.session.applicationBufferSize)
+        val netOut = ByteBuffer.allocate(engine.session.packetBufferSize)
+        val empty = ByteBuffer.allocate(0)
         var pending = ByteArray(0)
         var rounds = 0
         while (running() && rounds++ < MAX_ROUNDS) {
@@ -28,9 +31,7 @@ class AaTlsHandshake(
                 SSLEngineResult.HandshakeStatus.NEED_TASK -> engine.delegatedTask?.run()
 
                 SSLEngineResult.HandshakeStatus.NEED_WRAP -> {
-                    val netOut = ByteBuffer.allocate(engine.session.packetBufferSize)
                     netOut.clear()
-                    val empty = ByteBuffer.allocate(0)
                     val result = engine.wrap(empty, netOut)
                     netOut.flip()
                     val record = ByteArray(netOut.remaining())
@@ -40,7 +41,7 @@ class AaTlsHandshake(
                 }
 
                 SSLEngineResult.HandshakeStatus.NEED_UNWRAP -> {
-                    val unwrapResult = unwrapHandshakeRecords(pending)
+                    val unwrapResult = unwrapHandshakeRecords(pending, app)
                     pending = unwrapResult.pending
                     if (!unwrapResult.progressed && pending.isEmpty()) {
                         throw SSLException("handshake stalled with nothing buffered")
@@ -58,7 +59,7 @@ class AaTlsHandshake(
 
     private data class HandshakeUnwrapResult(val pending: ByteArray, val progressed: Boolean)
 
-    private fun unwrapHandshakeRecords(pending: ByteArray): HandshakeUnwrapResult {
+    private fun unwrapHandshakeRecords(pending: ByteArray, app: ByteBuffer): HandshakeUnwrapResult {
         var bufPending = pending
         var progressed = false
         while (true) {
@@ -66,7 +67,6 @@ class AaTlsHandshake(
                 bufPending = readEncapsulatedRecord()
             }
             val buf = ByteBuffer.wrap(bufPending)
-            val app = ByteBuffer.allocate(engine.session.applicationBufferSize)
             app.clear()
             val result = engine.unwrap(buf, app)
             val consumed = buf.position()
