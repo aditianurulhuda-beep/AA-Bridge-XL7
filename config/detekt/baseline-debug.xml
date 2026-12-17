@@ -8,7 +8,7 @@
     <ID>CyclomaticComplexMethod:AaTlsChannel.kt$AaTlsChannel$@Synchronized private fun unwrap(record: ByteArray): ByteArray</ID>
     <ID>CyclomaticComplexMethod:AaTlsHandshake.kt$AaTlsHandshake$fun handshake()</ID>
     <ID>CyclomaticComplexMethod:AdbHandshakeProbe.kt$AdbHandshakeProbe$private fun readLoop(conn: UsbAccessoryConnection)</ID>
-    <ID>CyclomaticComplexMethod:HomeScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun HomeScreen( onOpenSettings: () -6gt; Unit, onPermissionsRevoked: () -&gt; Unit = {}, connectRequested: Boolean = false, connectRequestedAtMs: Long = 0L, onConnectConsumed: () -&gt; Unit = {}, )</ID>
+    <ID>CyclomaticComplexMethod:HomeScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun HomeScreen( onOpenSettings: () -&gt; Unit, onPermissionsRevoked: () -&gt; Unit = {}, connectRequested: Boolean = false, connectRequestedAtMs: Long = 0L, onConnectConsumed: () -&gt; Unit = {}, )</ID>
     <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$private fun maybeStartAaTls(intent: Intent?)</ID>
     <ID>CyclomaticComplexMethod:MirrorChannels.kt$MirrorControlChannel$private fun handle(stream: MirrorStream, type: Int, body: ByteArray)</ID>
@@ -16,15 +16,15 @@
     <ID>CyclomaticComplexMethod:QdTransport.kt$QdTransport$private fun onBin(b: ByteArray, extra: ByteArray)</ID>
     <ID>LongMethod:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun setCodecConfig(csd0: ByteArray)</ID>
     <ID>LongMethod:AaCarPresentation.kt$AaCarPresentation$@SuppressLint("ClickableViewAccessibility") override fun onCreate(savedInstanceState: Bundle?)</ID>
-    <ID>LongMethod:DashParts.kt$@Composable fun StatusRing( mode: RingMode, icon: Painter, label: String, modifier: Modifier = Modifier, onClick: (() -6gt; Unit)? = null, )</ID>
+    <ID>LongMethod:DashParts.kt$@Composable fun StatusRing( mode: RingMode, icon: Painter, label: String, modifier: Modifier = Modifier, onClick: (() -&gt; Unit)? = null, )</ID>
     <ID>LongMethod:HomeScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun HomeScreen( onOpenSettings: () -&gt; Unit, onPermissionsRevoked: () -&gt; Unit = {}, connectRequested: Boolean = false, connectRequestedAtMs: Long = 0L, onConnectConsumed: () -&gt; Unit = {}, )</ID>
     <ID>LongMethod:MainActivity.kt$MainActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:SetupScreen.kt$@Composable fun SetupScreen(onDone: () -&gt; Unit, activity: Activity)</ID>
     <ID>LongParameterList:AaCarPresentation.kt$AaCarPresentation$( context: Context, display: Display, private val videoWidth: Int, private val videoHeight: Int, /** * What we told AA to pad the frame with (see AaServiceDiscovery's * autoMargin()) -- confirmed from mrmees/open-android-auto's own docs * (docs/video-resolution.md, GPL-3.0, facts only): the phone renders * its UI into a CENTERED sub-region of the frame and fills the margin * itself with black, and the head unit is expected to crop that black * out, not just scale the whole (content+black) frame to fit. We were * doing the latter -- scaling the full frame shrinks the actual * content more than necessary, which is the "could be sized bigger" * extra black space reported live. Zero when autoCrop/margins aren't * in use (e.g. FILL mode, which sends no margin at all). */ private val widthMargin: Int = 0, private val heightMargin: Int = 0, private val onSurface: (Surface?) -&gt; Unit, private val onTouch: (pointers: List&lt;Triple&lt;Int, Int, Int&gt;&gt;, actionIndex: Int, action: Int) -&gt; Unit, )</ID>
-    <ID>LongParameterList:AaChannelHandler.kt$AaChannelHandler$( private val context: Context, private val preview: Boolean, private val logger: DiagnosticLogger, private val videoSinkState: AaVideoSink, private val avAckManager: AaAvAckManager, private val nightModeSender: NightModeSender, private val mediaExecutor: Executor, private val audioExecutor: Executor, private val isPhoneMediaAudio: () -6gt; Boolean, /** Called for each video DATA frame after its timestamp prefix is stripped. */ private val onVideoFrame: () -&gt; Unit, /** True once video has arrived on this connection (see the focus-request comment). */ private val hasVideoThisConnection: () -&gt; Boolean, /** Called when the phone sends a NATIVE video focus request (driver exit). */ private val onVideoFocusExit: () -&gt; Unit, )</ID>
-    <ID>LongParameterList:AaControlMessageHandler.kt$AaControlMessageHandler$( private val context: Context, private val preview: Boolean, private val logger: DiagnosticLogger, /** Service discovery was answered: the session is established. */ private val onEstablished: () -&gt; Unit, private val onPhoneMediaAudio: (Boolean) -6gt; Unit, /** The phone asked to end the session (no auto-reconnect). */ private val onShutdownRequested: () -6gt; Unit, /** The phone acknowledged our graceful ShutdownRequest. */ private val onShutdownAcked: () -gt; Unit, )</ID>
+    <ID>LongParameterList:AaChannelHandler.kt$AaChannelHandler$( private val context: Context, private val preview: Boolean, private val logger: DiagnosticLogger, private val videoSinkState: AaVideoSink, private val avAckManager: AaAvAckManager, private val nightModeSender: NightModeSender, private val mediaExecutor: Executor, private val audioExecutor: Executor, private val isPhoneMediaAudio: () -&gt; Boolean, /** Called for each video DATA frame after its timestamp prefix is stripped. */ private val onVideoFrame: () -&gt; Unit, /** True once video has arrived on this connection (see the focus-request comment). */ private val hasVideoThisConnection: () -&gt; Boolean, /** Called when the phone sends a NATIVE video focus request (driver exit). */ private val onVideoFocusExit: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:AaControlMessageHandler.kt$AaControlMessageHandler$( private val context: Context, private val preview: Boolean, private val logger: DiagnosticLogger, /** Service discovery was answered: the session is established. */ private val onEstablished: () -&gt; Unit, private val onPhoneMediaAudio: (Boolean) -&gt; Unit, /** The phone asked to end the session (no auto-reconnect). */ private val onShutdownRequested: () -&gt; Unit, /** The phone acknowledged our graceful ShutdownRequest. */ private val onShutdownAcked: () -&gt; Unit, )</ID>
     <ID>LongParameterList:AaFraming.kt$AaFraming$( channelId: Int, frameType: Int, encryption: Int, messageType: Int, payload: ByteArray, totalSize: Int = payload.size, )</ID>
-    <ID>LongParameterList:CarDisplay.kt$CarDisplay$( videoWidth: Int, videoHeight: Int, widthMargin: Int = 0, heightMargin: Int = 0, onSurface: (Surface?) -6gt; Unit, onTouch: (pointers: List&lt;Triple&lt;Int, Int, Int&gt;&gt;, actionIndex: Int, action: Int) -gt; Unit, )</ID>
+    <ID>LongParameterList:CarDisplay.kt$CarDisplay$( videoWidth: Int, videoHeight: Int, widthMargin: Int = 0, heightMargin: Int = 0, onSurface: (Surface?) -&gt; Unit, onTouch: (pointers: List&lt;Triple&lt;Int, Int, Int&gt;&gt;, actionIndex: Int, action: Int) -&gt; Unit, )</ID>
     <ID>LongParameterList:QdProtocol.kt$QdFrames$(w: Int, h: Int, encodingType: Int, fps: Int, bitRate: Int, interval: Int)</ID>
     <ID>LoopWithTooManyJumpStatements:AaTlsChannel.kt$AaTlsChannel$while</ID>
     <ID>LoopWithTooManyJumpStatements:AaTlsHandshake.kt$AaTlsHandshake$while</ID>
@@ -37,7 +37,7 @@
     <ID>LoopWithTooManyJumpStatements:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$while</ID>
     <ID>NestedBlockDepth:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun feed(aacFrame: ByteArray)</ID>
     <ID>NestedBlockDepth:AaTlsHandshake.kt$AaTlsHandshake$fun handshake()</ID>
-    <ID>NestedBlockDepth:AaTlsReceiver.kt$AaTlsReceivet$private fun runListen(cfg: Config, identity: AaIdentity.Loaded)</ID>
+    <ID>NestedBlockDepth:AaTlsReceiver.kt$AaTlsReceiver$private fun runListen(cfg: Config, identity: AaIdentity.Loaded)</ID>
     <ID>NestedBlockDepth:AaVersionProbe.kt$AaVersionProbe$private fun run()</ID>
     <ID>NestedBlockDepth:AdbHandshakeProbe.kt$AdbHandshakeProbe$private fun readLoop(conn: UsbAccessoryConnection)</ID>
     <ID>NestedBlockDepth:AdbTransport.kt$AdbTransport$private fun readLoop()</ID>
@@ -53,21 +53,21 @@
 
 
     <ID>TooManyFunctions:AaChannelHandler.kt$AaChannelHandler</ID>
-    <ID=TooManyFunctions:AaFraming.kt$AaFraming</ID>
+    <ID>TooManyFunctions:AaFraming.kt$AaFraming</ID>
     <ID>TooManyFunctions:AaSessionController.kt$AaSessionController</ID>
-    <ID=TooManyFunctions:AaSessionProbe.kt$AaSessionProbe</ID>
-    <ID=TooManyFunctions:AaTlsReceiver.kt$AaTlsReceiver</ID>
+    <ID>TooManyFunctions:AaSessionProbe.kt$AaSessionProbe</ID>
+    <ID>TooManyFunctions:AaTlsReceiver.kt$AaTlsReceiver</ID>
     <ID>TooManyFunctions:AdbHandshakeProbe.kt$AdbHandshakeProbe</ID>
     <ID>TooManyFunctions:AdbTransport.kt$AdbTransport : CarTransport</ID>
-    <ID=TooManyFunctions:AppSettings.kt$AppSettings</ID>
-    <ID=TooManyFunctions:CarSession.kt$CarSession : MirrorHost</ID>
+    <ID>TooManyFunctions:AppSettings.kt$AppSettings</ID>
+    <ID>TooManyFunctions:CarSession.kt$CarSession : MirrorHost</ID>
     <ID>TooManyFunctions:DashParts.kt$dev.caraalink.ui.DashParts.kt</ID>
-    <ID=TooManyFunctions:MainActivity.kt$MainActivity : AppCompatActivity</ID>
+    <ID>TooManyFunctions:MainActivity.kt$MainActivity : AppCompatActivity</ID>
     <ID>TooManyFunctions:MirrorFramePump.kt$MirrorFramePump</ID>
-    <ID=TooManyFunctions:QdProtocol.kt$QdBin</ID>
+    <ID>TooManyFunctions:QdProtocol.kt$QdBin</ID>
     <ID>TooManyFunctions:QdTransport.kt$QdTransport : CarTransport</ID>
     <ID>TooManyFunctions:UpdateChecker.kt$UpdateChecker</ID>
-    <ID=TooManyFunctions:UsbLinkForegroundService.kt$UsbLinkForegroundService : ServiceHost</ID>
+    <ID>TooManyFunctions:UsbLinkForegroundService.kt$UsbLinkForegroundService : ServiceHost</ID>
     <ID>TooManyFunctions:WirelessSessionController.kt$WirelessSessionController</ID>
   </CurrentIssues>
 </SmellBaseline>
