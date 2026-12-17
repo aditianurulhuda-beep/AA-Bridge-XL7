@@ -20,6 +20,7 @@ class AaTlsHandshake(
     private val logger: dev.caraalink.diagnostics.DiagnosticLogger,
     private val running: () -> Boolean,
 ) {
+    @Throws(SSLException::class)
     fun handshake() {
         val app = ByteBuffer.allocate(engine.session.applicationBufferSize)
         val netOut = ByteBuffer.allocate(engine.session.packetBufferSize)

@@ -19,6 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * and payload sent as separate writes. Streams follow the public ADB spec:
  * OPEN -> OKAY(local, remote), WRTE needs an OKAY before the next WRTE.
  */
+@Suppress("TooGenericExceptionCaught")
 class AdbTransport(
     private val conn: UsbAccessoryConnection,
     private val logger: DiagnosticLogger,

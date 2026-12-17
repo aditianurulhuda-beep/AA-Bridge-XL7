@@ -46,6 +46,7 @@ private const val LISTEN_BACKLOG = 4
  * observes and dumps bytes (same discipline as
  * [dev.caraalink.diagnostics.AdbHandshakeProbe]).
  */
+@Suppress("TooGenericExceptionCaught")
 class AaTlsReceiver(
     private val context: Context,
     private val config: Config = Config(),
