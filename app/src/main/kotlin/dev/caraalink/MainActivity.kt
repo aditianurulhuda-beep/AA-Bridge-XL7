@@ -257,64 +257,65 @@ class MainActivity : AppCompatActivity() {
     private fun maybeStartAaTls(intent: Intent?) {
         val probe = intent?.getStringExtra("aa_probe")
         if (probe != null) {
-            if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
-                when (probe) {
-                    "stop" -> { AaVersionProbe.active?.stop(); AaSessionProbe.active?.stop() }
-                    "session" -> if (AaSessionProbe.active == null) {
-                        val cfg = AaSessionProbe.Config(
-                            versionMajor = intent.getIntExtra("aa_vmajor", -1).takeIf { it >= 0 },
-                            versionMinor = intent.getIntExtra("aa_vminor", -1).takeIf { it >= 0 },
-                        )
-                        AaSessionProbe(this, cfg).start()
-                    }
-                    else -> if (AaVersionProbe.active == null) AaVersionProbe(this).start()
-                }
-            }
+            handleAaProbe(probe, intent)
             return
         }
-
         val op = intent?.getStringExtra("aa_tls") ?: return
+        handleAaTls(op, intent)
+    }
+
+    private fun handleAaProbe(probe: String, intent: Intent) {
+        if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) == 0) return
+        when (probe) {
+            "stop" -> { AaVersionProbe.active?.stop(); AaSessionProbe.active?.stop() }
+            "session" -> if (AaSessionProbe.active == null) {
+                val cfg = AaSessionProbe.Config(
+                    versionMajor = intent.getIntExtra("aa_vmajor", -1).takeIf { it >= 0 },
+                    versionMinor = intent.getIntExtra("aa_vminor", -1).takeIf { it >= 0 },
+                )
+                AaSessionProbe(this, cfg).start()
+            }
+            else -> if (AaVersionProbe.active == null) AaVersionProbe(this).start()
+        }
+    }
+
+    private fun handleAaTls(op: String, intent: Intent) {
         val debuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-        if (!debuggable) {
+        if (debuggable) {
+            if (op == "stop") {
+                Log.i(TAG, "aa_tls: stopping receiver")
+                AaTlsReceiver.active?.stop()
+                Toast.makeText(this, getString(R.string.aa_tls_stopped), Toast.LENGTH_SHORT).show()
+            } else if (AaTlsReceiver.active != null) {
+                Log.w(TAG, "aa_tls: receiver already running, ignoring '$op'")
+                Toast.makeText(this, getString(R.string.aa_tls_already_running), Toast.LENGTH_SHORT).show()
+            } else {
+                val mode = when (intent.getStringExtra("aa_mode")?.lowercase()) {
+                    "listen" -> AaTlsReceiver.Mode.LISTEN
+                    else -> AaTlsReceiver.Mode.DIAL
+                }
+                val role = when (intent.getStringExtra("aa_role")?.lowercase()) {
+                    "server" -> AaTlsReceiver.TlsRole.SERVER
+                    "client" -> AaTlsReceiver.TlsRole.CLIENT
+                    else -> AaTlsReceiver.TlsRole.AUTO
+                }
+                val config = AaTlsReceiver.Config(
+                    mode = mode,
+                    host = intent.getStringExtra("aa_host") ?: "127.0.0.1",
+                    port = intent.getIntExtra("aa_port", AndroidAutoServer.PORT),
+                    tlsRole = role,
+                )
+                Log.i(TAG, "aa_tls: starting receiver $config")
+                AaTlsReceiver(this, config).start()
+                Toast.makeText(
+                    this,
+                    getString(R.string.aa_tls_started, mode.name, role.name),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        } else {
             Log.w(TAG, "aa_tls='$op' ignored: not a debuggable build")
-            return
         }
-
-        if (op == "stop") {
-            Log.i(TAG, "aa_tls: stopping receiver")
-            AaTlsReceiver.active?.stop()
-            Toast.makeText(this, getString(R.string.aa_tls_stopped), Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        if (AaTlsReceiver.active != null) {
-            Log.w(TAG, "aa_tls: receiver already running, ignoring '$op'")
-            Toast.makeText(this, getString(R.string.aa_tls_already_running), Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        val mode = when (intent.getStringExtra("aa_mode")?.lowercase()) {
-            "listen" -> AaTlsReceiver.Mode.LISTEN
-            else -> AaTlsReceiver.Mode.DIAL
-        }
-        val role = when (intent.getStringExtra("aa_role")?.lowercase()) {
-            "server" -> AaTlsReceiver.TlsRole.SERVER
-            "client" -> AaTlsReceiver.TlsRole.CLIENT
-            else -> AaTlsReceiver.TlsRole.AUTO
-        }
-        val config = AaTlsReceiver.Config(
-            mode = mode,
-            host = intent.getStringExtra("aa_host") ?: "127.0.0.1",
-            port = intent.getIntExtra("aa_port", AndroidAutoServer.PORT),
-            tlsRole = role,
-        )
-        Log.i(TAG, "aa_tls: starting receiver $config")
-        AaTlsReceiver(this, config).start()
-        Toast.makeText(
-            this,
-            getString(R.string.aa_tls_started, mode.name, role.name),
-            Toast.LENGTH_SHORT,
-        ).show()
     }
 
     private fun maybeAutoStartOnAttach(intent: Intent?, recreated: Boolean = false) {
