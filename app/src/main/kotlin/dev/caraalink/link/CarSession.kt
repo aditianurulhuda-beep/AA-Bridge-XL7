@@ -99,9 +99,10 @@ class CarSession(
     fun start(): Boolean {
         sessionMode = CarLink.CABLE
         sessionStartMs = System.currentTimeMillis()
-        val accessory = accessory ?: return false
-        val conn = UsbAccessoryConnection.open(context, accessory) ?: run {
-            logger.log("openAccessory() returned null")
+        val accessory = accessory
+        val conn = accessory?.let { UsbAccessoryConnection.open(context, it) }
+        if (accessory == null || conn == null) {
+            if (accessory != null) logger.log("openAccessory() returned null")
             return false
         }
         logger.log("Opened accessory ${accessory.manufacturer}/${accessory.model}")
