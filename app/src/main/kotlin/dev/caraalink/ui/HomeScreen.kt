@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +34,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import dev.aditixl7.R
 import dev.caraalink.connection.CarLink
+import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.ConnectionStateHolder
 import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.WirelessPhase
@@ -70,29 +72,21 @@ fun HomeScreen(
     val state = homeState(serverRunning, carConnected, connection.wireless)
     val mockMode = AppSettings.mockMode(context)
     var showTurnOffServerPrompt by remember { mutableStateOf(false) }
-    val connectivity = rememberConnectivityState()
-    val detectedMode = connectivity.detectedMode
-    val hotspotEnabled = connectivity.hotspotEnabled
-    val bluetoothEnabled = connectivity.bluetoothEnabled
-    val wifiEnabled = connectivity.wifiEnabled
-    val connectionMode = resolveConnectionMode(AppSettings.connectionModeOverride(context), connection.link)
-    val modeReady = detectedMode != LanNetworkMode.NONE
-    val usbMode = connectionMode == AppSettings.ConnectionMode.USB
+    val homeConnectivity = rememberHomeConnectivity(context, connection)
+    val detectedMode = homeConnectivity.detectedMode
+    val hotspotEnabled = homeConnectivity.hotspotEnabled
+    val bluetoothEnabled = homeConnectivity.bluetoothEnabled
+    val wifiEnabled = homeConnectivity.wifiEnabled
+    val connectionMode = homeConnectivity.connectionMode
+    val modeReady = homeConnectivity.modeReady
+    val usbMode = homeConnectivity.usbMode
     val allPrereqsReady = homePrereqsReady(
         serverRunning = serverRunning,
         modeReady = modeReady,
         bluetoothEnabled = AppSettings.isBluetoothEnabled(context),
         usbMode = usbMode,
     )
-    val missingPrereqs = buildList {
-        if (!serverRunning) add(stringResource(R.string.home_aa_server))
-        if (!usbMode) {
-            if (!modeReady) {
-                add(stringResource(R.string.home_missing_network))
-            }
-            if (!AppSettings.isBluetoothEnabled(context)) add(stringResource(R.string.tile_bluetooth))
-        }
-    }.joinToString(", ")
+    val missingPrereqs = homeMissingPrereqs(serverRunning, usbMode, modeReady, context)
     // Simulated head-unit link (debug mock mode only). While a mock session
     // is active it alone decides SEARCHING/CONNECTING/CONNECTED; with none,
     // Home shows the real state. Nothing else is faked: server polling, LAN
@@ -101,156 +95,157 @@ fun HomeScreen(
     // The session lives in MockLinkSessionHolder so it survives navigating
     // away from Home, like the real link persists in its service.
     val mockSessionState = MockLinkSessionHolder.state
-    LaunchedEffect(mockSessionState, mockMode) {
-        if (!mockMode) {
-            MockLinkSessionHolder.state = null
-            return@LaunchedEffect
-        }
-        val delayMs = when (mockSessionState) {
-            HomeState.SEARCHING -> MOCK_SEARCH_DELAY_MS
-            HomeState.CONNECTING -> MOCK_CONNECT_DELAY_MS
-            else -> return@LaunchedEffect
-        }
-        delay(delayMs)
-        MockLinkSessionHolder.state = nextMockSessionState(mockSessionState) ?: return@LaunchedEffect
-    }
-    // End the session only on a falling edge of the polled server: a stale
-    // false before any true observation (fresh-probe starts lag the poll)
-    // must not kill a just-started session. The seen-running flag lives in
-    // the holder and the poll is tri-state, so stopping the server while
-    // away from Home still fires on return (unknown neither seeds nor fires).
-    LaunchedEffect(mockSessionState, serverRunningState) {
-        if (mockSessionState == null) {
-            MockLinkSessionHolder.sawServerRunning = false
-            return@LaunchedEffect
-        }
-        if (serverRunningState == true) {
-            MockLinkSessionHolder.sawServerRunning = true
-        } else if (serverStoppedDuringSession(MockLinkSessionHolder.sawServerRunning, serverRunningState)) {
-            MockLinkSessionHolder.state = null
-        }
-    }
+    HomeMockSessionEffects(mockMode, mockSessionState, serverRunningState)
     val mockSessionActive = mockMode && mockSessionState != null
-    // The single seam where mock mode diverges: starting the link to the
-    // head unit. Every caller keeps its real gating (prerequisites, fresh
-    // checks, cooldowns) and metrics recording; only this call is swapped.
-    // Remembered so its instance stays stable for rememberUpdatedState below
-    // (a fresh lambda per recomposition would loop via the SideEffect write).
-    val startConnect: () -> Unit = remember(context, mockMode) {
-        {
-            if (mockMode) {
-                MockLinkSessionHolder.sawServerRunning = false
-                MockLinkSessionHolder.state = HomeState.SEARCHING
-            } else {
-                startLan(context)
-            }
-        }
-    }
+    val startConnect = rememberStartConnect(context, mockMode)
     val displayState = displayHomeState(state, mockSessionState?.takeIf { mockSessionActive })
     val currentStartConnect by rememberUpdatedState(startConnect)
-    // Auto-start when Wi-Fi becomes available or the hotspot turns on
-    // (if enabled); each hook gates on the ready state itself.
-    rememberAutoStartOnNetwork(
-        enabled = AppSettings.autoStartOnHeadUnit(context),
-        ready = allPrereqsReady,
-        displayState = displayState,
-    ) { currentStartConnect() }
-    rememberAutoStartOnHotspotTurnedOn(
-        enabled = AppSettings.autoStartOnHeadUnit(context),
-        displayState = displayState,
-    ) { currentStartConnect() }
+    var hotspotHint by remember { mutableStateOf(false) }
+    val prereqFlow = rememberPrereqFlow(startConnect) { hotspotHint = true }
 
+    HomeScreenSideEffects(
+        HomeScreenSideEffectsArgs(
+            context = context,
+            env = env,
+            displayState = displayState,
+            hotspotEnabled = hotspotEnabled,
+            hotspotHint = hotspotHint,
+            setHotspotHint = { hotspotHint = it },
+            allPrereqsReady = allPrereqsReady,
+            currentStartConnect = currentStartConnect,
+            onPermissionsRevoked = onPermissionsRevoked,
+            connectRequested = connectRequested,
+            connectRequestedAtMs = connectRequestedAtMs,
+            prereqFlow = prereqFlow,
+            onConnectConsumed = onConnectConsumed,
+        ),
+    )
 
     val searchName = stringResource(R.string.nearby_your_car)
 
+    val onRingTap = rememberHomeRingTap(
+        context = context,
+        modeReady = modeReady,
+        serverRunning = serverRunning,
+        prereqFlow = prereqFlow,
+        mockSessionActive = mockSessionActive,
+        currentStartConnect = currentStartConnect,
+        allPrereqsReady = allPrereqsReady,
+        setHotspotHint = { hotspotHint = it },
+        setShowTurnOffServerPrompt = { showTurnOffServerPrompt = it },
+    )
+    val homeTitle = homeTitle(displayState, searchName, connection, context)
+    val missingText = homeMissingText(displayState, allPrereqsReady, missingPrereqs)
+    val hintRes = homeHintRes(
+        displayState, serverRunning, hotspotEnabled, bluetoothEnabled, connection,
+        mockSessionActive, connectionMode, detectedMode,
+    )
 
+    val modeTilesUi = homeModeTilesUi(
+        connectionMode, detectedMode, serverRunning, hotspotEnabled, bluetoothEnabled,
+        wifiEnabled, showTurnOffServerPrompt, currentStartConnect,
+    ) { showTurnOffServerPrompt = false }
 
-    // Inline hint state: shown when user taps connect but LAN is not ready.
-    var hotspotHint by remember { mutableStateOf(false) }
-
-    // Auto-continue prerequisite setup when returning from system settings.
-    // Only active while the flow is armed; auto-starts only a pending
-    // deep-link connect once every prereq holds.
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            if (!permissionsGranted(context)) {
-                onPermissionsRevoked()
-            }
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val layout = homeLayoutParams(modeTilesUi, displayState, missingText, hotspotHint, homeTitle, onRingTap, hintRes)
+    Column(
+        Modifier
+            .fillMaxSize()
+            .testTag(UiTags.HOME_SCREEN)
+            .dashGlow()
+            .systemBarsPadding(),
+    ) {
+        DashTopBar(onOpenSettings)
+        if (isLandscape) {
+            HomeLandscapeLayout(layout)
+        } else {
+            HomePortraitLayout(layout)
         }
     }
-    val prereqFlow = rememberPrereqFlow(startConnect) { hotspotHint = true }
+}
 
+private data class HomeLayoutParams(
+    val modeTilesUi: ModeTilesUi,
+    val displayState: HomeState,
+    val missingText: String?,
+    val hotspotHint: Boolean,
+    val homeTitle: String,
+    val onRingTap: (HomeState) -> Unit,
+    val hintRes: Int?,
+)
 
-    // Auto-dismiss inline hint once the link is (re)connected or hotspot turns on.
-    // In an effect, not during composition: writing state while composing
-    // re-triggers the very composition it clears state for.
-    LaunchedEffect(displayState, hotspotEnabled, hotspotHint) {
-        if (hotspotHint && (displayState == HomeState.CONNECTED || hotspotEnabled)) {
-            hotspotHint = false
+@Composable
+private fun ColumnScope.HomeLandscapeLayout(p: HomeLayoutParams) {
+    Row(
+        Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            Modifier.weight(1f),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            HomeControls(
+                ui = p.modeTilesUi,
+                state = p.displayState,
+                hintRes = null,
+                portrait = false,
+            )
+        }
+        Column(
+            Modifier.weight(1f),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            RingTitleBlock(
+                state = p.displayState,
+                missingText = p.missingText,
+                hotspotHint = p.hotspotHint,
+                title = p.homeTitle,
+                onRingTap = p.onRingTap,
+                hintRes = null,
+            )
         }
     }
-    // Remember the network gateway on successful connection, for auto-start gating.
-    // A mock CONNECTED must not overwrite the real gateway (live holder read).
-    LaunchedEffect(displayState) {
-        if (displayState == HomeState.CONNECTED && MockLinkSessionHolder.state == null) {
-            val wm = context.getSystemService(Context.WIFI_SERVICE)
-                as? WifiManager
-            val g = wm?.dhcpInfo?.gateway ?: 0
-            if (g != 0) {
-                AppSettings.setLastConnectedGateway(context, WifiGateway.format(g))
-            }
-        }
-    }
+}
 
-    val onRingTap: (HomeState) -> Unit = { tapped ->
-        when (tapped) {
-            HomeState.READY -> {
-                if (
-                    modeReady && serverRunning &&
-                    AppSettings.isBluetoothEnabled(context)
-                ) {
-                    ConnectionMetrics.recordConnectTap(context)
-                    currentStartConnect()
-                } else {
-                    prereqFlow.start(true, context)
-                }
-            }
-            HomeState.SEARCHING, HomeState.CONNECTING -> {
-                Log.i("HomeScreen", "tap stop while $tapped")
-                if (mockSessionActive) {
-                    MockLinkSessionHolder.state = null
-                } else {
-                    ConnectionStateHolder.update {
-                        it.copy(phase = ConnectionPhase.DISCONNECTED, wireless = WirelessPhase.IDLE)
-                    }
-                    stopLink(context)
-                }
-            }
-            HomeState.CONNECTED -> {
-                if (mockSessionActive) {
-                    MockLinkSessionHolder.state = null
-                } else {
-                    stopLink(context)
-                }
-                showTurnOffServerPrompt = true
-            }
-            HomeState.NOT_FOUND -> {
-                if (!allPrereqsReady) {
-                    prereqFlow.start(true, context)
-                } else if (AppSettings.isLanReady(context)) {
-                    ConnectionMetrics.recordConnectTap(context)
-                    currentStartConnect()
-                } else {
-                    hotspotHint = true
-                }
-            }
-            HomeState.WIFI_OFF -> Unit
-        }
+@Composable
+private fun ColumnScope.HomePortraitLayout(p: HomeLayoutParams) {
+    Column(
+        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Spacer(Modifier.height(20.dp))
+        RingTitleBlock(
+            state = p.displayState,
+            missingText = p.missingText,
+            hotspotHint = p.hotspotHint,
+            title = p.homeTitle,
+            onRingTap = p.onRingTap,
+            hintRes = p.hintRes,
+        )
+        Spacer(Modifier.height(24.dp))
     }
-    // Deep-link CONNECT (QS tile fallback / retry notification): validate
-    // prerequisites fresh, connect at once when ready, otherwise arm the
-    // guided flow to connect when it finishes. Never starts blindly.
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        HomeControls(
+            ui = p.modeTilesUi,
+            state = p.displayState,
+            hintRes = null,
+            portrait = true,
+        )
+    }
+}
+
+@Composable
+@Suppress("TooGenericExceptionCaught")
+internal fun HomeDeepLinkHandler(
+    connectRequested: Boolean,
+    connectRequestedAtMs: Long,
+    args: HomeDeepLinkArgs,
+) {
     LaunchedEffect(connectRequested, connectRequestedAtMs) {
         if (!connectRequested) return@LaunchedEffect
         // Consume only after validation, synchronously at the end: flipping
@@ -259,7 +254,7 @@ fun HomeScreen(
         // server check contains no suspension point, so it cannot be
         // cancelled halfway.
         val freshServer = try {
-            env.serverRunning()
+            args.env.serverRunning()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
@@ -276,44 +271,262 @@ fun HomeScreen(
         // server poll and can still say READY mid-search), and not via
         // homeState() (its server-first precedence would call a streaming
         // link READY when the fresh probe momentarily misses).
-        val live = env.snapshot()
+        val live = args.env.snapshot()
         val actionable = !live.phase.isCarConnected() &&
             live.wireless !in CONNECT_BUSY_PHASES &&
             MockLinkSessionHolder.state == null
         if (shouldHonorConnectCommand(ageMs) && actionable) {
             val freshReady = freshServer &&
-                LanNetworkModeDetector.detect(context) != LanNetworkMode.NONE &&
-                runCatching { AppSettings.isBluetoothEnabled(context) }.getOrDefault(false)
+                LanNetworkModeDetector.detect(args.context) != LanNetworkMode.NONE &&
+                runCatching { AppSettings.isBluetoothEnabled(args.context) }.getOrDefault(false)
             if (freshReady) {
-                currentStartConnect()
+                args.currentStartConnect()
             } else {
-                prereqFlow.connectAfterPrereqs = true
-                prereqFlow.start(false, context)
+                args.prereqFlow.connectAfterPrereqs = true
+                args.prereqFlow.start(false, args.context)
             }
         }
-        onConnectConsumed()
+        args.onConnectConsumed()
     }
-    val homeTitle = when (displayState) {
-        HomeState.READY -> stringResource(R.string.home_ready_title)
-        HomeState.CONNECTED -> AppSettings.carDisplayName(context)
-        HomeState.SEARCHING, HomeState.CONNECTING -> searchName
-        HomeState.NOT_FOUND -> if (connection.wireless == WirelessPhase.FAILED) {
-            stringResource(R.string.home_failed_title, searchName)
-        } else {
-            stringResource(R.string.home_not_found_title)
+}
+
+internal data class HomeDeepLinkArgs(
+    val env: LinkEnvironment,
+    val context: Context,
+    val currentStartConnect: () -> Unit,
+    val prereqFlow: PrereqFlowState,
+    val onConnectConsumed: () -> Unit,
+)
+
+private data class HomeRingTapContext(
+    val context: Context,
+    val modeReady: Boolean,
+    val serverRunning: Boolean,
+    val prereqFlow: PrereqFlowState,
+    val mockSessionActive: Boolean,
+    val currentStartConnect: () -> Unit,
+    val allPrereqsReady: Boolean,
+    val setHotspotHint: (Boolean) -> Unit,
+    val setShowTurnOffServerPrompt: (Boolean) -> Unit,
+)
+
+private fun homeRingTap(c: HomeRingTapContext): (HomeState) -> Unit = { tapped ->
+    when (tapped) {
+        HomeState.READY -> {
+            if (c.modeReady && c.serverRunning && AppSettings.isBluetoothEnabled(c.context)) {
+                ConnectionMetrics.recordConnectTap(c.context)
+                c.currentStartConnect()
+            } else {
+                c.prereqFlow.start(true, c.context)
+            }
         }
-        HomeState.WIFI_OFF -> stringResource(R.string.home_wifi_off_title)
+        HomeState.SEARCHING, HomeState.CONNECTING -> {
+            Log.i("HomeScreen", "tap stop while $tapped")
+            if (c.mockSessionActive) {
+                MockLinkSessionHolder.state = null
+            } else {
+                ConnectionStateHolder.update {
+                    it.copy(phase = ConnectionPhase.DISCONNECTED, wireless = WirelessPhase.IDLE)
+                }
+                stopLink(c.context)
+            }
+        }
+        HomeState.CONNECTED -> {
+            if (c.mockSessionActive) {
+                MockLinkSessionHolder.state = null
+            } else {
+                stopLink(c.context)
+            }
+            c.setShowTurnOffServerPrompt(true)
+        }
+        HomeState.NOT_FOUND -> {
+            if (!c.allPrereqsReady) {
+                c.prereqFlow.start(true, c.context)
+            } else if (AppSettings.isLanReady(c.context)) {
+                ConnectionMetrics.recordConnectTap(c.context)
+                c.currentStartConnect()
+            } else {
+                c.setHotspotHint(true)
+            }
+        }
+        HomeState.WIFI_OFF -> Unit
     }
-    val missingText = if (displayState == HomeState.READY && !allPrereqsReady) {
+}
+
+@Composable
+private fun HomeMockSessionEffects(
+    mockMode: Boolean,
+    mockSessionState: HomeState?,
+    serverRunningState: Boolean?,
+) {
+    LaunchedEffect(mockSessionState, mockMode) {
+        if (!mockMode) {
+            MockLinkSessionHolder.state = null
+            return@LaunchedEffect
+        }
+        val delayMs = when (mockSessionState) {
+            HomeState.SEARCHING -> MOCK_SEARCH_DELAY_MS
+            HomeState.CONNECTING -> MOCK_CONNECT_DELAY_MS
+            else -> return@LaunchedEffect
+        }
+        delay(delayMs)
+        MockLinkSessionHolder.state = nextMockSessionState(mockSessionState) ?: return@LaunchedEffect
+    }
+    LaunchedEffect(mockSessionState, serverRunningState) {
+        if (mockSessionState == null) {
+            MockLinkSessionHolder.sawServerRunning = false
+            return@LaunchedEffect
+        }
+        if (serverRunningState == true) {
+            MockLinkSessionHolder.sawServerRunning = true
+        } else if (serverStoppedDuringSession(MockLinkSessionHolder.sawServerRunning, serverRunningState)) {
+            MockLinkSessionHolder.state = null
+        }
+    }
+}
+
+@Composable
+private fun homeTitle(
+    displayState: HomeState,
+    searchName: String,
+    connection: ConnectionSnapshot,
+    context: Context,
+): String = when (displayState) {
+    HomeState.READY -> stringResource(R.string.home_ready_title)
+    HomeState.CONNECTED -> AppSettings.carDisplayName(context)
+    HomeState.SEARCHING, HomeState.CONNECTING -> searchName
+    HomeState.NOT_FOUND -> if (connection.wireless == WirelessPhase.FAILED) {
+        stringResource(R.string.home_failed_title, searchName)
+    } else {
+        stringResource(R.string.home_not_found_title)
+    }
+    HomeState.WIFI_OFF -> stringResource(R.string.home_wifi_off_title)
+}
+
+@Composable
+private fun homeMissingPrereqs(
+    serverRunning: Boolean,
+    usbMode: Boolean,
+    modeReady: Boolean,
+    context: Context,
+): String = buildList {
+    if (!serverRunning) add(stringResource(R.string.home_aa_server))
+    if (!usbMode) {
+        if (!modeReady) {
+            add(stringResource(R.string.home_missing_network))
+        }
+        if (!AppSettings.isBluetoothEnabled(context)) add(stringResource(R.string.tile_bluetooth))
+    }
+}.joinToString(", ")
+
+private data class HomeConnectivity(
+    val detectedMode: LanNetworkMode,
+    val hotspotEnabled: Boolean,
+    val bluetoothEnabled: Boolean,
+    val wifiEnabled: Boolean,
+    val connectionMode: AppSettings.ConnectionMode,
+    val modeReady: Boolean,
+    val usbMode: Boolean,
+)
+
+@Composable
+private fun rememberHomeConnectivity(context: Context, connection: ConnectionSnapshot): HomeConnectivity {
+    val connectivity = rememberConnectivityState()
+    val connectionMode = resolveConnectionMode(AppSettings.connectionModeOverride(context), connection.link)
+    val modeReady = connectivity.detectedMode != LanNetworkMode.NONE
+    val usbMode = connectionMode == AppSettings.ConnectionMode.USB
+    return HomeConnectivity(
+        detectedMode = connectivity.detectedMode,
+        hotspotEnabled = connectivity.hotspotEnabled,
+        bluetoothEnabled = connectivity.bluetoothEnabled,
+        wifiEnabled = connectivity.wifiEnabled,
+        connectionMode = connectionMode,
+        modeReady = modeReady,
+        usbMode = usbMode,
+    )
+}
+
+@Composable
+private fun rememberStartConnect(context: Context, mockMode: Boolean): () -> Unit =
+    remember(context, mockMode) {
+        {
+            if (mockMode) {
+                MockLinkSessionHolder.sawServerRunning = false
+                MockLinkSessionHolder.state = HomeState.SEARCHING
+            } else {
+                startLan(context)
+            }
+        }
+    }
+
+internal data class HomeScreenSideEffectsArgs(
+    val context: Context,
+    val env: LinkEnvironment,
+    val displayState: HomeState,
+    val hotspotEnabled: Boolean,
+    val hotspotHint: Boolean,
+    val setHotspotHint: (Boolean) -> Unit,
+    val allPrereqsReady: Boolean,
+    val currentStartConnect: () -> Unit,
+    val onPermissionsRevoked: () -> Unit,
+    val connectRequested: Boolean,
+    val connectRequestedAtMs: Long,
+    val prereqFlow: PrereqFlowState,
+    val onConnectConsumed: () -> Unit,
+)
+
+
+@Composable
+private fun rememberHomeRingTap(
+    context: Context,
+    modeReady: Boolean,
+    serverRunning: Boolean,
+    prereqFlow: PrereqFlowState,
+    mockSessionActive: Boolean,
+    currentStartConnect: () -> Unit,
+    allPrereqsReady: Boolean,
+    setHotspotHint: (Boolean) -> Unit,
+    setShowTurnOffServerPrompt: (Boolean) -> Unit,
+): (HomeState) -> Unit = remember(
+    context, modeReady, serverRunning, prereqFlow, mockSessionActive,
+    currentStartConnect, allPrereqsReady,
+) {
+    homeRingTap(
+        HomeRingTapContext(
+            context = context,
+            modeReady = modeReady,
+            serverRunning = serverRunning,
+            prereqFlow = prereqFlow,
+            mockSessionActive = mockSessionActive,
+            currentStartConnect = currentStartConnect,
+            allPrereqsReady = allPrereqsReady,
+            setHotspotHint = setHotspotHint,
+            setShowTurnOffServerPrompt = setShowTurnOffServerPrompt,
+        ),
+    )
+}
+
+@Composable
+private fun homeMissingText(displayState: HomeState, allPrereqsReady: Boolean, missingPrereqs: String): String? =
+    if (displayState == HomeState.READY && !allPrereqsReady) {
         stringResource(R.string.home_missing_prereqs, missingPrereqs)
     } else {
         null
     }
-    // Only the link is synthetic while a mock session is active; every
-    // prerequisite input (server, Bluetooth, detected mode) stays real.
+
+private fun homeHintRes(
+    displayState: HomeState,
+    serverRunning: Boolean,
+    hotspotEnabled: Boolean,
+    bluetoothEnabled: Boolean,
+    connection: ConnectionSnapshot,
+    mockSessionActive: Boolean,
+    connectionMode: AppSettings.ConnectionMode,
+    detectedMode: LanNetworkMode,
+): Int? {
     val hintConnection = if (mockSessionActive) connection.copy(link = CarLink.WIRELESS) else connection
     val allReady = serverRunning && hotspotEnabled && bluetoothEnabled && hintConnection.link != CarLink.NONE
-    val hintRes = if (!allReady) {
+    return if (!allReady) {
         workflowHint(
             displayState,
             HomePrereqs(
@@ -327,88 +540,41 @@ fun HomeScreen(
     } else {
         null
     }
-
-    val modeTilesUi = ModeTilesUi(
-        connectionMode == AppSettings.ConnectionMode.WIRELESS,
-        detectedMode,
-        ConnectivityState(serverRunning, hotspotEnabled, bluetoothEnabled, wifiEnabled),
-        showTurnOffServerPrompt,
-        onDismissTurnOffPrompt = { showTurnOffServerPrompt = false },
-        onRetry = currentStartConnect,
-    )
-
-    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    Column(
-        Modifier
-            .fillMaxSize()
-            .testTag(UiTags.HOME_SCREEN)
-            .dashGlow()
-            .systemBarsPadding(),
-    ) {
-        DashTopBar(onOpenSettings)
-        if (isLandscape) {
-            // Landscape: controls on the left, the start/stop ring on the right.
-            Row(
-                Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(
-                    Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceEvenly,
-                ) {
-                    HomeControls(
-                        ui = modeTilesUi,
-                        state = displayState,
-                        hintRes = null,
-                        portrait = false,
-                    )
-                }
-                Column(
-                    Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    RingTitleBlock(
-                        state = displayState,
-                        missingText = missingText,
-                        hotspotHint = hotspotHint,
-                        title = homeTitle,
-                        onRingTap = onRingTap,
-                        hintRes = null,
-                    )
-                }
-            }
-        } else {
-            Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Spacer(Modifier.height(20.dp))
-                RingTitleBlock(
-                    state = displayState,
-                    missingText = missingText,
-                    hotspotHint = hotspotHint,
-                    title = homeTitle,
-                    onRingTap = onRingTap,
-                    hintRes = hintRes,
-                )
-                Spacer(Modifier.height(24.dp))
-            }
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                HomeControls(
-                    ui = modeTilesUi,
-                    state = displayState,
-                    hintRes = null,
-                    portrait = true,
-                )
-
-
-
-            }
-        }
-    }
 }
+
+internal fun homeModeTilesUi(
+    connectionMode: AppSettings.ConnectionMode,
+    detectedMode: LanNetworkMode,
+    serverRunning: Boolean,
+    hotspotEnabled: Boolean,
+    bluetoothEnabled: Boolean,
+    wifiEnabled: Boolean,
+    showTurnOffServerPrompt: Boolean,
+    onRetry: () -> Unit,
+    onDismissTurnOffPrompt: () -> Unit,
+): ModeTilesUi = ModeTilesUi(
+    connectionMode == AppSettings.ConnectionMode.WIRELESS,
+    detectedMode,
+    ConnectivityState(serverRunning, hotspotEnabled, bluetoothEnabled, wifiEnabled),
+    showTurnOffServerPrompt,
+    onDismissTurnOffPrompt = onDismissTurnOffPrompt,
+    onRetry = onRetry,
+)
+
+private fun homeLayoutParams(
+    modeTilesUi: ModeTilesUi,
+    displayState: HomeState,
+    missingText: String?,
+    hotspotHint: Boolean,
+    homeTitle: String,
+    onRingTap: (HomeState) -> Unit,
+    hintRes: Int?,
+): HomeLayoutParams = HomeLayoutParams(
+    modeTilesUi = modeTilesUi,
+    displayState = displayState,
+    missingText = missingText,
+    hotspotHint = hotspotHint,
+    homeTitle = homeTitle,
+    onRingTap = onRingTap,
+    hintRes = hintRes,
+)

@@ -58,7 +58,7 @@ import dev.caraalink.settings.AppSettings
 import android.util.Log
 import androidx.compose.ui.graphics.vector.ImageVector
 
-private val SETUP_PERMISSIONS = buildList {
+internal val SETUP_PERMISSIONS = buildList {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(Manifest.permission.BLUETOOTH_CONNECT)
     add(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -79,20 +79,20 @@ fun permissionsGranted(context: Context): Boolean {
 }
 
 /** User-facing number of the car card, after the two server steps merged into card 2. */
-private const val CAR_CARD_NUMBER = 3
+internal const val CAR_CARD_NUMBER = 3
 
 private const val SETUP_POLL_MS = 2_000L
 
-private fun permStepState(step: Int) =
+internal fun permStepState(step: Int) =
     if (step > STEP_PERMISSIONS) StepDisplay.Done else StepDisplay.Active
 
-private fun serverStepState(step: Int) = when {
+internal fun serverStepState(step: Int) = when {
     step <= STEP_PERMISSIONS -> StepDisplay.Locked
     step <= STEP_SERVER -> StepDisplay.Active
     else -> StepDisplay.Done
 }
 
-private fun carStepState(step: Int) = when {
+internal fun carStepState(step: Int) = when {
     step <= STEP_SERVER -> StepDisplay.Locked
     step == STEP_CAR_CONNECTED -> StepDisplay.Active
     else -> StepDisplay.Done
@@ -110,8 +110,6 @@ fun SetupScreen(onDone: () -> Unit, activity: Activity) {
     val context = LocalContext.current
     val env = linkEnvironment()
     var step by remember { mutableIntStateOf(progress(context, serverRunning = false).currentStep()) }
-    var requested by rememberSaveable { mutableStateOf(false) }
-
     // Re-check everything while visible: permissions change in system settings, the server in Android Auto.
     var setupDone by remember { mutableStateOf(false) }
     rememberPolling(SETUP_POLL_MS, true, env) {
@@ -129,82 +127,13 @@ fun SetupScreen(onDone: () -> Unit, activity: Activity) {
 
     SubScreen(title = "", onBack = {}, tag = UiTags.SETUP_SCREEN, showBack = false) {
         BrandBar()
-        Column(Modifier.padding(horizontal = 24.dp)) {
-                Text(stringResource(R.string.setup_title), style = MaterialTheme.typography.headlineMedium)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    stringResource(R.string.setup_subtitle),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(20.dp))
-
-                StepCard(
-                    1,
-                    state = permStepState(step),
-                    R.string.setup_perm_title,
-                    R.string.setup_perm_body,
-                ) {
-                    GlowButton(stringResource(R.string.setup_perm_button), {
-                        Log.d("SetupScreen", "perm button tap: requested=$requested, activity=$activity")
-                        if (requested) {
-                            context.startActivity(
-                                Intent(
-                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                    Uri.parse("package:${context.packageName}"),
-                                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
-                        } else {
-                            ActivityCompat.requestPermissions(activity, SETUP_PERMISSIONS, 0)
-                            requested = true
-                        }
-                    })
-                }
-                if (step == 1) {
-                    Text(
-                        stringResource(R.string.setup_perm_required_to_skip),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Dash.Muted,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    )
-                }
-                StepCard(
-                    2,
-                    state = serverStepState(step),
-                    R.string.setup_dev_title,
-                    if (step == STEP_SERVER) R.string.setup_server_waiting else R.string.setup_dev_body,
-                ) {
-                    ServerStepContent(step = step, onOpenAa = { AndroidAutoServer.openSettings(context) }, onDevDone = {
-                        AppSettings.setDevModeConfirmed(context, true)
-                        step = STEP_SERVER
-                    })
-                }
-                StepCard(
-                    CAR_CARD_NUMBER,
-                    state = carStepState(step),
-                    R.string.setup_car_title,
-                    R.string.setup_car_body,
-                ) {
-                    // Intentionally real, outside the mock seam: mock is a Home post-setup aid;
-                    // Setup completion needs the real carConnectedOnce.
-                    TextButton(onClick = { startLan(context) }) { Text(stringResource(R.string.home_connect_wireless)) }
-                }
-                // Debug builds expose log export during setup; release hides it in About.
-                if (BuildConfig.DEBUG) {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { SendLogsLink() }
-                }
-                Spacer(Modifier.height(12.dp))
-                if (step > 1) {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        DashLink(stringResource(R.string.setup_skip), {
-                            AppSettings.setSetupComplete(context, true)
-                            onDone()
-                        })
-                    }
-                }
-                Spacer(Modifier.height(24.dp))
-            }
+        SetupContent(
+            step = step,
+            context = context,
+            activity = activity,
+            onStepChange = { step = it },
+            onDone = onDone,
+        )
     }
 }
 
@@ -214,7 +143,7 @@ fun SetupScreen(onDone: () -> Unit, activity: Activity) {
  * starting the head unit server remains, which is detected automatically.
  */
 @Composable
-private fun ServerStepContent(step: Int, onOpenAa: () -> Unit, onDevDone: () -> Unit) {
+internal fun ServerStepContent(step: Int, onOpenAa: () -> Unit, onDevDone: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (step == STEP_DEVELOPER_MODE) {
             Column(
@@ -252,11 +181,11 @@ private fun ServerStepContent(step: Int, onOpenAa: () -> Unit, onDevDone: () -> 
     }
 }
 
-private enum class StepDisplay { Done, Active, Locked }
+internal enum class StepDisplay { Done, Active, Locked }
 
 /** One checklist row: ticked when [state] is Done, highlighted with its action when Active. */
 @Composable
-private fun StepCard(
+internal fun StepCard(
     number: Int,
     state: StepDisplay,
     title: Int,
