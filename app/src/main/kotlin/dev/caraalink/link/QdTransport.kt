@@ -149,44 +149,53 @@ class QdTransport(
             while (!closed.get()) {
                 Thread.sleep(TICK_MS)
                 tick++
-                // QDLink: heartbeat every 3 s, the first after 1 s, before the car has said anything.
-                if (tick % HEARTBEAT_EVERY == 1 && !bin) {
-                    sendJson(QdFrames.TYPE_CMD, """{"CMD":"HEARTBEAT"}""", log = tick == 1)
-                }
-                if (whitelist) {
-                    if (bin) sendHu("LEGAL_APP_ON", QdBin.INT_1, log = false)
-                    else sendJson(QdFrames.TYPE_APP, WHITELIST_ON, log = false)
-                }
-                val silentMs = System.currentTimeMillis() - lastReadAt
-                if (silentMs >= SILENCE_MS && !silent) {
-                    silent = true
-                    logger.log("QD: no bytes from the car for ${silentMs / MS_PER_SECOND}s (reads=$reads)")
-                } else if (silentMs < SILENCE_MS && silent) {
-                    silent = false
-                    logger.log("QD: the car is sending again")
-                }
-                if (tick % STATS_EVERY == 0) {
-                    logger.log(
-                        "QD stats: reads=$reads videoFrames=$framesSent " +
-                            "videoBytes=$videoBytes backlog=${backlog.get()}",
-                    )
-                }
-                QdWatchdog.check(
-                    QdWatchdog.WatchdogState(
-                        System.currentTimeMillis(),
-                        startedAt,
-                        lastReadAt,
-                        reads > 0,
-                        carInfo,
-                        writeSince,
-                    ),
-                )?.let {
-                    stop(it, TransportEnd.WATCHDOG)
-                    return
-                }
+                val (cont, newSilent) = processTick(tick, silent)
+                silent = newSilent
+                if (!cont) return
             }
         } catch (_: InterruptedException) {
         }
+    }
+
+    private fun processTick(tick: Int, silent: Boolean): Pair<Boolean, Boolean> {
+        // QDLink: heartbeat every 3 s, the first after 1 s, before the car has said anything.
+        if (tick % HEARTBEAT_EVERY == 1 && !bin) {
+            sendJson(QdFrames.TYPE_CMD, """{"CMD":"HEARTBEAT"}""", log = tick == 1)
+        }
+        if (whitelist) {
+            if (bin) sendHu("LEGAL_APP_ON", QdBin.INT_1, log = false)
+            else sendJson(QdFrames.TYPE_APP, WHITELIST_ON, log = false)
+        }
+        val silentMs = System.currentTimeMillis() - lastReadAt
+        var newSilent = silent
+        if (silentMs >= SILENCE_MS && !silent) {
+            newSilent = true
+            logger.log("QD: no bytes from the car for ${silentMs / MS_PER_SECOND}s (reads=$reads)")
+        } else if (silentMs < SILENCE_MS && silent) {
+            newSilent = false
+            logger.log("QD: the car is sending again")
+        }
+        if (tick % STATS_EVERY == 0) {
+            logger.log(
+                "QD stats: reads=$reads videoFrames=$framesSent " +
+                    "videoBytes=$videoBytes backlog=${backlog.get()}",
+            )
+        }
+        val stopReason = QdWatchdog.check(
+            QdWatchdog.WatchdogState(
+                System.currentTimeMillis(),
+                startedAt,
+                lastReadAt,
+                reads > 0,
+                carInfo,
+                writeSince,
+            ),
+        )
+        if (stopReason != null) {
+            stop(stopReason, TransportEnd.WATCHDOG)
+            return Pair(false, newSilent)
+        }
+        return Pair(true, newSilent)
     }
 
     private fun onFrame(msgType: Int, payloadFormat: Int, payload: ByteArray) {
