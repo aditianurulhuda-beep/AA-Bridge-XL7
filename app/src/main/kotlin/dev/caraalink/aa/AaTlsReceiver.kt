@@ -227,17 +227,7 @@ class AaTlsReceiver(
             logger.log("listening ${cfg.host}:${cfg.port} (TLS server)")
             Log.i(TAG, "listening ${cfg.host}:${cfg.port}")
 
-            while (running.get()) {
-                val accepted = try {
-                    // SSLServerSocket inherits accept(): Socket, but always yields an SSLSocket.
-                    server.accept() as SSLSocket
-                } catch (e: IOException) {
-                    if (running.get()) logger.log("accept failed: ${describe(e)}")
-                    break
-                }
-                logger.log("accepted from ${accepted.remoteSocketAddress}")
-                Thread({ handleAccepted(accepted) }, "AaTlsReceiver-conn").apply { isDaemon = true }.start()
-            }
+            acceptLoop(server)
         } catch (e: Exception) {
             logger.log("listen failed: ${describe(e)}")
             Log.e(TAG, "listen failed", e)
@@ -246,6 +236,20 @@ class AaTlsReceiver(
                 serverSocket?.closeQuietly()
                 serverSocket = null
             }
+        }
+    }
+
+    private fun acceptLoop(server: SSLServerSocket) {
+        while (running.get()) {
+            val accepted = try {
+                // SSLServerSocket inherits accept(): Socket, but always yields an SSLSocket.
+                server.accept() as SSLSocket
+            } catch (e: IOException) {
+                if (running.get()) logger.log("accept failed: ${describe(e)}")
+                return
+            }
+            logger.log("accepted from ${accepted.remoteSocketAddress}")
+            Thread({ handleAccepted(accepted) }, "AaTlsReceiver-conn").apply { isDaemon = true }.start()
         }
     }
 
