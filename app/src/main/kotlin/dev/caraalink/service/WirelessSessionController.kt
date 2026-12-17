@@ -76,10 +76,9 @@ internal class WirelessSessionController(
     private var carPort: Int = CarHello.PORT
     private var wirelessStreamed = false
     private var tieredCachedAttempt = false
+    /** Auto-reconnect budget for wireless: retry a few times after a sudden drop, then give up. */
+    private val reconnectPolicy = ReconnectPolicy(ReconnectKind.WIRELESS)
     private var wirelessTimeout: Runnable? = null
-    // Auto-reconnect for wireless LAN: when the car drops the link (Connection reset),
-    // retry a few times before giving up and letting the user tap Reconnect.
-    private var wirelessReconnectAttempts = 0
     private var wirelessReconnectRunnable: Runnable? = null
     /** Last known car address per network, so a DHCP move reconnects instead of re-searching. */
     private val addressCache = CarAddressCache()
@@ -109,7 +108,7 @@ internal class WirelessSessionController(
             host.isStopping = true
             ConnectionMetrics.recordAttemptEnded(context)
             closeWireless(disconnect = true)
-            wirelessReconnectAttempts = 0
+            reconnectPolicy.reset()
         }
         beginWireless(RememberedCar("CarbitLink", ""), lan = true)
     }
@@ -136,7 +135,7 @@ internal class WirelessSessionController(
         host.isStopping = false
         host.acquireWakeLock()
         closeWireless(disconnect = false)
-        wirelessReconnectAttempts = 0
+        reconnectPolicy.reset()
         lanMode = lan
         wirelessTarget = targetCar
         wirelessStreamed = false
@@ -306,7 +305,7 @@ internal class WirelessSessionController(
         val target = wirelessTarget ?: return
         cancelWirelessTimeout()
         cancelWirelessReconnect()
-        wirelessReconnectAttempts = 0
+        reconnectPolicy.reset()
         wirelessStreamed = true
         // Metrics + the standby network signature ride the same pending
         // attempt the search started with; recordStreaming consumes it once.
@@ -351,23 +350,26 @@ internal class WirelessSessionController(
                 } else {
                     wirelessLink?.scan()
                 }
-            } else if (
+            } else {
                 // Sudden drop while streaming: try auto-reconnect a few times — but only if
                 // Wi-Fi or the phone hotspot is still up. If the hotspot itself went down,
                 // scanning LAN will never find the car, so skip straight to FAILED and let
                 // the user turn the hotspot back on via the reconnect dialog.
-                end.isIoFailure && wirelessReconnectAttempts < MAX_WIRELESS_RECONNECT_ATTEMPTS &&
-                    AppSettings.isLanReady(context)
-            ) {
-                wirelessReconnectAttempts++
-                wirelessLog.log(
-                    "wireless auto-reconnect attempt $wirelessReconnectAttempts/" +
-                        "$MAX_WIRELESS_RECONNECT_ATTEMPTS after: $reason",
-                )
-                scheduleWirelessReconnect()
-            } else {
-                wirelessReconnectAttempts = 0
-                endWireless(WirelessPhase.FAILED)
+                val attempt = if (end.isIoFailure && AppSettings.isLanReady(context)) {
+                    reconnectPolicy.nextAttempt()
+                } else {
+                    null
+                }
+                if (attempt != null) {
+                    wirelessLog.log(
+                        "wireless auto-reconnect attempt $attempt/" +
+                            "${reconnectPolicy.maxAttempts() ?: "unlimited"} after: $reason",
+                    )
+                    scheduleWirelessReconnect()
+                } else {
+                    reconnectPolicy.reset()
+                    endWireless(WirelessPhase.FAILED)
+                }
             }
         }
     }
@@ -378,10 +380,9 @@ internal class WirelessSessionController(
             wirelessReconnectRunnable = null
             // Post-success reconnects are not new tap-to-connected journeys:
             // metrics intentionally does not count them as attempts.
-            // Save the attempt count because closeWireless resets it; we want to
-            // keep tracking how many reconnect attempts we've made across this
-            // whole reconnect window.
-            val attempts = wirelessReconnectAttempts
+            // closeWireless deliberately does not reset the budget: this runnable
+            // is part of the same reconnect window, and the attempt was already
+            // consumed before the backoff started.
             // Capture the cached car IP BEFORE closeWireless: it clears
             // SocketTransport.lastCarAddress, so reading it afterwards (the old
             // order) always missed tier-1 and fell back to a full scan.
@@ -404,7 +405,6 @@ internal class WirelessSessionController(
             // is alive. This is the same teardown the user triggers manually by
             // tapping the status ring to disconnect.
             closeWireless(disconnect = true)
-            wirelessReconnectAttempts = attempts
             wirelessTarget = target
             wirelessStreamed = false
             ConnectionStateHolder.update {
@@ -443,7 +443,7 @@ internal class WirelessSessionController(
         }
         // Back off a bit longer each attempt so the head unit has time to release
         // the old ports and be ready to accept a new connect-back.
-        val delayMs = UsbLinkForegroundService.wirelessReconnectDelayMs(wirelessReconnectAttempts)
+        val delayMs = reconnectPolicy.delayFor(reconnectPolicy.attempts)
         handler.postDelayed(r, delayMs)
     }
 
@@ -498,7 +498,6 @@ internal class WirelessSessionController(
         connectingTo = null
         carHost = null
         wirelessStreamed = false
-        wirelessReconnectAttempts = 0
         tieredCachedAttempt = false
         SocketTransport.accepted = 0
         SocketTransport.lastCarAddress = null
@@ -539,7 +538,7 @@ internal class WirelessSessionController(
             wirelessLog.log("LAN: phone address changed to $newLocal; reconnecting")
             // The car's address on the old lease is meaningless now.
             addressCache.clear()
-            wirelessReconnectAttempts = 0
+            reconnectPolicy.reset()
             scheduleWirelessReconnect()
         }.also { it.start() }
     }
@@ -570,7 +569,6 @@ internal class WirelessSessionController(
         private const val CONNECT_TIMEOUT_MS = 30_000L
         private const val HELLO_WAIT_MS = 3_000L
         private const val HELLO_POLL_MS = 100L
-        private const val MAX_WIRELESS_RECONNECT_ATTEMPTS = 3
 
         /** Terminal phases a standby-armed service survives (stays armed for the next trigger). */
         internal val STANDBY_SURVIVAL_PHASES = setOf(

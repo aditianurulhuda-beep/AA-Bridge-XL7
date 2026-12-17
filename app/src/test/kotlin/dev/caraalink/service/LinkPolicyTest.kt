@@ -32,10 +32,36 @@ class LinkPolicyTest {
     }
 
     @Test
-    fun wirelessReconnectBackoffGrowsPerAttempt() {
-        assertEquals(5_000L, UsbLinkForegroundService.wirelessReconnectDelayMs(attempt = 1))
-        assertEquals(10_000L, UsbLinkForegroundService.wirelessReconnectDelayMs(attempt = 2))
-        assertEquals(15_000L, UsbLinkForegroundService.wirelessReconnectDelayMs(attempt = 3))
+    fun stopsServiceOnlyOnNewErrorWithoutSession() {
+        assertTrue(
+            UsbLinkForegroundService.shouldStopService(
+                ConnectionPhase.STREAMING,
+                error,
+                hasSession = false,
+            ),
+        )
+        assertFalse(
+            UsbLinkForegroundService.shouldStopService(
+                ConnectionPhase.STREAMING,
+                error,
+                hasSession = true,
+            ),
+        )
+        // Leftover ERROR must not stop a new cable session's first update.
+        assertFalse(
+            UsbLinkForegroundService.shouldStopService(
+                ConnectionPhase.ERROR,
+                error.copy(link = CarLink.CABLE),
+                hasSession = false,
+            ),
+        )
+        assertFalse(
+            UsbLinkForegroundService.shouldStopService(
+                ConnectionPhase.STREAMING,
+                error.copy(link = CarLink.WIRELESS),
+                hasSession = false,
+            ),
+        )
     }
 
     @Test

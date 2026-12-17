@@ -490,14 +490,12 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
     }
 
     override fun onDestroy() {
-        foregroundPolicy.markEnded()
-        ConnectionMetrics.recordAttemptEnded(this)
-        // Abnormal destroys skip cleanUp(): never leak the standby watcher,
-        // its receivers, or its recheck loop past the service's life.
-        standbyWatcher.unregister()
-        wirelessController.closeWireless(disconnect = true)
-        session?.stop()
-        session = null
+        // Shared teardown: stopSelfCleanly() and onDestroy() used to duplicate this
+        // and drift (onDestroy used to skip AaSessionProbe.stop(), the standby flag
+        // reset and the reconnect scheduler cancel). tornDown makes the second
+        // caller a no-op when teardown already ran before stopSelf().
+        teardown(stopForegroundAndSelf = false)
+        // Service-lifetime-only cleanup; not part of a normal cleanUp().
         stateCollectJob?.cancel()
         stateCollectJob = null
         serviceScope.coroutineContext[Job]?.cancel()
@@ -506,9 +504,6 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         runCatching { unregisterReceiver(detachReceiver) }
         runCatching { unregisterReceiver(screenReceiver) }
         runCatching { unregisterReceiver(mediaButtonReceiver) }
-        sniffer?.stop()
-        adbProbe?.stop()
-        releaseWakeLock()
         super.onDestroy()
     }
 
@@ -524,13 +519,24 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
     // An ERROR left by the last service instance isn't news. Treating it as new stopped a replugged cable's session.
     private var lastPhase: ConnectionPhase? = ConnectionStateHolder.snapshot.phase
 
+    /**
+     * Pure terminal rule: a fresh non-wireless ERROR stops the service only
+     * when no live session can reopen it. Split out so the snapshot callback
+     * stays a thin state-machine wrapper and the rule is unit-testable.
+     */
+    internal fun shouldStopService(
+        previous: ConnectionPhase?,
+        snapshot: ConnectionSnapshot,
+        hasSession: Boolean,
+    ): Boolean = shouldStopOnError(previous, snapshot) && !hasSession
+
     private fun maybeScheduleReconnect(snapshot: ConnectionSnapshot) {
         val previous = lastPhase
         lastPhase = snapshot.phase
         // Wireless runs its own reconnect window; see onWirelessSessionEnded.
-        if (!shouldStopOnError(previous, snapshot)) return
-        // A cable session's end callback reopens or stops; stopping here left its reopen running unprotected.
-        if (session != null) return
+        // A cable session's end callback reopens or stops; stopping here left
+        // its reopen running unprotected.
+        if (!shouldStopService(previous, snapshot, session != null)) return
         stopSelfCleanly()
     }
 
@@ -555,13 +561,14 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
     }
 
     private var cleaningUp = false
+    private var tornDown = false
 
     override fun stopSelfCleanly() {
         // A session stopped in here reports ERROR, which reaches maybeScheduleReconnect and calls back in.
-        if (cleaningUp) return
+        if (cleaningUp || tornDown) return
         cleaningUp = true
         try {
-            cleanUp()
+            teardown(stopForegroundAndSelf = true)
         } finally {
             cleaningUp = false
         }
@@ -593,7 +600,14 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         requestQsTileSync(ConnectionStateHolder.snapshot)
     }
 
-    private fun cleanUp() {
+    /**
+     * One body for every exit path (user stop, retry give-up, service destroy).
+     * [stopForegroundAndSelf] is false from onDestroy, where stopForeground/stopSelf
+     * are implied by the lifecycle and would be redundant.
+     */
+    private fun teardown(stopForegroundAndSelf: Boolean) {
+        if (tornDown) return
+        tornDown = true
         foregroundPolicy.markEnded()
         standbyWatcher.unregister()
         standbyMode = false
@@ -618,8 +632,10 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         adbProbe?.stop()
         adbProbe = null
         releaseWakeLock()
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        if (stopForegroundAndSelf) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+        }
     }
 
     override fun acquireWakeLock() {
@@ -648,7 +664,6 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         private const val TAG = "UsbLinkForegroundService"
         internal const val CHANNEL_ID = "usb_link"
         internal const val NOTIFICATION_ID = 1
-        private const val WIRELESS_RECONNECT_DELAY_MS = 5_000L
         internal const val OPEN_TO_RECONNECT_ID = 4
 
         // Distinct PendingIntent identities (request code + action) per
@@ -739,9 +754,16 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
                 previous != ConnectionPhase.ERROR &&
                 snapshot.link != CarLink.WIRELESS
 
-        /** Backoff before wireless reconnect attempt [attempt] (1-based): 5s, 10s, 15s. */
-        internal fun wirelessReconnectDelayMs(attempt: Int): Long =
-            WIRELESS_RECONNECT_DELAY_MS * attempt.coerceAtLeast(1)
+        /**
+         * Pure terminal rule: a fresh non-wireless ERROR stops the service only
+         * when no live session can reopen it. Split out so the snapshot callback
+         * stays a thin state-machine wrapper and the rule is unit-testable.
+         */
+        internal fun shouldStopService(
+            previous: ConnectionPhase?,
+            snapshot: ConnectionSnapshot,
+            hasSession: Boolean,
+        ): Boolean = shouldStopOnError(previous, snapshot) && !hasSession
 
         /**
          * Hello ports to try for [primaryPort]: the advertised/last port first,
