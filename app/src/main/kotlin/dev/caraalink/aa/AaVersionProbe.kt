@@ -108,14 +108,7 @@ class AaVersionProbe(
                 logFrame(index, frame)
 
                 if (frame.channelId == AaFraming.CHANNEL_CONTROL && frame.isPlain) {
-                    val id = AaFraming.controlMessageId(frame.payload)
-                    if (id == AaFraming.MSG_VERSION_RESPONSE) {
-                        val (major, minor) = versionFrom(frame.payload)
-                        logger.log("VERSION_RESPONSE major=$major minor=$minor -- rung 1 reached")
-                        Log.i(TAG, "VERSION_RESPONSE $major.$minor")
-                    } else if (id == AaFraming.MSG_ENCAPSULATED_SSL) {
-                        logger.log("ENCAPSULATED_SSL (${frame.payload.size - 2}B of TLS record) -- rung 2 is this")
-                    }
+                    handleControlMessage(frame)
                 }
             }
             logger.log("probe finished after $index frame(s)")
@@ -128,6 +121,17 @@ class AaVersionProbe(
             socket?.closeQuietly()
             socket = null
             if (active === this) active = null
+        }
+    }
+
+    private fun handleControlMessage(frame: AaFraming.Frame) {
+        val id = AaFraming.controlMessageId(frame.payload)
+        if (id == AaFraming.MSG_VERSION_RESPONSE) {
+            val (major, minor) = versionFrom(frame.payload)
+            logger.log("VERSION_RESPONSE major=$major minor=$minor -- rung 1 reached")
+            Log.i(TAG, "VERSION_RESPONSE $major.$minor")
+        } else if (id == AaFraming.MSG_ENCAPSULATED_SSL) {
+            logger.log("ENCAPSULATED_SSL (${frame.payload.size - 2}B of TLS record) -- rung 2 is this")
         }
     }
 
