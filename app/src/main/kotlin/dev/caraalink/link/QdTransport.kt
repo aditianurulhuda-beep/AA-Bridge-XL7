@@ -283,31 +283,42 @@ class QdTransport(
         val action = bb.getInt(OFF_ACTION)
         val cmd = bb.getInt(OFF_CMD)
         val value = bb.getInt(OFF_VALUE)
-        when {
-            type == QdBin.TYPE_CMD && action == 1 && cmd == QdBin.CMD_HEARTBEAT -> {
-                if (binHeartbeats++ < 2) logger.log("QD RX !BIN heartbeat value=$value")
-                // QDLink 1.9.8 answers with ret 1.
-                if (value == 1) send(QdBin.reply(b, REPLY_KEEP_HEARTBEAT).putInt(OFF_REPLY_SDK, 1).array())
-            }
-            type == QdBin.TYPE_CMD && action == 1 -> {
-                logger.log("QD RX !BIN cmd=$cmd value=$value")
-                onBinCommand(b, cmd, value)
-            }
-            type == QdBin.TYPE_SCREEN && action == QdBin.ACTION_ENCODER_ARGS -> {
+        when (type) {
+            QdBin.TYPE_CMD -> if (action == 1) handleBinCmd(b, cmd, value)
+            QdBin.TYPE_SCREEN -> if (action == QdBin.ACTION_ENCODER_ARGS) {
                 fps = bb.getInt(OFF_ENCODER_FPS)
                 bitRate = bb.getInt(OFF_ENCODER_BITRATE)
                 interval = bb.getInt(OFF_ENCODER_INTERVAL)
                 configure()
+            } else {
+                onScreenRequest(b)
             }
-            type == QdBin.TYPE_SCREEN -> onScreenRequest(b)
-            type == QdBin.TYPE_HU && action == 1 ->
-                onHuMsg(extra.copyOf(minOf(maxOf(bb.getInt(OFF_LEN), 0), extra.size)))
-            // Plain acknowledgement of one of our HuMsgs; one that says more is logged below.
-            type == QdBin.TYPE_HU && (OFF_LEN until b.size).all { b[it].toInt() == 0 } -> Unit
-            type == QdBin.TYPE_TOUCH -> onBinTouch(bb)
+            QdBin.TYPE_HU -> handleBinHu(b, extra, action, type, cmd)
+            QdBin.TYPE_TOUCH -> onBinTouch(bb)
             else -> if (binOther++ < BIN_OTHER_LOGGED) {
                 logger.logBytes("QD RX !BIN type=$type action=$action cmd=$cmd", b, LOG_LIMIT_HEADER)
             }
+        }
+    }
+
+    private fun handleBinCmd(b: ByteArray, cmd: Int, value: Int) {
+        if (cmd == QdBin.CMD_HEARTBEAT) {
+            if (binHeartbeats++ < 2) logger.log("QD RX !BIN heartbeat value=$value")
+            // QDLink 1.9.8 answers with ret 1.
+            if (value == 1) send(QdBin.reply(b, REPLY_KEEP_HEARTBEAT).putInt(OFF_REPLY_SDK, 1).array())
+        } else {
+            logger.log("QD RX !BIN cmd=$cmd value=$value")
+            onBinCommand(b, cmd, value)
+        }
+    }
+
+    private fun handleBinHu(b: ByteArray, extra: ByteArray, action: Int, type: Int, cmd: Int) {
+        if (action == 1) {
+            onHuMsg(extra.copyOf(minOf(maxOf(ByteBuffer.wrap(b).getInt(OFF_LEN), 0), extra.size)))
+        } else if ((OFF_LEN until b.size).all { b[it].toInt() == 0 }) {
+            Unit
+        } else if (binOther++ < BIN_OTHER_LOGGED) {
+            logger.logBytes("QD RX !BIN type=$type action=$action cmd=$cmd", b, LOG_LIMIT_HEADER)
         }
     }
 
