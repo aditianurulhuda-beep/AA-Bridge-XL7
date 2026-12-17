@@ -66,7 +66,6 @@
     <ID>TooGenericExceptionCaught:CarAALinkApplication.kt$CarAALinkApplication$e: Exception</ID>
     <ID>TooGenericExceptionCaught:CarSession.kt$CarSession$e: Exception</ID>
     <ID>TooGenericExceptionCaught:CarVideoEncoder.kt$CarVideoEncoder$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ConnectionHistory.kt$ConnectionHistory$e: Exception</ID>
     <ID>TooGenericExceptionCaught:HomePolling.kt$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:HomeScreen.kt$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:MainActivity.kt$MainActivity$e: Throwable</ID>

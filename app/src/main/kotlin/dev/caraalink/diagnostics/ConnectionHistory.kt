@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 
 /** Simple persistent log of connection sessions (timestamp, mode, duration). */
@@ -17,7 +18,7 @@ object ConnectionHistory {
     private fun readEntries(prefs: SharedPreferences): JSONArray =
         try {
             JSONArray(prefs.getString(KEY, "[]"))
-        } catch (e: Exception) {
+        } catch (e: JSONException) {
             Log.w("ConnectionHistory", "corrupt history, starting fresh: ${e.message}")
             JSONArray()
         }
