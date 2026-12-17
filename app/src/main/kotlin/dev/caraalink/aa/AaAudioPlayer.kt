@@ -197,26 +197,30 @@ class AaAudioPlayer(
                 buffer.put(aacFrame)
                 c.queueInputBuffer(inIndex, 0, aacFrame.size, 0, 0)
             }
-            var outIndex = c.dequeueOutputBuffer(bufferInfo, 0)
-            while (outIndex >= 0) {
-                val out = c.getOutputBuffer(outIndex)
-                if (out != null && bufferInfo.size > 0) {
-                    val pcm = ByteArray(bufferInfo.size)
-                    out.get(pcm)
-                    // Lazy start: the first real PCM is the signal there's
-                    // actually something to play. Starting at setCodecConfig()
-                    // time instead left the track spinning empty -- see there.
-                    if (!trackStarted) {
-                        t.play()
-                        trackStarted = true
-                    }
-                    t.write(pcm, 0, pcm.size)
-                }
-                c.releaseOutputBuffer(outIndex, false)
-                outIndex = c.dequeueOutputBuffer(bufferInfo, 0)
-            }
+            drainOutput(c, t)
         } catch (e: Exception) {
             Log.w(TAG, "feed failed", e)
+        }
+    }
+
+    private fun drainOutput(codec: MediaCodec, track: AudioTrack) {
+        var outIndex = codec.dequeueOutputBuffer(bufferInfo, 0)
+        while (outIndex >= 0) {
+            val out = codec.getOutputBuffer(outIndex)
+            if (out != null && bufferInfo.size > 0) {
+                val pcm = ByteArray(bufferInfo.size)
+                out.get(pcm)
+                // Lazy start: the first real PCM is the signal there's
+                // actually something to play. Starting at setCodecConfig()
+                // time instead left the track spinning empty -- see there.
+                if (!trackStarted) {
+                    track.play()
+                    trackStarted = true
+                }
+                track.write(pcm, 0, pcm.size)
+            }
+            codec.releaseOutputBuffer(outIndex, false)
+            outIndex = codec.dequeueOutputBuffer(bufferInfo, 0)
         }
     }
 
