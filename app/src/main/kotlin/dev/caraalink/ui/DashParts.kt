@@ -74,25 +74,8 @@ import dev.caraalink.connection.CarLink
 import androidx.compose.ui.geometry.Size
 import dev.aditixl7.BuildConfig
 
-enum class RingMode { IDLE, SEARCHING, CONNECTING, FULL, ALERT }
-
-// Status ring styling constants (keep detekt MagicNumber happy).
-private val RING_BEZEL_DIAMETER = 216.dp
-private val RING_INSET = 28.dp
-private val RING_STROKE_WIDTH = 11.dp
-private val RING_BEZEL_BORDER_WIDTH = 2.dp
-private const val RING_GLOW_ALPHA = 0.35f
-private const val RING_PULSE_HALF_MS = 600
-private const val RING_PRESS_MS = 90
-private const val RING_PRESS_SCALE = 0.96f
-private const val RING_REST_SCALE = 1f
-private const val RING_FULL_SWEEP_DEGREES = 360f
-private const val RING_GLOW_OUTER_STROKE_SCALE = 3.2f
-private const val RING_GLOW_INNER_STROKE_SCALE = 1.9f
+// Dashboard glow constants (keep detekt MagicNumber happy).
 private const val GLOW_CENTER_Y_FRACTION = 0.3f
-private const val TELLTALE_PULSE_SCALE = 1.12f
-private const val TELLTALE_PULSE_HALF_MS = 900
-private const val TELLTALE_GLOW_ALPHA = 0.3f
 
 /** The dashboard's soft light behind the ring; a neutral glow that never
  *  tints the background (same on Home and Settings, connected or not). */
@@ -111,178 +94,9 @@ fun Modifier.dashGlow(): Modifier {
     }
 }
 
-/** The engine start/stop style status ring: pulses while searching/connecting, steady when connected or alert. */
-@Composable
-fun StatusRing(
-    mode: RingMode,
-    icon: Painter,
-    label: String,
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
-) {
-    val motion = rememberInfiniteTransition(label = "ring")
-    // The ring colour pulses smoothly (searching/connecting): ±1.2 s full
-    // period, colours interpolated instead of blinked between two states.
-    val pulse by motion.animateFloat(
-        0f, 1f,
-        infiniteRepeatable(tween(RING_PULSE_HALF_MS, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "pulse",
-    )
-    // Searching: red <-> gray; connecting: gray <-> green.
-    val searchingColor = lerp(Dash.Alert, Dash.RingPulse, pulse)
-    val connectingColor = lerp(Dash.RingPulse, Dash.Success, pulse)
-    // Push-button feel: the whole ring dips briefly while pressed.
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
-        if (pressed) RING_PRESS_SCALE else RING_REST_SCALE,
-        animationSpec = tween(RING_PRESS_MS),
-        label = "press",
-    )
-    val haptic = LocalHapticFeedback.current
-    // Ring (arc) color.
-    val arcColor = when (mode) {
-        RingMode.IDLE -> Dash.Alert
-        RingMode.ALERT -> Dash.Alert
-        RingMode.SEARCHING -> searchingColor
-        RingMode.CONNECTING -> connectingColor
-        RingMode.FULL -> Dash.Success
-    }
-    // Label & icon color.
-    val labelColor = when (mode) {
-        RingMode.IDLE -> Dash.Success
-        RingMode.ALERT -> Dash.Alert
-        RingMode.SEARCHING -> Dash.Alert
-        RingMode.CONNECTING -> Dash.Success
-        RingMode.FULL -> Dash.Alert
-    }
-    // Solid arc color; shading comes from the layered glow strokes below.
-    // Two identical stops keep sweepGradient valid (it needs >= 2 colors).
-    val colors = listOf(arcColor, arcColor)
-    Box(
-        modifier = modifier
-            .size(RING_BEZEL_DIAMETER)
-            .background(
-                Brush.radialGradient(listOf(Dash.RingBezel1, Dash.RingBezel2)),
-                CircleShape
-            )
-            .border(
-                BorderStroke(
-                    RING_BEZEL_BORDER_WIDTH,
-                    Brush.linearGradient(listOf(Dash.RingBorder1, Dash.RingBorder2, Dash.RingBorder1))
-                ),
-                CircleShape
-            )
-            .clip(CircleShape)
-            .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
-            }
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(
-                        interactionSource = interaction,
-                        indication = null,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onClick.invoke()
-                        },
-                    )
-                } else {
-                    Modifier
-                },
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        val trackColor = Dash.Track
-        val disc1 = Dash.RingDisc1
-        val disc2 = Dash.RingDisc2
-        Canvas(Modifier.fillMaxSize()) {
-            val width = RING_STROKE_WIDTH.toPx()
-            val inset = RING_INSET.toPx()
-            val diameter = size.minDimension - inset * 2
-            val arcSize = Size(diameter, diameter)
-            val topLeft = Offset((size.width - diameter) / 2, inset)
-            drawCircle(
-                Brush.radialGradient(listOf(disc1, disc2)),
-                center = Offset(size.width / 2f, size.height / 2f),
-                radius = (size.minDimension - inset * 2) / 2f + width / 2f
-            )
-            drawArc(trackColor, 0f, RING_FULL_SWEEP_DEGREES, false, topLeft, arcSize, style = Stroke(width))
-            val brush = Brush.sweepGradient(colors)
-            // No rotation: color alternates instead of a spinning arc.
-            // Wide faint strokes under the ring read as glow without a blur pass.
-            drawArc(
-                brush, 0f, RING_FULL_SWEEP_DEGREES, false, topLeft, arcSize,
-                alpha = RING_GLOW_ALPHA * 0.5f,
-                style = Stroke(width * RING_GLOW_OUTER_STROKE_SCALE, cap = StrokeCap.Round)
-            )
-            drawArc(
-                brush, 0f, RING_FULL_SWEEP_DEGREES, false, topLeft, arcSize,
-                alpha = RING_GLOW_ALPHA,
-                style = Stroke(width * RING_GLOW_INNER_STROKE_SCALE, cap = StrokeCap.Round)
-            )
-            drawArc(
-                brush, 0f, RING_FULL_SWEEP_DEGREES, false, topLeft, arcSize,
-                style = Stroke(width, cap = StrokeCap.Round),
-            )
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(icon, contentDescription = label, tint = labelColor, modifier = Modifier.size(46.dp))
-            Spacer(Modifier.height(6.dp))
-            Text(
-                label.uppercase(),
-                color = labelColor,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 2.sp,
-            )
-        }
-    }
-}
+enum class RingMode { IDLE, SEARCHING, CONNECTING, FULL, ALERT }
 
 enum class Lamp { ON, OFF, ALERT }
-
-/**
- * One indicator light, like a car's instrument cluster: teal when fine, amber when it needs the
- * driver, dim when off.
- */
-@Composable
-fun Telltale(icon: Painter, label: String, lamp: Lamp) {
-    val color = when (lamp) {
-        Lamp.ON -> Dash.Teal
-        Lamp.ALERT -> Dash.Amber
-        Lamp.OFF -> Dash.LampOffIcon
-    }
-    val pulse = if (lamp == Lamp.ON) {
-        val t = rememberInfiniteTransition(label = "telltale")
-        t.animateFloat(
-            1f,
-            TELLTALE_PULSE_SCALE,
-            infiniteRepeatable(tween(TELLTALE_PULSE_HALF_MS), RepeatMode.Reverse),
-            label = "pulse",
-        ).value
-    } else 1f
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            Modifier.size(48.dp).drawBehind {
-                if (lamp != Lamp.OFF) {
-                    drawCircle(Brush.radialGradient(listOf(color.copy(alpha = TELLTALE_GLOW_ALPHA), Color.Transparent)))
-                }
-            },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = label, tint = color, modifier = Modifier.size(24.dp).scale(pulse))
-        }
-        Text(
-            label.uppercase(),
-            color = if (lamp == Lamp.OFF) Dash.LampOffLabel else Dash.Muted,
-            fontSize = 10.sp,
-            letterSpacing = 1.sp,
-            fontWeight = FontWeight.Bold,
-        )
-    }
-}
 
 /** The main action when things are fine: a teal outline that glows. */
 @Composable
@@ -434,18 +248,6 @@ fun SubScreen(
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), content = content)
         }
     }
-}
-
-@Composable
-fun SectionHeader(text: String) {
-    Text(
-        text.uppercase(),
-        color = Dash.Muted,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.ExtraBold,
-        letterSpacing = 1.5.sp,
-        modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 4.dp),
-    )
 }
 
 /** A dashboard tile holding a few rows. */
