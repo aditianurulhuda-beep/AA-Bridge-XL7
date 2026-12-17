@@ -3,7 +3,6 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$@Suppress("TooGenericExceptionCaught") override fun onCreate(savedInstanceState: Bundle?)</ID>
-    <ID>CyclomaticComplexMethod:MirrorChannels.kt$MirrorControlChannel$private fun handle(stream: MirrorStream, type: Int, body: ByteArray)</ID>
     <ID>CyclomaticComplexMethod:QdProtocol.kt$QdReader$fun feed(data: ByteArray, len: Int)</ID>
     <ID>CyclomaticComplexMethod:QdTransport.kt$QdTransport$private fun onBin(b: ByteArray, extra: ByteArray)</ID>
     <ID>LongMethod:AaCarPresentation.kt$AaCarPresentation$@SuppressLint("ClickableViewAccessibility") override fun onCreate(savedInstanceState: Bundle?)</ID>
