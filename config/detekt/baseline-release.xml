@@ -3,7 +3,6 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>CyclomaticComplexMethod:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized fun setCodecConfig(csd0: ByteArray)</ID>
-    <ID>CyclomaticComplexMethod:AaServiceDiscovery.kt$AaServiceDiscovery$fun serviceName(field: Int): String</ID>
     <ID>CyclomaticComplexMethod:AdbHandshakeProbe.kt$AdbHandshakeProbe$private fun readLoop(conn: UsbAccessoryConnection)</ID>
     <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$@Suppress("TooGenericExceptionCaught") override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$private fun maybeStartAaTls(intent: Intent?)</ID>
@@ -33,8 +32,6 @@
     <ID>LoopWithTooManyJumpStatements:QdProtocol.kt$QdReader$while</ID>
     <ID>LoopWithTooManyJumpStatements:SocketTransport.kt$SocketTransport$while</ID>
     <ID>LoopWithTooManyJumpStatements:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$while</ID>
-    <ID>MaxLineLength:HomeScreen.kt$val hintRes = homeHintRes(displayState, serverRunning, hotspotEnabled, bluetoothEnabled, connection, mockSessionActive, connectionMode, detectedMode)</ID>
-    <ID>MaxLineLength:HomeScreen.kt$val modeTilesUi = homeModeTilesUi(connectionMode, detectedMode, serverRunning, hotspotEnabled, bluetoothEnabled, wifiEnabled, showTurnOffServerPrompt, currentStartConnect) { showTurnOffServerPrompt = false }</ID>
     <ID>NestedBlockDepth:AaAudioPlayer.kt$AaAudioPlayer$@Synchronized @Suppress("TooGenericExceptionCaught") fun feed(aacFrame: ByteArray)</ID>
     <ID>NestedBlockDepth:AaTlsReceiver.kt$AaTlsReceiver$private fun runListen(cfg: Config, identity: AaIdentity.Loaded)</ID>
     <ID>NestedBlockDepth:AdbHandshakeProbe.kt$AdbHandshakeProbe$private fun readLoop(conn: UsbAccessoryConnection)</ID>
