@@ -135,16 +135,30 @@
                 android:value="true" />
         </service>
 
-        <!-- Widget 2x1: AA Server + Connect/Disconnect -->
+        <!-- Widget 1x1: AA Server -->
         <receiver
-            android:name="dev.caraalink.widget.AaWidgetProvider"
+            android:name="dev.caraalink.widget.AaServerWidgetProvider"
+            android:label="@string/widget_aa_server"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_aa_bridge_info" />
+                android:resource="@xml/widget_aa_server_info" />
+        </receiver>
+
+        <!-- Widget 1x1: Connect/Disconnect -->
+        <receiver
+            android:name="dev.caraalink.widget.AaConnectWidgetProvider"
+            android:label="@string/widget_connect"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_aa_connect_info" />
         </receiver>
 
         <provider
