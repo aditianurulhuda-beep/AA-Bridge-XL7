@@ -44,6 +44,7 @@ fun SettingsScreen(
             ConnectionModeRow()
             AutoStartRow()
             AudioRouteRow()
+            MicGainRow()
             UiOrientationRow(activity)
             CarNameRow()
             SectionHeader(stringResource(R.string.settings_section_video))

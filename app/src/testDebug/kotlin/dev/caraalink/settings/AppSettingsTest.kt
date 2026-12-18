@@ -135,6 +135,31 @@ class AppSettingsTest {
     }
 
     @Test
+    fun micGainDefaultsToOneAndRoundTrips() {
+        assertEquals(1.0f, AppSettings.aaMicGain(app), 0.0f)
+        AppSettings.setAaMicGain(app, 2.5f)
+        assertEquals(2.5f, AppSettings.aaMicGain(app), 0.0f)
+    }
+
+    @Test
+    fun micGainClampsToRange() {
+        AppSettings.setAaMicGain(app, 0.05f)
+        assertEquals(0.1f, AppSettings.aaMicGain(app), 0.0f)
+        AppSettings.setAaMicGain(app, 0.0f)
+        assertEquals(0.1f, AppSettings.aaMicGain(app), 0.0f)
+        AppSettings.setAaMicGain(app, -3.0f)
+        assertEquals(0.1f, AppSettings.aaMicGain(app), 0.0f)
+        AppSettings.setAaMicGain(app, 10.0f)
+        assertEquals(5.0f, AppSettings.aaMicGain(app), 0.0f)
+        AppSettings.setAaMicGain(app, 5.1f)
+        assertEquals(5.0f, AppSettings.aaMicGain(app), 0.0f)
+        AppSettings.setAaMicGain(app, 0.1f)
+        assertEquals(0.1f, AppSettings.aaMicGain(app), 0.0f)
+        AppSettings.setAaMicGain(app, 5.0f)
+        assertEquals(5.0f, AppSettings.aaMicGain(app), 0.0f)
+    }
+
+    @Test
     fun wifiSettingsFallBackToFullScreenWhenPanelIsMissing() {
         AppSettings.openWifiSettings(app)
         val started = Shadows.shadowOf(app).nextStartedActivity
