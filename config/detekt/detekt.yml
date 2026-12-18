@@ -33,11 +33,6 @@ style:
     active: true
     ignorePropertyDeclaration: true
 
-exceptions:
-  TooGenericExceptionCaught:
-    active: true
-    allowedExceptionNameRegex: '.*'
-
 complexity:
   # Thresholds are one above the largest existing declarations (34 functions
   # in a class, 90 in an object, 137 lines for a method), so both rules fire on

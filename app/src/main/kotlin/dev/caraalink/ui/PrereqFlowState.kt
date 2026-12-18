@@ -85,8 +85,8 @@ internal class PrereqFlowState {
             env.serverRunning()
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Throwable) {
-            Log.w("HomeScreen", "server check failed", e)
+        } catch (ignored: Throwable) {
+            Log.w("HomeScreen", "server check failed", ignored)
             false
         }
         val freshModeReady = runCatching {

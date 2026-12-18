@@ -303,8 +303,8 @@ internal fun HomeDeepLinkHandler(
             args.env.serverRunning()
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Throwable) {
-            Log.w("HomeScreen", "connect deep-link server check failed", e)
+        } catch (ignored: Throwable) {
+            Log.w("HomeScreen", "connect deep-link server check failed", ignored)
             false
         }
         val ageMs = if (connectRequestedAtMs == 0L) {

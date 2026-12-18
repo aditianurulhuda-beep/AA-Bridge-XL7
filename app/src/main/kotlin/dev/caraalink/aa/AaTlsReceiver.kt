@@ -103,10 +103,10 @@ class AaTlsReceiver(
 
         val identity = try {
             AaIdentity.load(context)
-        } catch (e: Exception) {
+        } catch (ignored: Exception) {
             running.set(false)
-            Log.e(TAG, "start: no AA identity", e)
-            logger.log("ERROR identity unavailable: ${e.message}")
+            Log.e(TAG, "start: no AA identity", ignored)
+            logger.log("ERROR identity unavailable: ${ignored.message}")
             return
         }
 
@@ -203,9 +203,9 @@ class AaTlsReceiver(
 
             observe(ssl)
             return true
-        } catch (e: Exception) {
-            logger.log("handshake/connect failed as ${role.name}: ${describe(e)}")
-            Log.w(TAG, "dial role=$role failed", e)
+        } catch (ignored: Exception) {
+            logger.log("handshake/connect failed as ${role.name}: ${describe(ignored)}")
+            Log.w(TAG, "dial role=$role failed", ignored)
             synchronized(socketLock) {
                 tlsSocket?.closeQuietly()
                 raw?.closeQuietly()
@@ -227,9 +227,9 @@ class AaTlsReceiver(
             Log.i(TAG, "listening ${cfg.host}:${cfg.port}")
 
             acceptLoop(server)
-        } catch (e: Exception) {
-            logger.log("listen failed: ${describe(e)}")
-            Log.e(TAG, "listen failed", e)
+        } catch (ignored: Exception) {
+            logger.log("listen failed: ${describe(ignored)}")
+            Log.e(TAG, "listen failed", ignored)
         } finally {
             synchronized(socketLock) {
                 serverSocket?.closeQuietly()
@@ -260,8 +260,8 @@ class AaTlsReceiver(
             ssl.startHandshake()
             logSession(ssl, TlsRole.SERVER)
             observe(ssl)
-        } catch (e: Exception) {
-            logger.log("accepted-connection handshake failed: ${describe(e)}")
+        } catch (ignored: Exception) {
+            logger.log("accepted-connection handshake failed: ${describe(ignored)}")
         } finally {
             ssl.closeQuietly()
         }
