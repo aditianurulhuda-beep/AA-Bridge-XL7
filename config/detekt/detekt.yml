@@ -29,3 +29,6 @@ style:
     allowedNames: "(_|ignored|expected)"
   UnusedPrivateClass:
     active: true
+  MagicNumber:
+    active: true
+    ignorePropertyDeclaration: true
