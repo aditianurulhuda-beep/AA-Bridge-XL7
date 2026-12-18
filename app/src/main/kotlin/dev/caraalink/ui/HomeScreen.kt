@@ -137,14 +137,31 @@ fun HomeScreen(
     val homeTitle = homeTitle(displayState, searchName, connection, context)
     val missingText = homeMissingText(displayState, allPrereqsReady, missingPrereqs)
     val hintRes = homeHintRes(
-        displayState, serverRunning, hotspotEnabled, bluetoothEnabled, connection,
-        mockSessionActive, connectionMode, detectedMode,
+        HomeHintParams(
+            displayState = displayState,
+            serverRunning = serverRunning,
+            hotspotEnabled = hotspotEnabled,
+            bluetoothEnabled = bluetoothEnabled,
+            connection = connection,
+            mockSessionActive = mockSessionActive,
+            connectionMode = connectionMode,
+            detectedMode = detectedMode,
+        ),
     )
 
     val modeTilesUi = homeModeTilesUi(
-        connectionMode, detectedMode, serverRunning, hotspotEnabled, bluetoothEnabled,
-        wifiEnabled, showTurnOffServerPrompt, currentStartConnect,
-    ) { showTurnOffServerPrompt = false }
+        HomeModeTilesParams(
+            connectionMode = connectionMode,
+            detectedMode = detectedMode,
+            serverRunning = serverRunning,
+            hotspotEnabled = hotspotEnabled,
+            bluetoothEnabled = bluetoothEnabled,
+            wifiEnabled = wifiEnabled,
+            showTurnOffServerPrompt = showTurnOffServerPrompt,
+            onRetry = currentStartConnect,
+            onDismissTurnOffPrompt = { showTurnOffServerPrompt = false },
+        ),
+    )
 
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val layout = homeLayoutParams(modeTilesUi, displayState, missingText, hotspotHint, homeTitle, onRingTap, hintRes)
@@ -514,26 +531,28 @@ private fun homeMissingText(displayState: HomeState, allPrereqsReady: Boolean, m
         null
     }
 
-private fun homeHintRes(
-    displayState: HomeState,
-    serverRunning: Boolean,
-    hotspotEnabled: Boolean,
-    bluetoothEnabled: Boolean,
-    connection: ConnectionSnapshot,
-    mockSessionActive: Boolean,
-    connectionMode: AppSettings.ConnectionMode,
-    detectedMode: LanNetworkMode,
-): Int? {
-    val hintConnection = if (mockSessionActive) connection.copy(link = CarLink.WIRELESS) else connection
-    val allReady = serverRunning && hotspotEnabled && bluetoothEnabled && hintConnection.link != CarLink.NONE
+private data class HomeHintParams(
+    val displayState: HomeState,
+    val serverRunning: Boolean,
+    val hotspotEnabled: Boolean,
+    val bluetoothEnabled: Boolean,
+    val connection: ConnectionSnapshot,
+    val mockSessionActive: Boolean,
+    val connectionMode: AppSettings.ConnectionMode,
+    val detectedMode: LanNetworkMode,
+)
+
+private fun homeHintRes(p: HomeHintParams): Int? {
+    val hintConnection = if (p.mockSessionActive) p.connection.copy(link = CarLink.WIRELESS) else p.connection
+    val allReady = p.serverRunning && p.hotspotEnabled && p.bluetoothEnabled && hintConnection.link != CarLink.NONE
     return if (!allReady) {
         workflowHint(
-            displayState,
+            p.displayState,
             HomePrereqs(
-                serverRunning,
-                bluetoothEnabled,
-                connectionMode == AppSettings.ConnectionMode.WIRELESS,
-                detectedMode,
+                p.serverRunning,
+                p.bluetoothEnabled,
+                p.connectionMode == AppSettings.ConnectionMode.WIRELESS,
+                p.detectedMode,
             ),
             hintConnection,
         )
@@ -542,23 +561,25 @@ private fun homeHintRes(
     }
 }
 
-internal fun homeModeTilesUi(
-    connectionMode: AppSettings.ConnectionMode,
-    detectedMode: LanNetworkMode,
-    serverRunning: Boolean,
-    hotspotEnabled: Boolean,
-    bluetoothEnabled: Boolean,
-    wifiEnabled: Boolean,
-    showTurnOffServerPrompt: Boolean,
-    onRetry: () -> Unit,
-    onDismissTurnOffPrompt: () -> Unit,
-): ModeTilesUi = ModeTilesUi(
-    connectionMode == AppSettings.ConnectionMode.WIRELESS,
-    detectedMode,
-    ConnectivityState(serverRunning, hotspotEnabled, bluetoothEnabled, wifiEnabled),
-    showTurnOffServerPrompt,
-    onDismissTurnOffPrompt = onDismissTurnOffPrompt,
-    onRetry = onRetry,
+internal data class HomeModeTilesParams(
+    val connectionMode: AppSettings.ConnectionMode,
+    val detectedMode: LanNetworkMode,
+    val serverRunning: Boolean,
+    val hotspotEnabled: Boolean,
+    val bluetoothEnabled: Boolean,
+    val wifiEnabled: Boolean,
+    val showTurnOffServerPrompt: Boolean,
+    val onRetry: () -> Unit,
+    val onDismissTurnOffPrompt: () -> Unit,
+)
+
+internal fun homeModeTilesUi(p: HomeModeTilesParams): ModeTilesUi = ModeTilesUi(
+    p.connectionMode == AppSettings.ConnectionMode.WIRELESS,
+    p.detectedMode,
+    ConnectivityState(p.serverRunning, p.hotspotEnabled, p.bluetoothEnabled, p.wifiEnabled),
+    p.showTurnOffServerPrompt,
+    onDismissTurnOffPrompt = p.onDismissTurnOffPrompt,
+    onRetry = p.onRetry,
 )
 
 private fun homeLayoutParams(
