@@ -50,11 +50,11 @@ fun AboutScreen(onBack: () -> Unit, onChangelog: () -> Unit = {}) {
                 )
             }
             Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, color = Dash.Text)
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, color = Dash.text)
             Text(
                 stringResource(R.string.about_build, BuildConfig.VERSION_NAME, BuildConfig.GIT_SHA),
                 style = MaterialTheme.typography.bodyLarge,
-                color = Dash.Muted,
+                color = Dash.muted,
             )
             Spacer(Modifier.height(20.dp))
             Link(stringResource(R.string.made_by), AUTHOR_URL)
@@ -74,12 +74,12 @@ fun AboutScreen(onBack: () -> Unit, onChangelog: () -> Unit = {}) {
             Text(
                 stringResource(R.string.about_modified),
                 style = MaterialTheme.typography.bodyMedium,
-                color = Dash.Muted,
+                color = Dash.muted,
             )
             Text(
                 stringResource(R.string.about_ai_assist),
                 style = MaterialTheme.typography.bodyMedium,
-                color = Dash.Muted,
+                color = Dash.muted,
             )
             // Release builds hide the log export here instead of on the home screen.
             if (!BuildConfig.DEBUG) {

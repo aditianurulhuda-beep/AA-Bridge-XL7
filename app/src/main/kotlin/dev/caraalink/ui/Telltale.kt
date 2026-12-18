@@ -34,9 +34,9 @@ private const val TELLTALE_GLOW_ALPHA = 0.3f
 @Composable
 fun Telltale(icon: Painter, label: String, lamp: Lamp) {
     val color = when (lamp) {
-        Lamp.ON -> Dash.Teal
-        Lamp.ALERT -> Dash.Amber
-        Lamp.OFF -> Dash.LampOffIcon
+        Lamp.ON -> Dash.teal
+        Lamp.ALERT -> Dash.amber
+        Lamp.OFF -> Dash.lampOffIcon
     }
     val pulse = if (lamp == Lamp.ON) {
         val t = rememberInfiniteTransition(label = "telltale")
@@ -60,7 +60,7 @@ fun Telltale(icon: Painter, label: String, lamp: Lamp) {
         }
         Text(
             label.uppercase(),
-            color = if (lamp == Lamp.OFF) Dash.LampOffLabel else Dash.Muted,
+            color = if (lamp == Lamp.OFF) Dash.lampOffLabel else Dash.muted,
             fontSize = 10.sp,
             letterSpacing = 1.sp,
             fontWeight = FontWeight.Bold,

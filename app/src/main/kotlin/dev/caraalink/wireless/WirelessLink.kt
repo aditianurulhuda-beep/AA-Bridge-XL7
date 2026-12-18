@@ -111,13 +111,12 @@ class WirelessLink(
         rescan.run()
     }
 
-    @Suppress("Range")
     fun connect(address: String) {
         stopScanning()
         val device = seen[address]
         val config = WifiP2pConfig().apply {
             deviceAddress = address
-            groupOwnerIntent = -1
+            groupOwnerIntent = 0
             if (device == null || device.wpsPbcSupported()) wps.setup = WpsInfo.PBC
         }
         logger.log("connecting to ${device?.deviceName ?: address}")

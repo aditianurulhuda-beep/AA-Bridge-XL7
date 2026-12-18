@@ -13,7 +13,7 @@ import dev.caraalink.ui.theme.Dash
 fun SectionHeader(text: String) {
     Text(
         text.uppercase(),
-        color = Dash.Muted,
+        color = Dash.muted,
         fontSize = 11.sp,
         fontWeight = FontWeight.ExtraBold,
         letterSpacing = 1.5.sp,

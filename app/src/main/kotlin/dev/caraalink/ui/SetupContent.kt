@@ -73,7 +73,7 @@ fun SetupContent(
             Text(
                 stringResource(R.string.setup_perm_required_to_skip),
                 style = MaterialTheme.typography.bodySmall,
-                color = Dash.Muted,
+                color = Dash.muted,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )

@@ -32,27 +32,27 @@ class ThemeModePaletteTest {
     @Test
     fun lightModeInstallsIvoryPalette() {
         AppSettings.setThemeMode(context, AppSettings.ThemeMode.LIGHT)
-        assertEquals(SavannaIvory.Background, renderedBackground())
+        assertEquals(SavannaIvory.background, renderedBackground())
     }
 
     @Test
     fun darkModeInstallsNightPalette() {
         AppSettings.setThemeMode(context, AppSettings.ThemeMode.DARK)
-        assertEquals(GoogleMapsNight.Background, renderedBackground())
+        assertEquals(GoogleMapsNight.background, renderedBackground())
     }
 
     @Test
     fun systemModeFollowsSystemNightSetting() {
         // Robolectric's default configuration is day, so SYSTEM resolves to light.
         AppSettings.setThemeMode(context, AppSettings.ThemeMode.SYSTEM)
-        assertEquals(SavannaIvory.Background, renderedBackground())
+        assertEquals(SavannaIvory.background, renderedBackground())
     }
 
     @Test
     @Config(qualifiers = "+night")
     fun systemModeFollowsNightConfiguration() {
         AppSettings.setThemeMode(context, AppSettings.ThemeMode.SYSTEM)
-        assertEquals(GoogleMapsNight.Background, renderedBackground())
+        assertEquals(GoogleMapsNight.background, renderedBackground())
     }
 
     @Test
@@ -60,14 +60,14 @@ class ThemeModePaletteTest {
         AppSettings.setThemeMode(context, AppSettings.ThemeMode.LIGHT)
         var background: Color? = null
         composeRule.setContent {
-            AaBridgeTheme { background = Dash.Background }
+            AaBridgeTheme { background = Dash.background }
         }
-        assertEquals(SavannaIvory.Background, background)
+        assertEquals(SavannaIvory.background, background)
 
         composeRule.runOnIdle { AppSettings.setThemeMode(context, AppSettings.ThemeMode.DARK) }
         composeRule.waitForIdle()
 
-        assertEquals(GoogleMapsNight.Background, background)
+        assertEquals(GoogleMapsNight.background, background)
     }
 
     /**
@@ -87,22 +87,22 @@ class ThemeModePaletteTest {
         var background: Color? = null
         composeRule.setContent {
             CompositionLocalProvider(LocalConfiguration provides configuration.value) {
-                AaBridgeTheme { background = Dash.Background }
+                AaBridgeTheme { background = Dash.background }
             }
         }
-        assertEquals(SavannaIvory.Background, background)
+        assertEquals(SavannaIvory.background, background)
 
         composeRule.runOnIdle { configuration.value = nightConfig }
         composeRule.waitForIdle()
 
-        assertEquals(GoogleMapsNight.Background, background)
+        assertEquals(GoogleMapsNight.background, background)
     }
 
     /** Composes the theme and returns the palette background screens would paint. */
     private fun renderedBackground(): Color? {
         var background: Color? = null
         composeRule.setContent {
-            AaBridgeTheme { background = Dash.Background }
+            AaBridgeTheme { background = Dash.background }
         }
         composeRule.waitForIdle()
         return background
