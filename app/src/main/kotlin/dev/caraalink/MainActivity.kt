@@ -12,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -123,7 +124,7 @@ class MainActivity : AppCompatActivity() {
         outState.putBoolean("skip_update_check_on_recreate", skipUpdateCheckOnRecreate)
     }
 
-    @Suppress("TooGenericExceptionCaught", "CyclomaticComplexMethod", "LongMethod")
+    @Suppress("TooGenericExceptionCaught")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Skip automatic update check when this recreate was triggered by a
@@ -149,96 +150,115 @@ class MainActivity : AppCompatActivity() {
         ) Screen.HOME else Screen.SETUP
         try {
             setContent {
-                // Language is applied in attachBaseContext from the persisted
-                // preference; the activity context is already localized, so no
-                // Compose-level context swap is needed here.
-                AaBridgeTheme {
-                    AutoCloseOnConnect(this@MainActivity)
-                    var screen by rememberSaveable { mutableStateOf(firstScreen) }
-                    var fromSettings by rememberSaveable { mutableStateOf(false) }
-                    // Auto-popup changelog once per version, except when launched by car.
-                    // Read once here instead of during composition (the old
-                    // code wrote showWhatsNew state while composing and
-                    // re-read the changelog asset for the dialog itself).
-                    val whatsNewNote = remember {
-                        val launchedByCarFlag = launchedByCar(intent)
-                        val seenVersion = AppSettings.changelogLastSeenVersion(this@MainActivity)
-                        if (!launchedByCarFlag && seenVersion != BuildConfig.VERSION_NAME) {
-                            ChangelogRepository.current(this@MainActivity)
-                        } else {
-                            null
-                        }
-                    }
-                    var showWhatsNew by rememberSaveable { mutableStateOf(whatsNewNote != null) }
-                    val markChangelogSeen = {
-                        AppSettings.setChangelogLastSeenVersion(this@MainActivity, BuildConfig.VERSION_NAME)
-                    }
-                    val back = {
-                        val (destination, staysFromSettings) = backDestination(fromSettings, screen)
-                        screen = destination
-                        fromSettings = staysFromSettings
-                    }
-                    BackHandler(enabled = screen != Screen.HOME && screen != Screen.SETUP) { back() }
-                    when (screen) {
-                        Screen.SETUP -> SetupScreen(onDone = { screen = Screen.HOME }, activity = this@MainActivity)
-                        Screen.HOME -> HomeScreen(
-                            onOpenSettings = { screen = Screen.SETTINGS },
-                            onPermissionsRevoked = { screen = Screen.SETUP },
-                            connectRequested = connectCommandRequested.value,
-                            connectRequestedAtMs = connectCommandRequestedAtMs.value,
-                            onConnectConsumed = { connectCommandRequested.value = false },
-                        )
-                        Screen.SETTINGS -> SettingsScreen(
-                            activity = this@MainActivity,
-                            onBack = back,
-                            onNavigateDestination = { destination ->
-                                fromSettings = true
-                                screen = when (destination) {
-                                    SettingsDestination.HELP -> Screen.HELP
-                                    SettingsDestination.ABOUT -> Screen.ABOUT
-                                    SettingsDestination.DEV_TOOLS -> Screen.DEV_TOOLS
-                                }
-                            },
-                            onLanguageChange = { lang ->
-                                skipUpdateCheckOnRecreate = true
-                                AppSettings.setAppLanguage(this@MainActivity, lang)
-                                // Recreate so attachBaseContext applies the new locale
-                                // and resources reload; navigation state is preserved
-                                // via rememberSaveable.
-                                recreate()
-                            },
-                        )
-                        Screen.HELP -> HelpScreen(
-                            onBack = back,
-                            onRunSetup = { fromSettings = false; screen = Screen.SETUP },
-                        )
-                        Screen.ABOUT -> AboutScreen(
-                            onBack = back,
-                            onChangelog = { fromSettings = true; screen = Screen.CHANGELOG },
-                        )
-                        Screen.CHANGELOG -> ChangelogScreen(onBack = back)
-                        Screen.DEV_TOOLS -> DeveloperToolsScreen(onBack = back)
-                    }
-                    if (showWhatsNew && whatsNewNote != null) {
-                        WhatsNewDialog(
-                            notes = whatsNewNote.notes,
-                            onSeen = {
-                                markChangelogSeen()
-                                showWhatsNew = false
-                            },
-                            onViewAll = {
-                                fromSettings = true
-                                screen = Screen.CHANGELOG
-                                markChangelogSeen()
-                                showWhatsNew = false
-                            },
-                        )
-                    }
-                }
+                MainContent(activity = this@MainActivity, firstScreen = firstScreen)
             }
         } catch (e: Throwable) {
             Log.e(TAG, "setContent crashed", e)
             // Fall back to a blank screen rather than crashing the app outright.
+        }
+    }
+
+    @Composable
+    private fun MainContent(activity: MainActivity, firstScreen: Screen) {
+        AaBridgeTheme {
+            AutoCloseOnConnect(activity)
+            var screen by rememberSaveable { mutableStateOf(firstScreen) }
+            var fromSettings by rememberSaveable { mutableStateOf(false) }
+            val whatsNewNote = remember {
+                val launchedByCarFlag = launchedByCar(activity.intent)
+                val seenVersion = AppSettings.changelogLastSeenVersion(activity)
+                if (!launchedByCarFlag && seenVersion != BuildConfig.VERSION_NAME) {
+                    ChangelogRepository.current(activity)
+                } else {
+                    null
+                }
+            }
+            var showWhatsNew by rememberSaveable { mutableStateOf(whatsNewNote != null) }
+            val markChangelogSeen = {
+                AppSettings.setChangelogLastSeenVersion(activity, BuildConfig.VERSION_NAME)
+            }
+            val back = {
+                val (destination, staysFromSettings) = backDestination(fromSettings, screen)
+                screen = destination
+                fromSettings = staysFromSettings
+            }
+            BackHandler(enabled = screen != Screen.HOME && screen != Screen.SETUP) { back() }
+            MainNavigation(
+                activity = activity,
+                screen = screen,
+                fromSettings = fromSettings,
+                onScreenChange = { screen = it },
+                onFromSettingsChange = { fromSettings = it },
+            )
+            if (showWhatsNew && whatsNewNote != null) {
+                WhatsNewDialog(
+                    notes = whatsNewNote.notes,
+                    onSeen = {
+                        markChangelogSeen()
+                        showWhatsNew = false
+                    },
+                    onViewAll = {
+                        fromSettings = true
+                        screen = Screen.CHANGELOG
+                        markChangelogSeen()
+                        showWhatsNew = false
+                    },
+                )
+            }
+        }
+    }
+
+    @Composable
+    private fun MainNavigation(
+        activity: MainActivity,
+        screen: Screen,
+        fromSettings: Boolean,
+        onScreenChange: (Screen) -> Unit,
+        onFromSettingsChange: (Boolean) -> Unit,
+    ) {
+        val back = {
+            val (destination, staysFromSettings) = backDestination(fromSettings, screen)
+            onScreenChange(destination)
+            onFromSettingsChange(staysFromSettings)
+        }
+        when (screen) {
+            Screen.SETUP -> SetupScreen(onDone = { onScreenChange(Screen.HOME) }, activity = activity)
+            Screen.HOME -> HomeScreen(
+                onOpenSettings = { onScreenChange(Screen.SETTINGS) },
+                onPermissionsRevoked = { onScreenChange(Screen.SETUP) },
+                connectRequested = activity.connectCommandRequested.value,
+                connectRequestedAtMs = activity.connectCommandRequestedAtMs.value,
+                onConnectConsumed = { activity.connectCommandRequested.value = false },
+            )
+            Screen.SETTINGS -> SettingsScreen(
+                activity = activity,
+                onBack = back,
+                onNavigateDestination = { destination ->
+                    onFromSettingsChange(true)
+                    onScreenChange(
+                        when (destination) {
+                            SettingsDestination.HELP -> Screen.HELP
+                            SettingsDestination.ABOUT -> Screen.ABOUT
+                            SettingsDestination.DEV_TOOLS -> Screen.DEV_TOOLS
+                        },
+                    )
+                },
+                onLanguageChange = { lang ->
+                    activity.skipUpdateCheckOnRecreate = true
+                    AppSettings.setAppLanguage(activity, lang)
+                    activity.recreate()
+                },
+            )
+            Screen.HELP -> HelpScreen(
+                onBack = back,
+                onRunSetup = { onFromSettingsChange(false); onScreenChange(Screen.SETUP) },
+            )
+            Screen.ABOUT -> AboutScreen(
+                onBack = back,
+                onChangelog = { onFromSettingsChange(true); onScreenChange(Screen.CHANGELOG) },
+            )
+            Screen.CHANGELOG -> ChangelogScreen(onBack = back)
+            Screen.DEV_TOOLS -> DeveloperToolsScreen(onBack = back)
         }
     }
 
