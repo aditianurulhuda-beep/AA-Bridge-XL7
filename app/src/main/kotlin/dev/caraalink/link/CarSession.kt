@@ -26,7 +26,6 @@ import dev.caraalink.settings.AppSettings
  * One connection to the head unit: ADB transport, PXC control, mirror
  * control/data, H.264 encoder and what's on the car screen.
  */
-@Suppress("TooManyFunctions")
 class CarSession(
     private val context: Context,
     private val accessory: UsbAccessory?,

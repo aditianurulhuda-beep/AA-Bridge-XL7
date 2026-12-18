@@ -40,7 +40,6 @@ import dev.caraalink.diagnostics.closeQuietly
  * does the same job over memory buffers: wrap -> send as an encapsulated-SSL
  * message, receive -> unwrap. Nothing above TLS is interpreted.
  */
-@Suppress("TooManyFunctions")
 class AaSessionProbe(
     private val context: Context,
     private val config: Config = Config(),

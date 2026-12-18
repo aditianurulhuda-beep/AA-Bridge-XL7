@@ -23,7 +23,6 @@ import dev.caraalink.diagnostics.DiagnosticLogger
  * concatenate. Only single-frame (BULK) messages are produced here, which is
  * all the version exchange needs.
  */
-@Suppress("TooManyFunctions")
 object AaFraming {
 
     // ChannelId — order matters, it is the enum's ordinal (ChannelId.hpp).

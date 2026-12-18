@@ -27,7 +27,6 @@ import java.util.concurrent.atomic.AtomicBoolean
  * answer an AUTH challenge, and executes nothing it receives -- it logs
  * what comes next and nothing more.
  */
-@Suppress("TooManyFunctions")
 class AdbHandshakeProbe(private val context: Context) {
 
     private val logger = DiagnosticLogger(context, "adb-probe")
