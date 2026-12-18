@@ -27,7 +27,6 @@ import android.view.Surface
  * All work happens on the main thread.
  * See PR #89 and PR #92.
  */
-@Suppress("LongParameterList")
 class CarDisplay(
     private val context: Context,
     private val onOpenAa: () -> Unit,
@@ -82,15 +81,13 @@ class CarDisplay(
      * actual AaSessionProbe/AaVideoDecoder/AaAudioPlayer.
      */
     fun showAa(
-        videoWidth: Int,
-        videoHeight: Int,
-        widthMargin: Int = 0,
-        heightMargin: Int = 0,
+        videoSize: Pair<Int, Int>,
+        margin: Pair<Int, Int> = 0 to 0,
         onSurface: (Surface?) -> Unit,
         onTouch: (pointers: List<Triple<Int, Int, Int>>, actionIndex: Int, action: Int) -> Unit,
     ) = main.post {
-        aaVideoSize = videoWidth to videoHeight
-        aaMargin = widthMargin to heightMargin
+        aaVideoSize = videoSize
+        aaMargin = margin
         aaOnSurface = onSurface
         aaOnTouch = onTouch
         mode = Mode.AA
@@ -123,9 +120,13 @@ class CarDisplay(
         val (w, h) = aaVideoSize ?: return null
         val (wm, hm) = aaMargin
         return AaCarPresentation(
-            context, display, w, h, wm, hm,
-            onSurface = { s -> aaOnSurface?.invoke(s) },
-            onTouch = { pointers, actionIndex, action -> aaOnTouch?.invoke(pointers, actionIndex, action) },
+            context, display,
+            videoSize = w to h,
+            margin = wm to hm,
+            callbacks = AaCarPresentation.Callbacks(
+                onSurface = { s -> aaOnSurface?.invoke(s) },
+                onTouch = { pointers, actionIndex, action -> aaOnTouch?.invoke(pointers, actionIndex, action) },
+            ),
         )
     }
 

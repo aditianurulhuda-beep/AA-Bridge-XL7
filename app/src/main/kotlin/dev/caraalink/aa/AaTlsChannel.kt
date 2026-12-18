@@ -76,10 +76,7 @@ class AaTlsChannel(
         body.copyInto(plain, 2)
         val cipher = wrap(plain)
         val frame = AaFraming.frame(
-            channelId,
-            AaFraming.FRAME_BULK,
-            AaFraming.ENCRYPTION_ENCRYPTED,
-            messageType,
+            AaFraming.FrameHeader(channelId, AaFraming.FRAME_BULK, AaFraming.ENCRYPTION_ENCRYPTED, messageType),
             cipher,
         )
         // One ack per video/audio frame is dozens of lines a second; failures are still logged by the caller.

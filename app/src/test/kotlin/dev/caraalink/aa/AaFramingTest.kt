@@ -34,10 +34,7 @@ class AaFramingTest {
     fun `plain bulk frame header layout`() {
         val payload = byteArrayOf(1, 2, 3)
         val frame = AaFraming.frame(
-            AaFraming.CHANNEL_CONTROL,
-            AaFraming.FRAME_BULK,
-            AaFraming.ENCRYPTION_PLAIN,
-            AaFraming.MESSAGE_SPECIFIC,
+            AaFraming.FrameHeader(AaFraming.CHANNEL_CONTROL, AaFraming.FRAME_BULK, AaFraming.ENCRYPTION_PLAIN, AaFraming.MESSAGE_SPECIFIC),
             payload,
         )
         // channel 0, flags = PLAIN|SPECIFIC|BULK = 0x03, size = 3, then payload.
@@ -48,10 +45,7 @@ class AaFramingTest {
     fun `encrypted control flag byte is 0x0B`() {
         // ENCRYPTED(0x08) | SPECIFIC(0x00) | BULK(0x03)
         val frame = AaFraming.frame(
-            AaFraming.CHANNEL_CONTROL,
-            AaFraming.FRAME_BULK,
-            AaFraming.ENCRYPTION_ENCRYPTED,
-            AaFraming.MESSAGE_SPECIFIC,
+            AaFraming.FrameHeader(AaFraming.CHANNEL_CONTROL, AaFraming.FRAME_BULK, AaFraming.ENCRYPTION_ENCRYPTED, AaFraming.MESSAGE_SPECIFIC),
             byteArrayOf(9),
         )
         assertEquals(0x00, frame[0].toInt())
@@ -62,10 +56,7 @@ class AaFramingTest {
     fun `first frame uses the extended size field`() {
         val payload = ByteArray(16) { it.toByte() }
         val frame = AaFraming.frame(
-            AaFraming.CHANNEL_CONTROL,
-            AaFraming.FRAME_FIRST,
-            AaFraming.ENCRYPTION_PLAIN,
-            AaFraming.MESSAGE_SPECIFIC,
+            AaFraming.FrameHeader(AaFraming.CHANNEL_CONTROL, AaFraming.FRAME_FIRST, AaFraming.ENCRYPTION_PLAIN, AaFraming.MESSAGE_SPECIFIC),
             payload,
             totalSize = 100,
         )

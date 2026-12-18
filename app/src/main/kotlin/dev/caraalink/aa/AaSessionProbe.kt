@@ -210,22 +210,24 @@ class AaSessionProbe(
     /** Service-channel messages: open/setup/start, media frames, mic, input, sensor. */
     private val channelHandler by lazy {
         AaChannelHandler(
-            context = context,
-            preview = config.preview,
-            logger = logger,
-            videoSinkState = videoSinkState,
-            avAckManager = avAckManager,
-            nightModeSender = nightModeSender,
-            mediaExecutor = mediaExecutor,
-            audioExecutor = audioExecutor,
-            isPhoneMediaAudio = { phoneMediaAudio },
-            onVideoFrame = {
-                lastVideoFrameAt = System.currentTimeMillis()
-                hasReceivedVideo = true
-                videoThisConnection = true
-            },
-            hasVideoThisConnection = { videoThisConnection },
-            onVideoFocusExit = { stop() },
+            AaChannelHandler.Deps(
+                context = context,
+                preview = config.preview,
+                logger = logger,
+                videoSinkState = videoSinkState,
+                avAckManager = avAckManager,
+                nightModeSender = nightModeSender,
+                mediaExecutor = mediaExecutor,
+                audioExecutor = audioExecutor,
+                isPhoneMediaAudio = { phoneMediaAudio },
+                onVideoFrame = {
+                    lastVideoFrameAt = System.currentTimeMillis()
+                    hasReceivedVideo = true
+                    videoThisConnection = true
+                },
+                hasVideoThisConnection = { videoThisConnection },
+                onVideoFocusExit = { stop() },
+            ),
         )
     }
 
@@ -235,16 +237,18 @@ class AaSessionProbe(
             context = context,
             preview = config.preview,
             logger = logger,
-            onEstablished = {
-                everEstablished = true
-                runCatching { this@AaSessionProbe.onEstablished?.invoke() }
-            },
-            onPhoneMediaAudio = { phoneMediaAudio = it },
-            onShutdownRequested = { running.set(false) },
-            onShutdownAcked = {
-                draining = false
-                shutdownAcked.countDown()
-            },
+            callbacks = AaControlMessageHandler.Callbacks(
+                onEstablished = {
+                    everEstablished = true
+                    runCatching { this@AaSessionProbe.onEstablished?.invoke() }
+                },
+                onPhoneMediaAudio = { phoneMediaAudio = it },
+                onShutdownRequested = { running.set(false) },
+                onShutdownAcked = {
+                    draining = false
+                    shutdownAcked.countDown()
+                },
+            ),
         )
     }
 

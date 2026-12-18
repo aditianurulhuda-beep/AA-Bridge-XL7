@@ -19,7 +19,7 @@ class QdFramesTest {
         assertEquals(512, hb.size)
         assertArrayEquals(hex("35 41 35 41 00 00 00 23 00 00 00 00 00 01 00 00"), hb.copyOf(16))
 
-        val ext = QdFrames.videoExt(1280, 720, 3, 30, 4_000_000, 2)
+        val ext = QdFrames.videoExt(QdFrames.VideoExtParams(1280, 720, 3, 30, 4_000_000, 2))
         val video = QdFrames.frame(QdFrames.TYPE_VIDEO, QdFrames.FORMAT_H264, ByteArray(1000), ext)
         assertEquals(1536, video.size)
         val expected = "35 41 35 41 00 00 04 18 00 20 01 00 00 02 00 00 " +

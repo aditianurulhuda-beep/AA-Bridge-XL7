@@ -65,10 +65,7 @@ class AaTlsChannelTest {
     fun `receiveMessage reads a single plain bulk frame`() {
         val payload = byteArrayOf(0xDE.toByte(), 0xAD.toByte(), 0xBE.toByte(), 0xEF.toByte())
         val frame = AaFraming.frame(
-            AaFraming.CHANNEL_CONTROL,
-            AaFraming.FRAME_BULK,
-            AaFraming.ENCRYPTION_PLAIN,
-            AaFraming.MESSAGE_SPECIFIC,
+            AaFraming.FrameHeader(AaFraming.CHANNEL_CONTROL, AaFraming.FRAME_BULK, AaFraming.ENCRYPTION_PLAIN, AaFraming.MESSAGE_SPECIFIC),
             payload,
         )
         val (ch, _) = makeChannel(frame)
@@ -83,18 +80,12 @@ class AaTlsChannelTest {
     fun `receiveMessage assembles multiple frames into one message`() {
         val payload = byteArrayOf(0x01.toByte(), 0x02.toByte(), 0x03.toByte(), 0x04.toByte(), 0x05.toByte())
         val first = AaFraming.frame(
-            AaFraming.CHANNEL_CONTROL,
-            AaFraming.FRAME_FIRST,
-            AaFraming.ENCRYPTION_PLAIN,
-            AaFraming.MESSAGE_SPECIFIC,
+            AaFraming.FrameHeader(AaFraming.CHANNEL_CONTROL, AaFraming.FRAME_FIRST, AaFraming.ENCRYPTION_PLAIN, AaFraming.MESSAGE_SPECIFIC),
             payload.copyOfRange(0, 2),
             totalSize = 5,
         )
         val last = AaFraming.frame(
-            AaFraming.CHANNEL_CONTROL,
-            AaFraming.FRAME_LAST,
-            AaFraming.ENCRYPTION_PLAIN,
-            AaFraming.MESSAGE_SPECIFIC,
+            AaFraming.FrameHeader(AaFraming.CHANNEL_CONTROL, AaFraming.FRAME_LAST, AaFraming.ENCRYPTION_PLAIN, AaFraming.MESSAGE_SPECIFIC),
             payload.copyOfRange(2, 5),
         )
         val (ch, _) = makeChannel(first + last)

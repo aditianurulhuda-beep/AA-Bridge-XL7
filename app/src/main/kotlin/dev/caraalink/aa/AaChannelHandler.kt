@@ -15,24 +15,39 @@ import java.util.concurrent.Executor
  * and control channel. The handler owns the media players it starts
  * ([AaMicCapture], [AaAudioPlayer]) and stops them via [stop].
  */
-@Suppress("LongParameterList", "TooManyFunctions")
-internal class AaChannelHandler(
-    private val context: Context,
-    private val preview: Boolean,
-    private val logger: DiagnosticLogger,
-    private val videoSinkState: AaVideoSink,
-    private val avAckManager: AaAvAckManager,
-    private val nightModeSender: NightModeSender,
-    private val mediaExecutor: Executor,
-    private val audioExecutor: Executor,
-    private val isPhoneMediaAudio: () -> Boolean,
+@Suppress("TooManyFunctions")
+internal class AaChannelHandler(deps: Deps) {
+    private val context: Context = deps.context
+    private val preview: Boolean = deps.preview
+    private val logger: DiagnosticLogger = deps.logger
+    private val videoSinkState: AaVideoSink = deps.videoSinkState
+    private val avAckManager: AaAvAckManager = deps.avAckManager
+    private val nightModeSender: NightModeSender = deps.nightModeSender
+    private val mediaExecutor: Executor = deps.mediaExecutor
+    private val audioExecutor: Executor = deps.audioExecutor
+    private val isPhoneMediaAudio: () -> Boolean = deps.isPhoneMediaAudio
     /** Called for each video DATA frame after its timestamp prefix is stripped. */
-    private val onVideoFrame: () -> Unit,
+    private val onVideoFrame: () -> Unit = deps.onVideoFrame
     /** True once video has arrived on this connection (see the focus-request comment). */
-    private val hasVideoThisConnection: () -> Boolean,
+    private val hasVideoThisConnection: () -> Boolean = deps.hasVideoThisConnection
     /** Called when the phone sends a NATIVE video focus request (driver exit). */
-    private val onVideoFocusExit: () -> Unit,
-) {
+    private val onVideoFocusExit: () -> Unit = deps.onVideoFocusExit
+
+    /** Dependencies for [AaChannelHandler], grouped to keep the constructor readable. */
+    data class Deps(
+        val context: Context,
+        val preview: Boolean,
+        val logger: DiagnosticLogger,
+        val videoSinkState: AaVideoSink,
+        val avAckManager: AaAvAckManager,
+        val nightModeSender: NightModeSender,
+        val mediaExecutor: Executor,
+        val audioExecutor: Executor,
+        val isPhoneMediaAudio: () -> Boolean,
+        val onVideoFrame: () -> Unit,
+        val hasVideoThisConnection: () -> Boolean,
+        val onVideoFocusExit: () -> Unit,
+    )
     private var micCapture: AaMicCapture? = null
     private var audioPlayer: AaAudioPlayer? = null
 
