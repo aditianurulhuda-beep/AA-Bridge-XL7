@@ -1,11 +1,11 @@
-# AA-Bridge XL7 — Threat Model
+# AA XL7 — Threat Model
 
 *Records the security posture that `docs/OPTIMIZATION_ANALYSIS.md` §6 assumed
 but never wrote down. Status as of 2026-12-16.*
 
 ## Scope and trust boundaries
 
-AA-Bridge XL7 runs an Android Auto session on the phone and mirrors it to a
+AA XL7 runs an Android Auto session on the phone and mirrors it to a
 Suzuki XL7 head unit over USB or a local Wi-Fi/hotspot LAN. It is a
 single-user, single-car bridge, not a network service:
 

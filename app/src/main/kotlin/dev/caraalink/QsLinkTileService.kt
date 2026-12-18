@@ -142,7 +142,7 @@ internal fun qsStandbyTrampolinePendingIntent(context: Context): PendingIntent =
     )
 
 /**
- * The "AA-Bridge XL7" Quick Settings tile. Tapping it toggles the link:
+ * The "AA XL7" Quick Settings tile. Tapping it toggles the link:
  * connected/searching -> stop everything; standby -> leave standby;
  * otherwise enter standby (which also tries one immediate LAN search).
  * If prerequisites are missing it opens the app to the guided flow.

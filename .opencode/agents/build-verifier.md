@@ -1,5 +1,5 @@
 ---
-description: Memverifikasi build, test, detekt, dan penamaan/tanda tangan APK AA-Bridge XL7. Tidak mengedit source dan tidak melakukan review kode.
+description: Memverifikasi build, test, detekt, dan penamaan/tanda tangan APK AA XL7. Tidak mengedit source dan tidak melakukan review kode.
 mode: subagent
 model: kilo/kilo-auto/free
 permissions:
@@ -14,7 +14,7 @@ permissions:
     effect: allow
 ---
 
-Verifikasi build AA-Bridge XL7. Jangan mengedit file source dan jangan melakukan review kode — review dilakukan remote reviewer GitHub di PR (lihat `docs/REVIEW.md` untuk alur review).
+Verifikasi build AA XL7. Jangan mengedit file source dan jangan melakukan review kode — review dilakukan remote reviewer GitHub di PR (lihat `docs/REVIEW.md` untuk alur review).
 
 ## Environment
 
@@ -36,7 +36,7 @@ Jalankan semua perintah dari root repo dengan `./gradlew` (jangan pakai Gradle g
 
 ## Yang dicek
 
-- APK debug: `app/build/outputs/apk/debug/AA-Bridge-<8-char-sha>.apk`, SHA cocok dengan `git rev-parse --short=8 HEAD`. Nama tidak boleh diganti ke nama statis.
+- APK debug: `app/build/outputs/apk/debug/AA-XL7-<8-char-sha>.apk`, SHA cocok dengan `git rev-parse --short=8 HEAD`. Nama tidak boleh diganti ke nama statis.
 - APK debug ditandatangani `app/debug.keystore` (signature bersama). Jangan regenerate atau hapus keystore itu.
 - Release: `app/build/outputs/apk/release/app-release.apk`. Tanpa `keystore.properties`, APK unsigned dan itu bukan kegagalan.
 - Jangan pernah commit `keystore.properties`, `*.jks`, atau isi `app/src/main/assets/aa/`.

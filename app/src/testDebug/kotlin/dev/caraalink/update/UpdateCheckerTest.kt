@@ -17,7 +17,7 @@ class UpdateCheckerTest {
         val release = JSONObject(
             """{"assets":[
                 {"name":"notes.zip","browser_download_url":"https://example/notes.zip"},
-                {"name":"AA-Bridge-XL7.apk","browser_download_url":"https://example/app.apk"}
+                {"name":"AA-XL7.apk","browser_download_url":"https://example/app.apk"}
             ]}""",
         )
         assertEquals("https://example/app.apk", UpdateChecker.apkAssetUrl(release))

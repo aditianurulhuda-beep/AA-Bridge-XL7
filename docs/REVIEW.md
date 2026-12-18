@@ -44,7 +44,7 @@ yang membaca finding, memperbaikinya di branch yang sama, lalu push ulang.
   Auto `dev.caraalink.aa` (TLS, framing, protobuf, audio/video); test di
   `app/src/test/kotlin/dev/caraalink/` bila perilaku berubah.
 - Jangan ubah sertifikat di `app/src/main/assets/aa/`.
-- Nama APK debug tetap `AA-Bridge-<8-char-sha>.apk`, tidak diganti nama statis.
+- Nama APK debug tetap `AA-XL7-<8-char-sha>.apk`, tidak diganti nama statis.
 - `app/debug.keystore` adalah signature bersama: jangan regenerate atau hapus.
 - `keystore.properties` dan `*.jks` tidak boleh masuk commit (gitignored).
 - Git: kumpulkan commit, jangan push otomatis, jangan force-push,

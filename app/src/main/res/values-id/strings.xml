@@ -32,10 +32,10 @@
     <string name="home_try_again">Cari mobil lagi</string>
     <string name="home_still_failing_hint">Masih gagal? Tunggu 60–120 detik, atau mulai ulang head unit, lalu coba lagi.</string>
     <string name="home_wifi_off_title">Nyalakan Wi-Fi</string>
-    <string name="home_wifi_off_body">AA-Bridge XL7 membutuhkan Wi-Fi aktif untuk menjangkau mobil Anda. Anda tidak perlu bergabung ke jaringan.</string>
+    <string name="home_wifi_off_body">AA XL7 membutuhkan Wi-Fi aktif untuk menjangkau mobil Anda. Anda tidak perlu bergabung ke jaringan.</string>
     <string name="home_wifi_settings">Pengaturan Wi-Fi</string>
     <string name="home_send_logs">Kirim log</string>
-    <string name="home_hotspot_required_body">AA-Bridge XL7 membutuhkan Wi-Fi atau hotspot ponsel untuk menjangkau mobil Anda secara nirkabel. Nyalakan salah satunya, lalu ketuk Hubungkan tanpa kabel.</string>
+    <string name="home_hotspot_required_body">AA XL7 membutuhkan Wi-Fi atau hotspot ponsel untuk menjangkau mobil Anda secara nirkabel. Nyalakan salah satunya, lalu ketuk Hubungkan tanpa kabel.</string>
     <string name="home_needs_tap_title">Mulai Android Auto</string>
     <string name="home_needs_tap_body">Servernya mati. Satu ketukan memperbaikinya.</string>
     <string name="home_connected_body">Android Auto ada di layar mobil Anda.</string>
@@ -89,7 +89,7 @@
     <string name="setup_server_dev_active">Mode developer aktif</string>
     <string name="setup_server_waiting">Sekarang mulai server head unit di Android Auto — ketuk tiga titik di kanan atas, lalu “Mulai server head unit”. Kami lanjut otomatis setelah server berjalan.</string>
     <string name="setup_car_title">Hubungkan ke mobil Anda</string>
-    <string name="setup_car_body">Colokkan, lalu pilih AA-Bridge XL7 dan Selalu. Atau hubungkan tanpa kabel.</string>
+    <string name="setup_car_body">Colokkan, lalu pilih AA XL7 dan Selalu. Atau hubungkan tanpa kabel.</string>
     <string name="setup_skip">Lewati setup</string>
     <string name="setup_perm_required_to_skip">Selesaikan langkah izin terlebih dahulu untuk melanjutkan.</string>
     <string name="home_aa_server">Server AA</string>
@@ -138,7 +138,7 @@
     <string name="help_tap_q">Android Auto butuh ketukan</string>
     <string name="help_tap_a">Server Android Auto berhenti saat ponsel dimulai ulang. Ketuk notifikasi, lalu ⋮ → Mulai server head unit.</string>
     <string name="help_ask_q">Ponsel saya menanyakan aplikasi yang dibuka</string>
-    <string name="help_ask_a">Pilih AA-Bridge XL7, lalu Selalu. Tidak akan ditanya lagi.</string>
+    <string name="help_ask_a">Pilih AA XL7, lalu Selalu. Tidak akan ditanya lagi.</string>
     <string name="help_setup_again">Jalankan pengaturan ulang</string>
     <string name="made_by">Oleh Adit elHuda</string>
     <string name="about_based_on">Berdasarkan AA Bridge oleh alimorgaan (GPL-3.0)</string>
@@ -160,10 +160,10 @@
     <string name="fgs_connected_wireless">Terhubung nirkabel ke %1$s</string>
     <string name="fgs_reconnecting_wireless">Menghubungkan ulang ke %1$s…</string>
     <string name="notif_connect_again">Hubungkan ulang</string>
-    <string name="wireless_open_to_reconnect">Buka AA-Bridge XL7 untuk menghubungkan ulang ke %1$s</string>
+    <string name="wireless_open_to_reconnect">Buka AA XL7 untuk menghubungkan ulang ke %1$s</string>
     <string name="notif_retry_not_found">Mobil tidak ditemukan. Ketuk untuk mencoba lagi.</string>
     <string name="notif_retry_failed">Koneksi gagal. Ketuk untuk mencoba lagi.</string>
-    <string name="notif_standby_server_dead">Server Android Auto mati. Buka AA-Bridge XL7 untuk menyalakannya — siaga akan menghubungkan otomatis.</string>
+    <string name="notif_standby_server_dead">Server Android Auto mati. Buka AA XL7 untuk menyalakannya — siaga akan menghubungkan otomatis.</string>
     <string name="qs_tile_inactive">Tidak aktif</string>
     <string name="qs_tile_standby">Siaga</string>
     <string name="qs_tile_searching">Mencari mobil…</string>

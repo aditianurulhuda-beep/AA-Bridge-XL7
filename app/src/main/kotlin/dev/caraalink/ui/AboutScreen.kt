@@ -25,11 +25,11 @@ import androidx.compose.ui.unit.dp
 import dev.aditixl7.BuildConfig
 import dev.aditixl7.R
 
-private const val AUTHOR_URL = "https://github.com/aditianurulhuda-beep/AA-Bridge-XL7"
+private const val AUTHOR_URL = "https://github.com/aditianurulhuda-beep/AA-XL7"
 private const val UPSTREAM_URL = "https://github.com/alimorgaan/AA-Bridge"
 private const val CREDIT_URL = "https://github.com/JObersi10/CarAALink"
-private const val LICENSE_URL = "https://github.com/aditianurulhuda-beep/AA-Bridge-XL7/blob/main/LICENSE"
-private const val SOURCE_URL = "https://github.com/aditianurulhuda-beep/AA-Bridge-XL7"
+private const val LICENSE_URL = "https://github.com/aditianurulhuda-beep/AA-XL7/blob/main/LICENSE"
+private const val SOURCE_URL = "https://github.com/aditianurulhuda-beep/AA-XL7"
 
 @Composable
 fun AboutScreen(onBack: () -> Unit, onChangelog: () -> Unit = {}) {
