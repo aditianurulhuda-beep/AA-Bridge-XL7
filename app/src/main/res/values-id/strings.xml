@@ -223,4 +223,12 @@
     <string name="widget_connect">Sambungkan</string>
     <string name="widget_disconnect">Putuskan</string>
     <string name="widget_searching">Mencari…</string>
+
+    <!-- Home Connected screen: gyro & compass labels -->
+    <string name="gyro_tilt_lr_label">Tilt Kanan-Kiri</string>
+    <string name="gyro_tilt_lr_unit" translatable="false">derajat</string>
+    <string name="gyro_tilt_fb_label">Tilt Depan-Belakang</string>
+    <string name="gyro_tilt_fb_unit" translatable="false">derajat</string>
+    <string name="compass_label">Kompas</string>
+    <string name="compass_unit" translatable="false">derajat</string>
 </resources>
