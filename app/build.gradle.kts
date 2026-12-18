@@ -45,7 +45,7 @@ android {
         applicationId = "com.aditianurulhuda.aaxl7"
         minSdk = 29
         targetSdk = 34
-        versionCode = 35
+        versionCode = 36
         versionName = "1.7.0"
         buildConfigField("String", "GIT_SHA", "\"$buildGitSha\"")
     }
@@ -78,7 +78,7 @@ android {
             keyPassword = "android"
         }
         if (releaseKeys != null) create("release") {
-            // storeFile is relative to project root (keystore lives at root, not in app/)
+            // storeFile is relative to project root (keystore lives at root, not app/)
             storeFile = rootProject.file(releaseKeys.getProperty("storeFile"))
             storePassword = releaseKeys.getProperty("storePassword")
             keyAlias = releaseKeys.getProperty("keyAlias")
