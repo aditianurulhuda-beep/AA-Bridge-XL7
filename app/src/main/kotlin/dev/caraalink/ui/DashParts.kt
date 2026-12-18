@@ -81,8 +81,8 @@ private const val GLOW_CENTER_Y_FRACTION = 0.3f
  *  tints the background (same on Home and Settings, connected or not). */
 @Composable
 fun Modifier.dashGlow(): Modifier {
-    val bg = Dash.Background
-    val glow = Dash.GlowIdle
+    val bg = Dash.background
+    val glow = Dash.glowIdle
     return background(bg).drawBehind {
         drawRect(
             Brush.radialGradient(
@@ -106,12 +106,12 @@ fun GlowButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier)
             .fillMaxWidth()
             .height(54.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(Dash.Teal.copy(alpha = 0.07f))
-            .border(BorderStroke(1.5.dp, Dash.Teal.copy(alpha = 0.85f)), RoundedCornerShape(16.dp))
+            .background(Dash.teal.copy(alpha = 0.07f))
+            .border(BorderStroke(1.5.dp, Dash.teal.copy(alpha = 0.85f)), RoundedCornerShape(16.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = Dash.Teal, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+        Text(text, color = Dash.teal, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
     }
 }
 
@@ -123,13 +123,13 @@ fun AmberButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
             .fillMaxWidth()
             .height(54.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(Brush.horizontalGradient(listOf(Dash.Amber, Dash.Orange)))
+            .background(Brush.horizontalGradient(listOf(Dash.amber, Dash.orange)))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text,
-            color = Dash.AmberButtonText,
+            color = Dash.amberButtonText,
             fontSize = 15.sp,
             fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.Center,
@@ -142,7 +142,7 @@ fun AmberButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
 fun DashLink(text: String, onClick: () -> Unit) {
     Text(
         text,
-        color = Dash.Teal,
+        color = Dash.teal,
         fontSize = 14.sp,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier.clip(RoundedCornerShape(10.dp))
@@ -158,7 +158,7 @@ fun Byline(modifier: Modifier = Modifier) {
     Text(
         "${stringResource(R.string.made_by)} · v${BuildConfig.VERSION_NAME} " +
             "(${BuildConfig.GIT_SHA})",
-        modifier, color = Dash.Muted, fontSize = 11.sp,
+        modifier, color = Dash.muted, fontSize = 11.sp,
     )
 }
 
@@ -177,7 +177,7 @@ fun DashTopBar(onOpenSettings: () -> Unit) {
             onClick = onOpenSettings,
             modifier = Modifier.padding(8.dp).testTag(UiTags.HOME_SETTINGS),
         ) {
-            Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings), tint = Dash.Teal)
+            Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings), tint = Dash.teal)
         }
     }
 }
@@ -187,7 +187,7 @@ fun DashTopBar(onOpenSettings: () -> Unit) {
 fun Wordmark() {
     Text(
         stringResource(R.string.app_name).uppercase(),
-        color = Dash.Teal,
+        color = Dash.teal,
         fontSize = 13.sp,
         fontWeight = FontWeight.ExtraBold,
         letterSpacing = 1.5.sp,
@@ -198,8 +198,8 @@ fun Wordmark() {
 /** Rounded dashboard-card surface shared by [DashGroup] and the setup/help cards. */
 @Composable
 fun Modifier.dashCard(
-    containerColor: Color = Dash.Tile,
-    border: BorderStroke? = BorderStroke(1.dp, Dash.TileBorder),
+    containerColor: Color = Dash.tile,
+    border: BorderStroke? = BorderStroke(1.dp, Dash.tileBorder),
 ): Modifier {
     val shape = RoundedCornerShape(18.dp)
     return clip(shape)
@@ -216,7 +216,7 @@ fun SubScreen(
     showBack: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface(Modifier.fillMaxSize().dashGlow(), color = Color.Transparent, contentColor = Dash.Text) {
+    Surface(Modifier.fillMaxSize().dashGlow(), color = Color.Transparent, contentColor = Dash.text) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -232,13 +232,13 @@ fun SubScreen(
                         Icon(
                             Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = null,
-                            tint = Dash.Teal,
+                            tint = Dash.teal,
                         )
                     }
                     Spacer(Modifier.width(2.dp))
                     Text(
                         title.uppercase(),
-                        color = Dash.Teal,
+                        color = Dash.teal,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 1.5.sp,

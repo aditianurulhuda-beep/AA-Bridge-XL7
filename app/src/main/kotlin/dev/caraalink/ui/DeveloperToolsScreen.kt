@@ -149,7 +149,7 @@ private fun DevToolsMetricsGroup(context: Context) {
                     summary.avgTapsToConnected,
                 ),
                 style = MaterialTheme.typography.bodyMedium,
-                color = Dash.Text,
+                color = Dash.text,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 10.dp),
@@ -161,7 +161,7 @@ private fun DevToolsMetricsGroup(context: Context) {
                 ConnectionMetrics.standbySuccesses(context),
             ),
             style = MaterialTheme.typography.bodyMedium,
-            color = Dash.Text,
+            color = Dash.text,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 10.dp),

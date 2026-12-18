@@ -62,7 +62,7 @@ fun SettingsRow(
             {
                 Text(
                     it,
-                    color = Dash.Muted,
+                    color = Dash.muted,
                     style = LocalTextStyle.current.merge(own),
                 )
             }
@@ -113,7 +113,7 @@ internal fun <T> EnumSettingRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             },
-            trailingContent = { Text("▼", style = MaterialTheme.typography.bodySmall, color = Dash.Muted) },
+            trailingContent = { Text("▼", style = MaterialTheme.typography.bodySmall, color = Dash.muted) },
             modifier = Modifier.clickable(onClick = { show = !show }),
         )
         if (show) {
@@ -138,7 +138,7 @@ internal fun <T> EnumSettingRow(
 
 @Composable
 internal fun RadioDot(selected: Boolean) {
-    val color = if (selected) Dash.Success else Dash.Muted
+    val color = if (selected) Dash.success else Dash.muted
     Box(
         Modifier.size(14.dp)
             .background(if (selected) color else Color.Transparent, CircleShape)

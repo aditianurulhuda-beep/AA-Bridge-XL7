@@ -53,7 +53,7 @@ internal fun LanguageRow(onLanguageChange: (String) -> Unit) {
                             onLanguageChange("en")
                         },
                         colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = if (isEnglish) Dash.Teal.copy(alpha = 0.15f) else Color.Transparent,
+                            containerColor = if (isEnglish) Dash.teal.copy(alpha = 0.15f) else Color.Transparent,
                         ),
                     ) {
                         Text(
@@ -69,7 +69,7 @@ internal fun LanguageRow(onLanguageChange: (String) -> Unit) {
                             onLanguageChange("id")
                         },
                         colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = if (!isEnglish) Dash.Teal.copy(alpha = 0.15f) else Color.Transparent,
+                            containerColor = if (!isEnglish) Dash.teal.copy(alpha = 0.15f) else Color.Transparent,
                         ),
                     ) {
                         Text(

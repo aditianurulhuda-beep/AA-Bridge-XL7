@@ -31,7 +31,7 @@ internal fun HomeHintText(hintRes: Int) {
     Text(
         stringResource(hintRes),
         style = MaterialTheme.typography.bodySmall,
-        color = Dash.Amber,
+        color = Dash.amber,
         textAlign = TextAlign.Center,
     )
 }
@@ -96,7 +96,7 @@ internal fun HomeActions(
             Text(
                 stringResource(R.string.home_still_failing_hint),
                 style = MaterialTheme.typography.bodySmall,
-                color = Dash.Muted,
+                color = Dash.muted,
                 textAlign = TextAlign.Center,
             )
         }

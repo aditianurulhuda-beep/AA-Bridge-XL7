@@ -82,8 +82,8 @@ fun StatusRing(
         infiniteRepeatable(tween(RING_PULSE_HALF_MS, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "pulse",
     )
-    val searchingColor = lerp(Dash.Alert, Dash.RingPulse, pulse)
-    val connectingColor = lerp(Dash.RingPulse, Dash.Success, pulse)
+    val searchingColor = lerp(Dash.alert, Dash.ringPulse, pulse)
+    val connectingColor = lerp(Dash.ringPulse, Dash.success, pulse)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
@@ -98,13 +98,13 @@ fun StatusRing(
         modifier = modifier
             .size(RING_BEZEL_DIAMETER)
             .background(
-                Brush.radialGradient(listOf(Dash.RingBezel1, Dash.RingBezel2)),
+                Brush.radialGradient(listOf(Dash.ringBezel1, Dash.ringBezel2)),
                 CircleShape
             )
             .border(
                 BorderStroke(
                     RING_BEZEL_BORDER_WIDTH,
-                    Brush.linearGradient(listOf(Dash.RingBorder1, Dash.RingBorder2, Dash.RingBorder1))
+                    Brush.linearGradient(listOf(Dash.ringBorder1, Dash.ringBorder2, Dash.ringBorder1))
                 ),
                 CircleShape
             )
@@ -136,9 +136,9 @@ fun StatusRing(
 
 @Composable
 private fun StatusRingCanvas(arcColor: Color) {
-    val trackColor = Dash.Track
-    val disc1 = Dash.RingDisc1
-    val disc2 = Dash.RingDisc2
+    val trackColor = Dash.track
+    val disc1 = Dash.ringDisc1
+    val disc2 = Dash.ringDisc2
     val colors = listOf(arcColor, arcColor)
     Canvas(Modifier.fillMaxSize()) {
         val width = RING_STROKE_WIDTH.toPx()
@@ -191,20 +191,20 @@ private fun ringArcColor(
     searchingColor: Color,
     connectingColor: Color,
 ): Color = when (mode) {
-    RingMode.IDLE -> Dash.Alert
-    RingMode.ALERT -> Dash.Alert
+    RingMode.IDLE -> Dash.alert
+    RingMode.ALERT -> Dash.alert
     RingMode.SEARCHING -> searchingColor
     RingMode.CONNECTING -> connectingColor
-    RingMode.FULL -> Dash.Success
+    RingMode.FULL -> Dash.success
 }
 
 @Composable
 private fun ringLabelColor(mode: RingMode): Color = when (mode) {
-    RingMode.IDLE -> Dash.Success
-    RingMode.ALERT -> Dash.Alert
-    RingMode.SEARCHING -> Dash.Alert
-    RingMode.CONNECTING -> Dash.Success
-    RingMode.FULL -> Dash.Alert
+    RingMode.IDLE -> Dash.success
+    RingMode.ALERT -> Dash.alert
+    RingMode.SEARCHING -> Dash.alert
+    RingMode.CONNECTING -> Dash.success
+    RingMode.FULL -> Dash.alert
 }
 
 
@@ -245,9 +245,9 @@ fun SpeedometerRing(
 
     // Arc color based on speed: green < 60, amber 60-100, red > 100
     val arcColor = when (speedBand(displaySpeed)) {
-        SpeedBand.GREEN -> Dash.Success
-        SpeedBand.AMBER -> Dash.Amber
-        SpeedBand.RED -> Dash.Alert
+        SpeedBand.GREEN -> Dash.success
+        SpeedBand.AMBER -> Dash.amber
+        SpeedBand.RED -> Dash.alert
     }
 
     Box(
@@ -255,13 +255,13 @@ fun SpeedometerRing(
             .size(RING_BEZEL_DIAMETER)
             .semantics { this.contentDescription = speedDescription }
             .background(
-                Brush.radialGradient(listOf(Dash.RingBezel1, Dash.RingBezel2)),
+                Brush.radialGradient(listOf(Dash.ringBezel1, Dash.ringBezel2)),
                 CircleShape
             )
             .border(
                 BorderStroke(
                     RING_BEZEL_BORDER_WIDTH,
-                    Brush.linearGradient(listOf(Dash.RingBorder1, Dash.RingBorder2, Dash.RingBorder1))
+                    Brush.linearGradient(listOf(Dash.ringBorder1, Dash.ringBorder2, Dash.ringBorder1))
                 ),
                 CircleShape
             )
@@ -293,10 +293,10 @@ fun SpeedometerRing(
 
 @Composable
 private fun SpeedometerCanvas(speedKmh: Float, arcColor: Color) {
-    val trackColor = Dash.Track.copy(alpha = 0.3f)
-    val disc1 = Dash.RingDisc1
-    val disc2 = Dash.RingDisc2
-    val tickColor = Dash.RingReadout.copy(alpha = 0.5f)
+    val trackColor = Dash.track.copy(alpha = 0.3f)
+    val disc1 = Dash.ringDisc1
+    val disc2 = Dash.ringDisc2
+    val tickColor = Dash.ringReadout.copy(alpha = 0.5f)
 
     Canvas(Modifier.fillMaxSize()) {
         val strokeWidth = SPEEDOMETER_STROKE_WIDTH.toPx()
@@ -367,7 +367,7 @@ private fun SpeedometerLabel(speedKmh: Float) {
             text = speedKmh.toInt().toString(),
             fontSize = 56.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = Dash.RingReadout,
+            color = Dash.ringReadout,
             letterSpacing = (-1.5).sp,
         )
         Spacer(Modifier.height(2.dp))
@@ -375,7 +375,7 @@ private fun SpeedometerLabel(speedKmh: Float) {
             text = stringResource(R.string.speedometer_unit),
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
-            color = Dash.RingReadout.copy(alpha = 0.7f),
+            color = Dash.ringReadout.copy(alpha = 0.7f),
             letterSpacing = 1.sp,
         )
     }

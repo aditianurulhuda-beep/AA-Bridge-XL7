@@ -128,7 +128,7 @@ internal fun CarNameRow() {
             Text(
                 stringResource(R.string.settings_car_name_hint),
                 style = MaterialTheme.typography.bodySmall,
-                color = Dash.Muted,
+                color = Dash.muted,
             )
         }
     }
@@ -224,7 +224,7 @@ internal fun MicGainRow() {
             Text(
                 stringResource(R.string.settings_mic_gain_summary),
                 style = MaterialTheme.typography.bodySmall,
-                color = Dash.Muted,
+                color = Dash.muted,
             )
         }
     }

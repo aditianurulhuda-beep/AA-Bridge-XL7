@@ -108,7 +108,7 @@ private fun ModeStatusLabels(mode: LanNetworkMode) {
                     },
                 ),
             ),
-            color = if (mode == LanNetworkMode.NONE) Dash.Muted else ModeBlue,
+            color = if (mode == LanNetworkMode.NONE) Dash.muted else ModeBlue,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
@@ -121,7 +121,7 @@ private fun ModeStatusLabels(mode: LanNetworkMode) {
                     LanNetworkMode.NONE -> R.string.home_mode_none_desc
                 },
             ),
-            color = Dash.Amber,
+            color = Dash.amber,
             fontSize = 11.sp,
             textAlign = TextAlign.Center,
         )
@@ -141,7 +141,7 @@ internal fun ModeAndTiles(
             Text(
                 stringResource(R.string.home_turn_off_aa_hint),
                 style = MaterialTheme.typography.bodySmall,
-                color = Dash.Amber,
+                color = Dash.amber,
                 textAlign = TextAlign.Center,
             )
         }
@@ -242,10 +242,10 @@ private fun ConnectivityTile(
     val on = spec.on
     val warning = spec.warning
     val modeActive = spec.modeActive
-    val color = if (on) Dash.Teal else Dash.TileOff
+    val color = if (on) Dash.teal else Dash.tileOff
     val ringColor = if (modeActive) ModeBlue else color.copy(alpha = TILE_BORDER_ALPHA)
     // Translucent so the tile gradient keeps working in both palettes.
-    val fillColor = if (modeActive) ModeBlue.copy(alpha = TILE_MODE_FILL_ALPHA) else Dash.Tile
+    val fillColor = if (modeActive) ModeBlue.copy(alpha = TILE_MODE_FILL_ALPHA) else Dash.tile
     val haptic = LocalHapticFeedback.current
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
@@ -253,7 +253,7 @@ private fun ConnectivityTile(
                 .size(TILE_DIAMETER)
                 // Circular, echoing the main ring's layered bezel/disc shape
                 // at a smaller scale (palette follows the dashboard theme).
-                .background(Brush.radialGradient(listOf(Dash.TileBorder, fillColor)), CircleShape)
+                .background(Brush.radialGradient(listOf(Dash.tileBorder, fillColor)), CircleShape)
                 .border(TILE_BORDER_WIDTH, ringColor, CircleShape)
                 .clip(CircleShape)
                 .clickable(onClick = {
@@ -290,7 +290,7 @@ private fun ConnectivityTile(
  */
 @Composable
 private fun connectivityStatusColor(on: Boolean, warning: Boolean): Color {
-    val alertColor = Dash.Alert
+    val alertColor = Dash.alert
     // Always declare the animation (Compose requires unconditional calls);
     // only the returned colour depends on the current state.
     val pulse by rememberInfiniteTransition(label = "icon-status")
@@ -307,6 +307,6 @@ private fun connectivityStatusColor(on: Boolean, warning: Boolean): Color {
             label = "iconPulse",
         )
     return if (warning) {
-        lerp(alertColor, Dash.Amber, pulse)
-    } else if (on) Dash.Success else alertColor
+        lerp(alertColor, Dash.amber, pulse)
+    } else if (on) Dash.success else alertColor
 }

@@ -166,11 +166,11 @@ internal fun ServerStepContent(step: Int, onOpenAa: () -> Unit, onDevDone: () ->
             ) { Text(stringResource(R.string.setup_dev_done)) }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Rounded.Check, contentDescription = null, tint = Dash.Teal, modifier = Modifier.size(20.dp))
+                Icon(Icons.Rounded.Check, contentDescription = null, tint = Dash.teal, modifier = Modifier.size(20.dp))
                 Text(
                     stringResource(R.string.setup_server_dev_active),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Dash.Muted,
+                    color = Dash.muted,
                 )
             }
             Spacer(Modifier.height(12.dp))
@@ -251,7 +251,7 @@ internal fun StepCard(
 @Composable
 private fun DevGuideRow(icon: ImageVector, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Icon(icon, contentDescription = null, tint = Dash.Teal, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = Dash.teal, modifier = Modifier.size(22.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

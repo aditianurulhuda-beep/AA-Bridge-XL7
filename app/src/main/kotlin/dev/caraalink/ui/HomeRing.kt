@@ -137,14 +137,14 @@ private fun SearchHint(state: HomeState, elapsedSec: Long) {
         Text(
             stringResource(R.string.home_search_elapsed, formatElapsed(elapsedSec)),
             style = MaterialTheme.typography.bodyMedium,
-            color = Dash.Text,
+            color = Dash.text,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(4.dp))
         Text(
             stringResource(stageRes),
             style = MaterialTheme.typography.bodyMedium,
-            color = Dash.Muted,
+            color = Dash.muted,
             textAlign = TextAlign.Center,
         )
     }
@@ -165,14 +165,14 @@ internal fun RingTitleBlock(
         p.homeTitle,
         modifier = Modifier.testTag(UiTags.HOME_TITLE),
         style = if (portrait) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
-        color = Dash.Text,
+        color = Dash.text,
         textAlign = TextAlign.Center,
     )
     Spacer(Modifier.height(6.dp))
     Text(
         stringResource(p.displayState.bodyRes()),
         style = if (portrait) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
-        color = Dash.Muted,
+        color = Dash.muted,
         textAlign = TextAlign.Center,
     )
     if (p.missingText != null) {
@@ -180,7 +180,7 @@ internal fun RingTitleBlock(
         Text(
             p.missingText,
             style = MaterialTheme.typography.bodySmall,
-            color = Dash.Amber,
+            color = Dash.amber,
             textAlign = TextAlign.Center,
         )
     }
@@ -194,7 +194,7 @@ internal fun RingTitleBlock(
         Text(
             stringResource(R.string.home_hotspot_required_body),
             style = MaterialTheme.typography.bodyMedium,
-            color = Dash.Amber,
+            color = Dash.amber,
             textAlign = TextAlign.Center,
         )
     }
