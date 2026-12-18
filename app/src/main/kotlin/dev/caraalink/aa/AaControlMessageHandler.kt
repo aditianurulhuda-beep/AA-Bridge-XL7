@@ -12,19 +12,22 @@ private const val AUDIO_FOCUS_LOSS = 3
  * discovery, ping, shutdown, audio focus and navigation focus. State stays in
  * [AaSessionProbe]; transitions are reported through the callbacks.
  */
-@Suppress("LongParameterList")
 internal class AaControlMessageHandler(
     private val context: Context,
     private val preview: Boolean,
     private val logger: DiagnosticLogger,
-    /** Service discovery was answered: the session is established. */
-    private val onEstablished: () -> Unit,
-    private val onPhoneMediaAudio: (Boolean) -> Unit,
-    /** The phone asked to end the session (no auto-reconnect). */
-    private val onShutdownRequested: () -> Unit,
-    /** The phone acknowledged our graceful ShutdownRequest. */
-    private val onShutdownAcked: () -> Unit,
+    private val callbacks: Callbacks,
 ) {
+    /** Callbacks reporting session transitions to the probe. */
+    data class Callbacks(
+        /** Service discovery was answered: the session is established. */
+        val onEstablished: () -> Unit,
+        val onPhoneMediaAudio: (Boolean) -> Unit,
+        /** The phone asked to end the session (no auto-reconnect). */
+        val onShutdownRequested: () -> Unit,
+        /** The phone acknowledged our graceful ShutdownRequest. */
+        val onShutdownAcked: () -> Unit,
+    )
     fun handle(channel: AaTlsChannel, message: AaTlsChannel.Message) {
         val id = AaFraming.controlMessageId(message.payload)
         val body = message.payload.copyOfRange(2, message.payload.size)
@@ -37,9 +40,9 @@ internal class AaControlMessageHandler(
             AaFraming.MSG_SERVICE_DISCOVERY_REQUEST -> {
                 AaServiceDiscovery.decodeDiscoveryRequest(body, logger)
                 logger.log("rung 3 reached -- phone asked for service discovery")
-                onEstablished()
+                callbacks.onEstablished()
                 val discoveryConfig = AaServiceDiscovery.configFromSettings(context, preview = preview)
-                onPhoneMediaAudio(discoveryConfig.phoneMediaAudio)
+                callbacks.onPhoneMediaAudio(discoveryConfig.phoneMediaAudio)
                 val response = AaServiceDiscovery.build(discoveryConfig)
                 logger.log(
                     "TX SERVICE_DISCOVERY_RESPONSE ${response.size}B " +
@@ -68,11 +71,11 @@ internal class AaControlMessageHandler(
                         "(no auto-reconnect)",
                 )
                 channel.sendControlEncrypted(AaFraming.MSG_SHUTDOWN_RESPONSE, ByteArray(0))
-                onShutdownRequested()
+                callbacks.onShutdownRequested()
             }
             AaFraming.MSG_SHUTDOWN_RESPONSE -> {
                 logger.log("RX SHUTDOWN_RESPONSE -- phone closed the session cleanly")
-                onShutdownAcked()
+                callbacks.onShutdownAcked()
             }
             AaFraming.MSG_AUDIO_FOCUS_REQUEST -> {
                 // AudioFocusRequest.audio_focus_type = 1 (AUDIO_FOCUS_RELEASE = 4).

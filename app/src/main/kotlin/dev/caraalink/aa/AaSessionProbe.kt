@@ -235,16 +235,18 @@ class AaSessionProbe(
             context = context,
             preview = config.preview,
             logger = logger,
-            onEstablished = {
-                everEstablished = true
-                runCatching { this@AaSessionProbe.onEstablished?.invoke() }
-            },
-            onPhoneMediaAudio = { phoneMediaAudio = it },
-            onShutdownRequested = { running.set(false) },
-            onShutdownAcked = {
-                draining = false
-                shutdownAcked.countDown()
-            },
+            callbacks = AaControlMessageHandler.Callbacks(
+                onEstablished = {
+                    everEstablished = true
+                    runCatching { this@AaSessionProbe.onEstablished?.invoke() }
+                },
+                onPhoneMediaAudio = { phoneMediaAudio = it },
+                onShutdownRequested = { running.set(false) },
+                onShutdownAcked = {
+                    draining = false
+                    shutdownAcked.countDown()
+                },
+            ),
         )
     }
 
