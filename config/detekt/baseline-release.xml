@@ -29,6 +29,5 @@
     <ID>TooManyFunctions:UpdateChecker.kt$UpdateChecker</ID>
     <ID>TooManyFunctions:UsbLinkForegroundService.kt$UsbLinkForegroundService : ServiceHost</ID>
     <ID>TooManyFunctions:WirelessSessionController.kt$WirelessSessionController</ID>
-    <ID>LoopWithTooManyJumpStatements:QdProtocol.kt$QdReader$while</ID>
   </CurrentIssues>
 </SmellBaseline>
