@@ -207,8 +207,11 @@ private fun ringLabelColor(mode: RingMode): Color = when (mode) {
 // ==================== Speedometer Ring ====================
 
 private const val SPEEDOMETER_MAX_KMH = 180f
-private const val SPEEDOMETER_SWEEP_DEGREES = 240f // 120° to 360° (bottom-center to bottom-center)
-private const val SPEEDOMETER_START_ANGLE = -120f // Start at -120° (bottom-left)
+// Classic speedometer layout: arc starts at 7 o'clock (120°) and sweeps
+// clockwise through 9 (180°), 12 (270°) and 3 (0°) to end at 5 o'clock (60°),
+// leaving the bottom (between 5 and 7) open. 120° + 300° = 420° = 60°.
+private const val SPEEDOMETER_SWEEP_DEGREES = 300f
+private const val SPEEDOMETER_START_ANGLE = 120f // 7 o'clock (bottom-left)
 private val SPEEDOMETER_STROKE_WIDTH = 14.dp
 private val SPEEDOMETER_TRACK_STROKE_WIDTH = 8.dp
 private val SPEEDOMETER_INSET = 20.dp
