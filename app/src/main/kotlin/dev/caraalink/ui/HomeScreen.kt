@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions")
+
 package dev.caraalink.ui
 
 import android.content.Context

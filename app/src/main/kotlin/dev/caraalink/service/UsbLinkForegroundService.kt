@@ -65,6 +65,7 @@ import dev.caraalink.widget.WidgetUpdater
  */
 private const val DETACH_STOP_DELAY_MS = 30_000L
 
+@Suppress("TooManyFunctions")
 class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
 
     private val handler = Handler(Looper.getMainLooper())

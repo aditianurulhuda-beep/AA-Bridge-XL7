@@ -75,6 +75,7 @@ internal fun backDestination(fromSettings: Boolean, screen: Screen): Pair<Screen
     }
 
 /** The phone app: one Compose activity; also where Android sends the car's USB attach. */
+@Suppress("TooManyFunctions")
 class MainActivity : AppCompatActivity() {
     companion object {
         private const val TAG = "MainActivity"

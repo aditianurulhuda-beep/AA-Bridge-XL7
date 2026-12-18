@@ -13,6 +13,7 @@ import java.util.ArrayDeque
  * The encoder and the car's redraw are reached through [callbacks] so the
  * pump stays unit-testable without a codec.
  */
+@Suppress("TooManyFunctions")
 class MirrorFramePump(
     private val logger: DiagnosticLogger,
     private val callbacks: Callbacks,

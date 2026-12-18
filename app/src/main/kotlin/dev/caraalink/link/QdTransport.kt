@@ -19,6 +19,7 @@ import kotlin.concurrent.thread
  * Spike: QDLink's cable protocol on the accessory fd, feeding the same [MirrorHost]
  * as CarbitLink. Logs every car message so a remote tester's drive shows the real handshake.
  */
+@Suppress("TooManyFunctions")
 class QdTransport(
     private val conn: UsbAccessoryConnection,
     private val logger: DiagnosticLogger,

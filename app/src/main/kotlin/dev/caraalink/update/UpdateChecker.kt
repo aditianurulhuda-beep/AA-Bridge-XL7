@@ -25,6 +25,7 @@ import java.net.URL
  * Checks GitHub's latest tagged Release for something newer than this install,
  * downloads its APK asset and hands it to the system installer.
  */
+@Suppress("TooManyFunctions")
 object UpdateChecker {
 
     private const val OWNER = "aditianurulhuda-beep"
