@@ -20,7 +20,6 @@ import android.util.Log
  * Writes use the `edit { }` helper from [PreferenceExtensions] instead of
  * repeating `prefs(context).edit().putXxx(...).apply()`.
  */
-@Suppress("TooManyFunctions")
 object AppSettings {
 
     private const val TAG = "AppSettings"

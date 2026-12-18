@@ -36,7 +36,6 @@ import android.os.SystemClock
  * through [Host]. Metrics and settings keep being called with [context]
  * (the service) exactly as before.
  */
-@Suppress("TooManyFunctions")
 internal class WirelessSessionController(
     private val context: Context,
     private val handler: Handler,
