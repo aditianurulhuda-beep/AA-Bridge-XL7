@@ -216,6 +216,11 @@ class MainActivity : AppCompatActivity() {
         onScreenChange: (Screen) -> Unit,
         onFromSettingsChange: (Boolean) -> Unit,
     ) {
+        val back = {
+            val (destination, staysFromSettings) = backDestination(fromSettings, screen)
+            onScreenChange(destination)
+            onFromSettingsChange(staysFromSettings)
+        }
         when (screen) {
             Screen.SETUP -> SetupScreen(onDone = { onScreenChange(Screen.HOME) }, activity = activity)
             Screen.HOME -> HomeScreen(
@@ -227,10 +232,7 @@ class MainActivity : AppCompatActivity() {
             )
             Screen.SETTINGS -> SettingsScreen(
                 activity = activity,
-                onBack = {
-                    val (destination, staysFromSettings) = backDestination(fromSettings, screen)
-onScreenChange(destination); onFromSettingsChange(staysFromSettings)
-                },
+                onBack = back,
                 onNavigateDestination = { destination ->
                     onFromSettingsChange(true)
                     onScreenChange(
@@ -248,27 +250,15 @@ onScreenChange(destination); onFromSettingsChange(staysFromSettings)
                 },
             )
             Screen.HELP -> HelpScreen(
-                onBack = {
-                    val (destination, staysFromSettings) = backDestination(fromSettings, screen)
-onScreenChange(destination); onFromSettingsChange(staysFromSettings)
-                },
+                onBack = back,
                 onRunSetup = { onFromSettingsChange(false); onScreenChange(Screen.SETUP) },
             )
             Screen.ABOUT -> AboutScreen(
-                onBack = {
-                    val (destination, staysFromSettings) = backDestination(fromSettings, screen)
-onScreenChange(destination); onFromSettingsChange(staysFromSettings)
-                },
+                onBack = back,
                 onChangelog = { onFromSettingsChange(true); onScreenChange(Screen.CHANGELOG) },
             )
-            Screen.CHANGELOG -> ChangelogScreen(onBack = {
-                val (destination, staysFromSettings) = backDestination(fromSettings, screen)
-onScreenChange(destination); onFromSettingsChange(staysFromSettings)
-            })
-            Screen.DEV_TOOLS -> DeveloperToolsScreen(onBack = {
-                val (destination, staysFromSettings) = backDestination(fromSettings, screen)
-onScreenChange(destination); onFromSettingsChange(staysFromSettings)
-            })
+            Screen.CHANGELOG -> ChangelogScreen(onBack = back)
+            Screen.DEV_TOOLS -> DeveloperToolsScreen(onBack = back)
         }
     }
 
