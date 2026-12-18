@@ -13,6 +13,7 @@ import dev.caraalink.settings.AppSettings
 import dev.caraalink.settings.PreferenceKeys
 import dev.caraalink.settings.edit
 import dev.caraalink.settings.prefs
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.junit.After
@@ -69,7 +70,7 @@ class FakeLinkEnvironment(
         mutableState.value = next
     }
 
-    override suspend fun serverRunning(): Boolean {
+    override suspend fun serverRunning(dispatcher: kotlinx.coroutines.CoroutineDispatcher): Boolean {
         serverGate?.await()
         return running
     }

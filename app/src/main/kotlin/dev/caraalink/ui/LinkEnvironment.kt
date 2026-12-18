@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.connection.ConnectionStateHolder
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
@@ -16,15 +17,14 @@ import kotlinx.coroutines.withContext
  * for a real connection. Production always resolves to [RealLinkEnvironment].
  */
 interface LinkEnvironment {
-    suspend fun serverRunning(): Boolean
+    suspend fun serverRunning(dispatcher: CoroutineDispatcher = Dispatchers.IO): Boolean
     fun snapshot(): ConnectionSnapshot
     val connectionState: StateFlow<ConnectionSnapshot>
 }
 
 object RealLinkEnvironment : LinkEnvironment {
     // Kept off the main thread because isRunning() binds a probe socket.
-    @Suppress("InjectDispatcher")
-    override suspend fun serverRunning(): Boolean = withContext(Dispatchers.IO) {
+    override suspend fun serverRunning(dispatcher: CoroutineDispatcher): Boolean = withContext(dispatcher) {
         AndroidAutoServer.isRunning()
     }
 
