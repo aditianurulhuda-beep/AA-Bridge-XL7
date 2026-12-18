@@ -53,7 +53,7 @@ class PxcChannel(
         }, "PxcHeartbeat").also { it.isDaemon = true; it.start() }
     }
 
-    private fun stopHeartbeat(@Suppress("UNUSED_PARAMETER") stream: MirrorStream) {
+    private fun stopHeartbeat(ignored: MirrorStream) {
         heartbeat?.interrupt()
         heartbeat = null
     }

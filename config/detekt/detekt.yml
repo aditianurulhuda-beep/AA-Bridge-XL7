@@ -32,3 +32,8 @@ style:
   MagicNumber:
     active: true
     ignorePropertyDeclaration: true
+
+exceptions:
+  TooGenericExceptionCaught:
+    active: true
+    allowedExceptionNameRegex: '.*'

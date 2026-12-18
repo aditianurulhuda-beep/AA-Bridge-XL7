@@ -249,7 +249,6 @@ class CarSession(
 
     // --- MirrorHost ---
 
-    @Suppress("TooGenericExceptionCaught")
     override fun onCaptureConfig(config: CaptureConfig) {
         val previous = this.config
         this.config = config

@@ -72,7 +72,6 @@ internal class PrereqFlowState {
 
     // Catching Throwable here is deliberate (as in the original inline
     // read): a failed fresh probe must degrade to "not ready", never crash.
-    @Suppress("TooGenericExceptionCaught")
     private suspend fun readFreshPrereqs(context: Context, env: LinkEnvironment): FreshPrereqs {
         // Re-check every prereq fresh instead of trusting the polled
         // `serverRunning`/`modeReady` states: those freeze while a
