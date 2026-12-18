@@ -1,5 +1,6 @@
 package dev.caraalink.ui
 
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
 import androidx.compose.ui.Alignment
@@ -40,7 +41,10 @@ fun AboutScreen(onBack: () -> Unit, onChangelog: () -> Unit = {}) {
         Column(Modifier.padding(horizontal = 24.dp)) {
             Spacer(Modifier.height(24.dp))
             Box(
-                Modifier.size(72.dp).background(androidx.compose.ui.graphics.Color(0xFFF5EDD8), RoundedCornerShape(16.dp)),
+                Modifier.size(72.dp).background(
+                    colorResource(R.color.ic_launcher_background),
+                    RoundedCornerShape(16.dp),
+                ),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
