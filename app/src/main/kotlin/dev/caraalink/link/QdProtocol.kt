@@ -208,20 +208,21 @@ class QdReader(
 
     fun feed(data: ByteArray, len: Int) {
         buf += data.copyOf(len)
-        @Suppress("LoopWithTooManyJumpStatements")
-        while (true) {
+        var done = false
+        while (!done) {
             var start = 0
             while (start < buf.size && buf[start] == 0.toByte()) start++
             val magic = indexOfMagic(start)
             if (magic < 0) {
                 if (start < buf.size) onJunk(buf.copyOfRange(start, buf.size))
                 buf = ByteArray(0)
-                break
+                done = true
+            } else {
+                if (magic > start) onJunk(buf.copyOfRange(start, magic))
+                buf = buf.copyOfRange(magic, buf.size)
+                val consumed = if (QdBin.isBin(buf)) consumeBin() else consumeFrame()
+                if (!consumed) done = true
             }
-            if (magic > start) onJunk(buf.copyOfRange(start, magic))
-            buf = buf.copyOfRange(magic, buf.size)
-            val consumed = if (QdBin.isBin(buf)) consumeBin() else consumeFrame()
-            if (!consumed) break
         }
     }
 
