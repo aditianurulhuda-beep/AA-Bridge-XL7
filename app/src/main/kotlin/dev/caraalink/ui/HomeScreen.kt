@@ -124,15 +124,17 @@ fun HomeScreen(
     val searchName = stringResource(R.string.nearby_your_car)
 
     val onRingTap = rememberHomeRingTap(
-        context = context,
-        modeReady = modeReady,
-        serverRunning = serverRunning,
-        prereqFlow = prereqFlow,
-        mockSessionActive = mockSessionActive,
-        currentStartConnect = currentStartConnect,
-        allPrereqsReady = allPrereqsReady,
-        setHotspotHint = { hotspotHint = it },
-        setShowTurnOffServerPrompt = { showTurnOffServerPrompt = it },
+        HomeRingTapContext(
+            context = context,
+            modeReady = modeReady,
+            serverRunning = serverRunning,
+            prereqFlow = prereqFlow,
+            mockSessionActive = mockSessionActive,
+            currentStartConnect = currentStartConnect,
+            allPrereqsReady = allPrereqsReady,
+            setHotspotHint = { hotspotHint = it },
+            setShowTurnOffServerPrompt = { showTurnOffServerPrompt = it },
+        ),
     )
     val homeTitle = homeTitle(displayState, searchName, connection, context)
     val missingText = homeMissingText(displayState, allPrereqsReady, missingPrereqs)
@@ -164,7 +166,15 @@ fun HomeScreen(
     )
 
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val layout = homeLayoutParams(modeTilesUi, displayState, missingText, hotspotHint, homeTitle, onRingTap, hintRes)
+    val layout = HomeLayoutParams(
+        modeTilesUi = modeTilesUi,
+        displayState = displayState,
+        missingText = missingText,
+        hotspotHint = hotspotHint,
+        homeTitle = homeTitle,
+        onRingTap = onRingTap,
+        hintRes = hintRes,
+    )
     Column(
         Modifier
             .fillMaxSize()
@@ -494,33 +504,11 @@ internal data class HomeScreenSideEffectsArgs(
 
 
 @Composable
-private fun rememberHomeRingTap(
-    context: Context,
-    modeReady: Boolean,
-    serverRunning: Boolean,
-    prereqFlow: PrereqFlowState,
-    mockSessionActive: Boolean,
-    currentStartConnect: () -> Unit,
-    allPrereqsReady: Boolean,
-    setHotspotHint: (Boolean) -> Unit,
-    setShowTurnOffServerPrompt: (Boolean) -> Unit,
-): (HomeState) -> Unit = remember(
-    context, modeReady, serverRunning, prereqFlow, mockSessionActive,
-    currentStartConnect, allPrereqsReady,
+private fun rememberHomeRingTap(c: HomeRingTapContext): (HomeState) -> Unit = remember(
+    c.context, c.modeReady, c.serverRunning, c.prereqFlow, c.mockSessionActive,
+    c.currentStartConnect, c.allPrereqsReady,
 ) {
-    homeRingTap(
-        HomeRingTapContext(
-            context = context,
-            modeReady = modeReady,
-            serverRunning = serverRunning,
-            prereqFlow = prereqFlow,
-            mockSessionActive = mockSessionActive,
-            currentStartConnect = currentStartConnect,
-            allPrereqsReady = allPrereqsReady,
-            setHotspotHint = setHotspotHint,
-            setShowTurnOffServerPrompt = setShowTurnOffServerPrompt,
-        ),
-    )
+    homeRingTap(c)
 }
 
 @Composable
@@ -580,22 +568,4 @@ internal fun homeModeTilesUi(p: HomeModeTilesParams): ModeTilesUi = ModeTilesUi(
     p.showTurnOffServerPrompt,
     onDismissTurnOffPrompt = p.onDismissTurnOffPrompt,
     onRetry = p.onRetry,
-)
-
-private fun homeLayoutParams(
-    modeTilesUi: ModeTilesUi,
-    displayState: HomeState,
-    missingText: String?,
-    hotspotHint: Boolean,
-    homeTitle: String,
-    onRingTap: (HomeState) -> Unit,
-    hintRes: Int?,
-): HomeLayoutParams = HomeLayoutParams(
-    modeTilesUi = modeTilesUi,
-    displayState = displayState,
-    missingText = missingText,
-    hotspotHint = hotspotHint,
-    homeTitle = homeTitle,
-    onRingTap = onRingTap,
-    hintRes = hintRes,
 )
