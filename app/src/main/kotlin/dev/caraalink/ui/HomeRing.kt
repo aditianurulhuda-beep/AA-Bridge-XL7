@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import dev.aditixl7.R
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.theme.Dash
+import kotlinx.coroutines.flow.StateFlow
 
 private const val SEARCH_TICK_MS = 1_000L
 
@@ -56,7 +57,12 @@ private data class StateRingSpec(
 
 /** The start/stop ring for [state]; tapping it reports through [onTap] (handled once by the parent). */
 @Composable
-private fun StateRing(state: HomeState, ready: Boolean, onTap: (HomeState) -> Unit) {
+private fun StateRing(
+    state: HomeState,
+    ready: Boolean,
+    onTap: (HomeState) -> Unit,
+    speedKmhFlow: StateFlow<Float>? = null,
+) {
     val car = painterResource(R.drawable.ic_start_stop)
     val spec = when (state) {
         HomeState.READY -> StateRingSpec(
@@ -80,13 +86,22 @@ private fun StateRing(state: HomeState, ready: Boolean, onTap: (HomeState) -> Un
             clickable = false,
         )
     }
-    StatusRing(
-        spec.mode,
-        spec.icon,
-        stringResource(spec.labelRes),
-        modifier = Modifier.testTag(UiTags.HOME_RING),
-        onClick = if (spec.clickable) ({ onTap(state) }) else null,
-    )
+
+    if (state == HomeState.CONNECTED && speedKmhFlow != null) {
+        SpeedometerRing(
+            speedKmhFlow = speedKmhFlow,
+            modifier = Modifier.testTag(UiTags.HOME_RING),
+            onClick = { onTap(state) },
+        )
+    } else {
+        StatusRing(
+            spec.mode,
+            spec.icon,
+            stringResource(spec.labelRes),
+            modifier = Modifier.testTag(UiTags.HOME_RING),
+            onClick = if (spec.clickable) ({ onTap(state) }) else null,
+        )
+    }
 }
 
 
@@ -145,11 +160,12 @@ internal fun RingTitleBlock(
     title: String,
     onRingTap: (HomeState) -> Unit,
     hintRes: Int? = null,
+    speedKmhFlow: StateFlow<Float>? = null,
 ) {
     val context = LocalContext.current
     val portrait = LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
     val searchElapsedSec = rememberSearchElapsedSec(state)
-    StateRing(state, missingText == null, onRingTap)
+    StateRing(state, missingText == null, onRingTap, speedKmhFlow)
     Spacer(Modifier.height(if (portrait) 22.dp else 8.dp))
     Text(
         title,

@@ -135,6 +135,8 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.preference:preference-ktx:1.2.1")
     implementation("com.google.android.material:material:1.12.0")
+    // Google Play Services Location for FusedLocationProviderClient (speedometer GPS)
+    implementation("com.google.android.gms:play-services-location:21.2.0")
     // BOM 2024.09.x (Compose 1.7.3) is the line paired with Kotlin 2.0.20+'s
     // built-in Compose compiler; BOM 2024.06 predates it.
     implementation(platform("androidx.compose:compose-bom:2024.09.03"))

@@ -1,11 +1,10 @@
 package dev.caraalink.ui
 
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -23,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,9 +34,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -47,7 +45,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.caraalink.ui.theme.Dash
+import kotlinx.coroutines.flow.StateFlow
 
 // Status ring styling constants (keep detekt MagicNumber happy).
 private val RING_BEZEL_DIAMETER = 216.dp
@@ -201,4 +201,176 @@ private fun ringLabelColor(mode: RingMode): Color = when (mode) {
     RingMode.SEARCHING -> Dash.Alert
     RingMode.CONNECTING -> Dash.Success
     RingMode.FULL -> Dash.Alert
+}
+
+
+// ==================== Speedometer Ring ====================
+
+private const val SPEEDOMETER_MAX_KMH = 180f
+private const val SPEEDOMETER_SWEEP_DEGREES = 240f // 120° to 360° (bottom-center to bottom-center)
+private const val SPEEDOMETER_START_ANGLE = -120f // Start at -120° (bottom-left)
+private val SPEEDOMETER_STROKE_WIDTH = 14.dp
+private val SPEEDOMETER_TRACK_STROKE_WIDTH = 8.dp
+private val SPEEDOMETER_INSET = 20.dp
+private const val SPEEDOMETER_GREEN_THRESHOLD = 60f
+private const val SPEEDOMETER_AMBER_THRESHOLD = 100f
+private const val SPEEDOMETER_MIN_SWEEP_DEGREES = 0.5f
+private const val SPEEDOMETER_TICK_START_KMH = 30
+private const val SPEEDOMETER_TICK_END_KMH = 180
+private const val SPEEDOMETER_TICK_STEP_KMH = 30
+private const val SPEEDOMETER_TICK_LENGTH = 12f
+private const val SPEEDOMETER_TICK_STROKE_WIDTH = 1.5f
+
+/** Speedometer ring shown when connected: large digital speed in center + colored arc around. */
+@Composable
+fun SpeedometerRing(
+    speedKmhFlow: StateFlow<Float>,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    val speedKmh by speedKmhFlow.collectAsStateWithLifecycle(0f)
+    val displaySpeed = speedKmh.coerceIn(0f, SPEEDOMETER_MAX_KMH)
+
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        if (pressed) RING_PRESS_SCALE else RING_REST_SCALE,
+        animationSpec = tween(RING_PRESS_MS),
+        label = "press",
+    )
+    val haptic = LocalHapticFeedback.current
+
+    // Arc color based on speed: green < 60, amber 60-100, red > 100
+    val arcColor = when {
+        displaySpeed < SPEEDOMETER_GREEN_THRESHOLD -> Dash.Success
+        displaySpeed < SPEEDOMETER_AMBER_THRESHOLD -> Dash.Amber
+        else -> Dash.Alert
+    }
+
+    Box(
+        modifier = modifier
+            .size(RING_BEZEL_DIAMETER)
+            .background(
+                Brush.radialGradient(listOf(Dash.RingBezel1, Dash.RingBezel2)),
+                CircleShape
+            )
+            .border(
+                BorderStroke(
+                    RING_BEZEL_BORDER_WIDTH,
+                    Brush.linearGradient(listOf(Dash.RingBorder1, Dash.RingBorder2, Dash.RingBorder1))
+                ),
+                CircleShape
+            )
+            .clip(CircleShape)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onClick.invoke()
+                        },
+                    )
+                } else {
+                    Modifier
+                },
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        SpeedometerCanvas(displaySpeed, arcColor)
+        SpeedometerLabel(displaySpeed)
+    }
+}
+
+@Composable
+private fun SpeedometerCanvas(speedKmh: Float, arcColor: Color) {
+    val trackColor = Dash.Track.copy(alpha = 0.3f)
+    val disc1 = Dash.RingDisc1
+    val disc2 = Dash.RingDisc2
+    val tickColor = Dash.Text.copy(alpha = 0.5f)
+
+    Canvas(Modifier.fillMaxSize()) {
+        val strokeWidth = SPEEDOMETER_STROKE_WIDTH.toPx()
+        val trackWidth = SPEEDOMETER_TRACK_STROKE_WIDTH.toPx()
+        val inset = SPEEDOMETER_INSET.toPx()
+        val diameter = size.minDimension - inset * 2
+        val arcSize = Size(diameter, diameter)
+        val topLeft = Offset((size.width - diameter) / 2, inset)
+        val center = Offset(size.width / 2f, size.height / 2f)
+
+        // Background disc
+        drawCircle(
+            Brush.radialGradient(listOf(disc1, disc2)),
+            center = center,
+            radius = diameter / 2f + strokeWidth / 2f
+        )
+
+        // Full track (dimmed)
+        drawArc(
+            trackColor,
+            SPEEDOMETER_START_ANGLE,
+            SPEEDOMETER_SWEEP_DEGREES,
+            false,
+            topLeft,
+            arcSize,
+            style = Stroke(trackWidth, cap = StrokeCap.Round)
+        )
+
+        // Progress arc based on speed
+        val sweepAngle = (speedKmh / SPEEDOMETER_MAX_KMH) * SPEEDOMETER_SWEEP_DEGREES
+        if (sweepAngle > SPEEDOMETER_MIN_SWEEP_DEGREES) {
+            drawArc(
+                arcColor,
+                SPEEDOMETER_START_ANGLE,
+                sweepAngle,
+                false,
+                topLeft,
+                arcSize,
+                style = Stroke(strokeWidth, cap = StrokeCap.Round)
+            )
+        }
+
+        // Speed tick marks at 30, 60, 90, 120, 150, 180
+        val tickRadius = diameter / 2f - trackWidth / 2f
+        for (tickKmh in SPEEDOMETER_TICK_START_KMH..SPEEDOMETER_TICK_END_KMH step SPEEDOMETER_TICK_STEP_KMH) {
+            val tickAngle = SPEEDOMETER_START_ANGLE + (tickKmh / SPEEDOMETER_MAX_KMH) * SPEEDOMETER_SWEEP_DEGREES
+            val radians = Math.toRadians(tickAngle.toDouble())
+            val innerX = center.x + (tickRadius - SPEEDOMETER_TICK_LENGTH) * Math.cos(radians)
+            val innerY = center.y + (tickRadius - SPEEDOMETER_TICK_LENGTH) * Math.sin(radians)
+            val outerX = center.x + tickRadius * Math.cos(radians)
+            val outerY = center.y + tickRadius * Math.sin(radians)
+            drawLine(
+                tickColor,
+                Offset(innerX.toFloat(), innerY.toFloat()),
+                Offset(outerX.toFloat(), outerY.toFloat()),
+                strokeWidth = SPEEDOMETER_TICK_STROKE_WIDTH
+            )
+        }
+    }
+}
+
+@Composable
+private fun SpeedometerLabel(speedKmh: Float) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = speedKmh.toInt().toString(),
+            fontSize = 56.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = Dash.Text,
+            letterSpacing = (-1.5).sp,
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = "km/h",
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            color = Dash.Muted,
+            letterSpacing = 1.sp,
+        )
+    }
 }

@@ -25,9 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.testTag
 import android.content.res.Configuration
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -48,6 +48,7 @@ import kotlinx.coroutines.delay
 import android.net.wifi.WifiManager
 import android.os.SystemClock
 import androidx.compose.material3.ExperimentalMaterial3Api
+import kotlinx.coroutines.flow.StateFlow
 
 private const val MOCK_SEARCH_DELAY_MS = 2_000L
 private const val MOCK_CONNECT_DELAY_MS = 1_000L
@@ -102,6 +103,17 @@ fun HomeScreen(
     val currentStartConnect by rememberUpdatedState(startConnect)
     var hotspotHint by remember { mutableStateOf(false) }
     val prereqFlow = rememberPrereqFlow(startConnect) { hotspotHint = true }
+
+    // Speed provider for speedometer ring when connected
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val speedProvider = remember { SpeedProvider(context, lifecycle) }
+    LaunchedEffect(displayState) {
+        if (displayState == HomeState.CONNECTED) {
+            speedProvider.start()
+        } else {
+            speedProvider.stop()
+        }
+    }
 
     HomeScreenSideEffects(
         HomeScreenSideEffectsArgs(
@@ -174,6 +186,7 @@ fun HomeScreen(
         homeTitle = homeTitle,
         onRingTap = onRingTap,
         hintRes = hintRes,
+        speedKmhFlow = speedProvider.speedFlow,
     )
     Column(
         Modifier
@@ -199,6 +212,7 @@ private data class HomeLayoutParams(
     val homeTitle: String,
     val onRingTap: (HomeState) -> Unit,
     val hintRes: Int?,
+    val speedKmhFlow: StateFlow<Float>?,
 )
 
 @Composable
@@ -231,6 +245,7 @@ private fun ColumnScope.HomeLandscapeLayout(p: HomeLayoutParams) {
                 title = p.homeTitle,
                 onRingTap = p.onRingTap,
                 hintRes = null,
+                speedKmhFlow = p.speedKmhFlow,
             )
         }
     }
@@ -250,6 +265,7 @@ private fun ColumnScope.HomePortraitLayout(p: HomeLayoutParams) {
             title = p.homeTitle,
             onRingTap = p.onRingTap,
             hintRes = p.hintRes,
+            speedKmhFlow = p.speedKmhFlow,
         )
         Spacer(Modifier.height(24.dp))
     }
