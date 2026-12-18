@@ -2,22 +2,5 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>TooManyFunctions:AaChannelHandler.kt$AaChannelHandler</ID>
-    <ID>TooManyFunctions:AaFraming.kt$AaFraming</ID>
-    <ID>TooManyFunctions:AaSessionController.kt$AaSessionController</ID>
-    <ID>TooManyFunctions:AaSessionProbe.kt$AaSessionProbe</ID>
-    <ID>TooManyFunctions:AaTlsReceiver.kt$AaTlsReceiver</ID>
-    <ID>TooManyFunctions:AdbHandshakeProbe.kt$AdbHandshakeProbe</ID>
-    <ID>TooManyFunctions:AdbTransport.kt$AdbTransport : CarTransport</ID>
-    <ID>TooManyFunctions:AppSettings.kt$AppSettings</ID>
-    <ID>TooManyFunctions:CarSession.kt$CarSession : MirrorHost</ID>
-    <ID>TooManyFunctions:HomeScreen.kt$dev.caraalink.ui.HomeScreen.kt</ID>
-    <ID>TooManyFunctions:MainActivity.kt$MainActivity : AppCompatActivity</ID>
-    <ID>TooManyFunctions:MirrorFramePump.kt$MirrorFramePump</ID>
-    <ID>TooManyFunctions:QdProtocol.kt$QdBin</ID>
-    <ID>TooManyFunctions:QdTransport.kt$QdTransport : CarTransport</ID>
-    <ID>TooManyFunctions:UpdateChecker.kt$UpdateChecker</ID>
-    <ID>TooManyFunctions:UsbLinkForegroundService.kt$UsbLinkForegroundService : ServiceHost</ID>
-    <ID>TooManyFunctions:WirelessSessionController.kt$WirelessSessionController</ID>
   </CurrentIssues>
 </SmellBaseline>

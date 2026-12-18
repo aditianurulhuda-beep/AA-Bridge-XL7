@@ -24,6 +24,7 @@ import dev.caraalink.video.CarScreen
  * never removeCallbacksAndMessages(null), which would cancel unrelated
  * posts sharing the handler.
  */
+@Suppress("TooManyFunctions")
 class AaSessionController(
     private val context: Context,
     private val logger: DiagnosticLogger,
