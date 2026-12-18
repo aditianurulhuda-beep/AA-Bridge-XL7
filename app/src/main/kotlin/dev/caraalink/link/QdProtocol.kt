@@ -35,6 +35,7 @@ object QdFrames {
     fun json(msgType: Int, text: String) = frame(msgType, FORMAT_JSON, text.toByteArray())
 
     /** Screen capture extension header: landscape (90), in-app presentation, the car's VIDEO_ARGS echoed. */
+    @Suppress("LongParameterList")
     fun videoExt(w: Int, h: Int, encodingType: Int, fps: Int, bitRate: Int, interval: Int): ByteArray =
         ByteBuffer.allocate(EXT_HEADER_BYTES).putShort(EXT_HEADER_BYTES.toShort()).put(1).put(0)
             .putInt(w).putInt(h).putShort(EXT_ROTATION_DEGREES.toShort()).put(1)

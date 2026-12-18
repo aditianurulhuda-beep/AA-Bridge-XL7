@@ -26,6 +26,7 @@ private const val TOUCH_MOVE_MIN_INTERVAL_MS = 30
  * (down/move/up) rather than replayed as a synthesized stroke -- AA expects
  * real-time touch, not a single gesture like phone mirroring does.
  */
+@Suppress("LongParameterList")
 class AaCarPresentation(
     context: Context,
     display: Display,
@@ -53,6 +54,7 @@ class AaCarPresentation(
     private val touchLogger = dev.caraalink.diagnostics.DiagnosticLogger(context, "aa-touch")
 
     @SuppressLint("ClickableViewAccessibility")
+    @Suppress("LongMethod")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = FrameLayout(context).apply { setBackgroundColor(Color.BLACK) }

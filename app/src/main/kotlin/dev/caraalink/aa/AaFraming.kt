@@ -129,6 +129,7 @@ object AaFraming {
     }
 
     /** Encodes one frame around [payload]. */
+    @Suppress("LongParameterList")
     fun frame(
         channelId: Int,
         frameType: Int,
