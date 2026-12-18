@@ -71,17 +71,19 @@ class SpeedProvider(
         // Already running (real updates or the mock loop): nothing to do.
         if (registered || scope != null) return
 
-        val scope = MainScope().also { this.scope = it }
-
         when {
-            mockSpeedEnabled() -> startMockSpeedSimulation(scope)
-            hasLocationPermission() -> requestLocationUpdates(scope)
+            mockSpeedEnabled() -> startMockSpeedSimulation(newScope())
+            hasLocationPermission() -> requestLocationUpdates(newScope())
             else -> {
+                // Leave scope null so a later start() (for example after the
+                // permission is granted) can try again.
                 Log.i(TAG, "location permission not granted; speed stays 0 until start() is retried")
                 _speedKmh.value = 0f
             }
         }
     }
+
+    private fun newScope(): CoroutineScope = MainScope().also { scope = it }
 
     fun stop() {
         scope?.cancel()
