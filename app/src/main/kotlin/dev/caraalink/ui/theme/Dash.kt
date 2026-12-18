@@ -53,7 +53,6 @@ internal interface DashColors {
 }
 
 /** "Savanna Ivory" palette: warm ivory background, khaki accent, charcoal text. */
-@Suppress("MagicNumber")
 internal object SavannaIvory : DashColors {
     override val Background = Color(0xFFF5EDD8)
     override val Tile = Color(0xFFEDE3CC)
@@ -87,7 +86,6 @@ internal object SavannaIvory : DashColors {
 }
 
 /** "Google Maps Night" palette: deep blue-grey backgrounds, teal accents, warm highlights. */
-@Suppress("MagicNumber")
 internal object GoogleMapsNight : DashColors {
     override val Background = Color(0xFF1A1D21)
     override val Tile = Color(0xFF23272E)
