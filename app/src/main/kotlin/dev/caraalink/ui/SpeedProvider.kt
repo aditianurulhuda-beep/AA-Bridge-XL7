@@ -14,8 +14,15 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
+import dev.aditixl7.BuildConfig
+import dev.caraalink.settings.AppSettings
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 /**
  * Provides vehicle speed from phone GPS via FusedLocationProviderClient.
@@ -23,6 +30,9 @@ import kotlinx.coroutines.flow.asStateFlow
  *
  * Lifecycle-aware: call start()/stop() from a LaunchedEffect keyed by connection state.
  * Requires ACCESS_FINE_LOCATION or ACCESS_COARSE_LOCATION (already in manifest).
+ *
+ * In debug builds with mock mode enabled, simulates a speed cycle (0→120→0 km/h)
+ * so the speedometer UI can be tested without moving or a fake GPS app.
  */
 class SpeedProvider(
     private val context: Context,
@@ -35,12 +45,17 @@ class SpeedProvider(
     private val fusedClient: FusedLocationProviderClient = LocationServices.getFusedLocationProviderClient(context)
     private var locationCallback: LocationCallback? = null
     private var isStarted = false
+    private var mockJob: Job? = null
 
     private companion object {
         const val LOCATION_UPDATE_INTERVAL_MS = 1000L
         const val LOCATION_MIN_UPDATE_INTERVAL_MS = 500L
         const val LOCATION_MAX_UPDATE_DELAY_MS = 2000L
         const val MS_TO_KMH = 3.6f
+        // Mock speed cycle: 0 → 120 → 0 km/h over ~20 seconds
+        const val MOCK_MAX_SPEED_KMH = 120f
+        const val MOCK_CYCLE_DURATION_MS = 20_000L
+        const val MOCK_UPDATE_INTERVAL_MS = 200L
     }
 
     init {
@@ -56,40 +71,62 @@ class SpeedProvider(
     @SuppressLint("MissingPermission")
     fun start() {
         if (isStarted) return
-        if (!hasLocationPermission()) {
-            speedKmh.value = 0f
-            return
-        }
 
-        val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, LOCATION_UPDATE_INTERVAL_MS)
-            .setMinUpdateIntervalMillis(LOCATION_MIN_UPDATE_INTERVAL_MS)
-            .setMaxUpdateDelayMillis(LOCATION_MAX_UPDATE_DELAY_MS)
-            .build()
+        if (BuildConfig.DEBUG && AppSettings.mockMode(context)) {
+            startMockSpeedSimulation()
+            isStarted = true
+        } else if (hasLocationPermission()) {
+            val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, LOCATION_UPDATE_INTERVAL_MS)
+                .setMinUpdateIntervalMillis(LOCATION_MIN_UPDATE_INTERVAL_MS)
+                .setMaxUpdateDelayMillis(LOCATION_MAX_UPDATE_DELAY_MS)
+                .build()
 
-        locationCallback = object : LocationCallback() {
-            override fun onLocationResult(result: LocationResult) {
-                val loc = result.lastLocation
-                if (loc != null && loc.hasSpeed()) {
-                    // loc.speed is in m/s, convert to km/h
-                    speedKmh.value = (loc.speed * MS_TO_KMH).coerceAtLeast(0f)
-                } else {
-                    speedKmh.value = 0f
+            locationCallback = object : LocationCallback() {
+                override fun onLocationResult(result: LocationResult) {
+                    val loc = result.lastLocation
+                    if (loc != null && loc.hasSpeed()) {
+                        // loc.speed is in m/s, convert to km/h
+                        speedKmh.value = (loc.speed * MS_TO_KMH).coerceAtLeast(0f)
+                    } else {
+                        speedKmh.value = 0f
+                    }
                 }
             }
-        }
 
-        locationCallback?.let { callback ->
-            fusedClient.requestLocationUpdates(request, context.mainExecutor, callback)
-            isStarted = true
+            locationCallback?.let { callback ->
+                fusedClient.requestLocationUpdates(request, context.mainExecutor, callback)
+                isStarted = true
+            }
+        } else {
+            speedKmh.value = 0f
         }
     }
 
     fun stop() {
+        // Stop mock simulation
+        mockJob?.cancel()
+        mockJob = null
+
+        // Stop real GPS
         if (!isStarted) return
         locationCallback?.let { fusedClient.removeLocationUpdates(it) }
         locationCallback = null
         isStarted = false
         speedKmh.value = 0f
+    }
+
+    private fun startMockSpeedSimulation() {
+        mockJob = CoroutineScope(Dispatchers.Main).launch {
+            var elapsedMs = 0L
+            while (true) {
+                delay(MOCK_UPDATE_INTERVAL_MS)
+                elapsedMs += MOCK_UPDATE_INTERVAL_MS
+                val cyclePos = (elapsedMs % MOCK_CYCLE_DURATION_MS).toFloat() / MOCK_CYCLE_DURATION_MS
+                // Triangle wave: 0 → 1 → 0
+                val triangle = 1f - kotlin.math.abs(cyclePos * 2f - 1f) * 2f
+                speedKmh.value = (triangle * MOCK_MAX_SPEED_KMH).coerceAtLeast(0f)
+            }
+        }
     }
 
     private fun hasLocationPermission(): Boolean =
