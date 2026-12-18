@@ -125,3 +125,4 @@ The plain `detekt` task is disabled: the `UnusedPrivate*` rules need type resolu
 GPL-3.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE.md).
 
 Android Auto is a trademark of Google LLC. AA-Bridge XL7 is not affiliated with Google, Suzuki, or the makers of CarbitLink / QDLink.
+# CI trigger

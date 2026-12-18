@@ -300,18 +300,21 @@ internal class AaChannelHandler(
         channel.sendChannelSpecific(channelId, AaFraming.MSG_MEDIA_MICROPHONE_REQUEST, response)
         if (open) {
             micCapture?.stop()
-            micCapture = AaMicCapture(context) { pcm ->
-                val payload = ByteArray(TIMESTAMP_BYTES + pcm.size)
-                var ts = System.nanoTime() / NANOS_PER_MICRO
-                for (i in TIMESTAMP_BYTES - 1 downTo 0) {
-                    payload[i] = (ts and BYTE_MASK).toByte()
-                    ts = ts shr BYTE_BITS
-                }
-                pcm.copyInto(payload, TIMESTAMP_BYTES)
-                runCatching {
-                    channel.sendChannelSpecific(channelId, AaFraming.MSG_MEDIA_DATA, payload)
-                }
-            }.also { it.start() }
+            micCapture = AaMicCapture(
+                context,
+                onChunk = { pcm ->
+                    val payload = ByteArray(TIMESTAMP_BYTES + pcm.size)
+                    var ts = System.nanoTime() / NANOS_PER_MICRO
+                    for (i in TIMESTAMP_BYTES - 1 downTo 0) {
+                        payload[i] = (ts and BYTE_MASK).toByte()
+                        ts = ts shr BYTE_BITS
+                    }
+                    pcm.copyInto(payload, TIMESTAMP_BYTES)
+                    runCatching {
+                        channel.sendChannelSpecific(channelId, AaFraming.MSG_MEDIA_DATA, payload)
+                    }
+                },
+            ).also { it.start() }
         } else {
             micCapture?.stop()
             micCapture = null
