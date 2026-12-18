@@ -43,7 +43,21 @@ class CarDisplay(
         val existing = virtualDisplay
         if (existing == null) {
             val dm = context.getSystemService(DisplayManager::class.java)
-            virtualDisplay = dm.createVirtualDisplay("CarAALink", w, h, dpi, surface, 0)
+            // Public presentation display (not private) so the Presentation can be
+            // shown even while the app is in the background: a private virtual
+            // display's TYPE_PRIVATE_PRESENTATION is only allowed when the app's
+            // task is focused, which left the car screen black for a widget-only
+            // connect until the user opened the app.
+            virtualDisplay = dm.createVirtualDisplay(
+                "CarAALink",
+                w,
+                h,
+                dpi,
+                surface,
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC or
+                    DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION or
+                    DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY,
+            )
             if (virtualDisplay == null) logger.log("createVirtualDisplay returned null -- the car gets no picture")
         } else {
             existing.resize(w, h, dpi)
