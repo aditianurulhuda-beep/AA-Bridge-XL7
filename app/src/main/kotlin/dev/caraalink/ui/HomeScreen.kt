@@ -222,7 +222,7 @@ fun HomeScreen(
     }
 }
 
-private data class HomeLayoutParams(
+internal data class HomeLayoutParams(
     val modeTilesUi: ModeTilesUi,
     val displayState: HomeState,
     val missingText: String?,
@@ -257,13 +257,8 @@ private fun ColumnScope.HomeLandscapeLayout(p: HomeLayoutParams) {
             verticalArrangement = Arrangement.Center,
         ) {
             RingTitleBlock(
-                state = p.displayState,
-                missingText = p.missingText,
-                hotspotHint = p.hotspotHint,
-                title = p.homeTitle,
-                onRingTap = p.onRingTap,
+                p = p,
                 hintRes = null,
-                speedKmhFlow = p.speedKmhFlow,
             )
         }
     }
@@ -276,15 +271,7 @@ private fun ColumnScope.HomePortraitLayout(p: HomeLayoutParams) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(20.dp))
-        RingTitleBlock(
-            state = p.displayState,
-            missingText = p.missingText,
-            hotspotHint = p.hotspotHint,
-            title = p.homeTitle,
-            onRingTap = p.onRingTap,
-            hintRes = p.hintRes,
-            speedKmhFlow = p.speedKmhFlow,
-        )
+        RingTitleBlock(p = p)
         Spacer(Modifier.height(24.dp))
     }
     Column(

@@ -151,24 +151,18 @@ private fun SearchHint(state: HomeState, elapsedSec: Long) {
 }
 
 /** Ring plus its title/body block, shared by portrait and landscape. */
-@Suppress("LongParameterList")
 @Composable
 internal fun RingTitleBlock(
-    state: HomeState,
-    missingText: String?,
-    hotspotHint: Boolean,
-    title: String,
-    onRingTap: (HomeState) -> Unit,
-    hintRes: Int? = null,
-    speedKmhFlow: StateFlow<Float>? = null,
+    p: HomeLayoutParams,
+    hintRes: Int? = p.hintRes,
 ) {
     val context = LocalContext.current
     val portrait = LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
-    val searchElapsedSec = rememberSearchElapsedSec(state)
-    StateRing(state, missingText == null, onRingTap, speedKmhFlow)
+    val searchElapsedSec = rememberSearchElapsedSec(p.displayState)
+    StateRing(p.displayState, p.missingText == null, p.onRingTap, p.speedKmhFlow)
     Spacer(Modifier.height(if (portrait) 22.dp else 8.dp))
     Text(
-        title,
+        p.homeTitle,
         modifier = Modifier.testTag(UiTags.HOME_TITLE),
         style = if (portrait) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
         color = Dash.Text,
@@ -176,15 +170,15 @@ internal fun RingTitleBlock(
     )
     Spacer(Modifier.height(6.dp))
     Text(
-        stringResource(state.bodyRes()),
+        stringResource(p.displayState.bodyRes()),
         style = if (portrait) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
         color = Dash.Muted,
         textAlign = TextAlign.Center,
     )
-    if (missingText != null) {
+    if (p.missingText != null) {
         Spacer(Modifier.height(6.dp))
         Text(
-            missingText,
+            p.missingText,
             style = MaterialTheme.typography.bodySmall,
             color = Dash.Amber,
             textAlign = TextAlign.Center,
@@ -194,8 +188,8 @@ internal fun RingTitleBlock(
         Spacer(Modifier.height(6.dp))
         HomeHintText(hintRes)
     }
-    SearchHint(state, searchElapsedSec)
-    if (hotspotHint && !AppSettings.isLanReady(context)) {
+    SearchHint(p.displayState, searchElapsedSec)
+    if (p.hotspotHint && !AppSettings.isLanReady(context)) {
         Spacer(Modifier.height(12.dp))
         Text(
             stringResource(R.string.home_hotspot_required_body),
