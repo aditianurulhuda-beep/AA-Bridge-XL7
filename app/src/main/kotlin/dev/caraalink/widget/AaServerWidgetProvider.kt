@@ -51,6 +51,11 @@ class AaServerWidgetProvider : AppWidgetProvider() {
             appWidgetId: Int,
         ) {
             val views = RemoteViews(context.packageName, R.layout.widget_aa_server)
+            val serverRunning = AndroidAutoServer.isRunning()
+            val bgRes = if (serverRunning) R.drawable.widget_button_circle_primary
+            else R.drawable.widget_button_circle_secondary
+            views.setInt(R.id.circle_aa_server, "setBackgroundResource", bgRes)
+
             val serverIntent = Intent(context, AaServerWidgetProvider::class.java)
                 .setAction(ACTION_CLICK_SERVER)
             views.setOnClickPendingIntent(
