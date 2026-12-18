@@ -24,7 +24,6 @@ import dev.caraalink.settings.AppSettings
 import dev.caraalink.settings.PreferenceKeys
 import dev.caraalink.settings.prefs
 
-@Suppress("MagicNumber")
 private val LightScheme = lightColorScheme(
     primary = SavannaIvory.teal, onPrimary = Color(0xFFFFFFFF),
     primaryContainer = SavannaIvory.glowTeal, onPrimaryContainer = Color(0xFF3A2F1F),
@@ -41,7 +40,6 @@ private val LightScheme = lightColorScheme(
     outline = SavannaIvory.tileBorder, outlineVariant = SavannaIvory.track,
 )
 
-@Suppress("MagicNumber")
 private val DarkScheme = darkColorScheme(
     primary = GoogleMapsNight.teal, onPrimary = Color(0xFF001F1E),
     primaryContainer = GoogleMapsNight.glowTeal, onPrimaryContainer = Color(0xFFA7F3EE),
