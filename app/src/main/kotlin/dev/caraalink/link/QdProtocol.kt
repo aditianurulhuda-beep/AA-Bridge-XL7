@@ -65,7 +65,6 @@ object QdFrames {
 }
 
 /** QDLink's older `!BIN` format: 512-byte big-endian blocks, A6A6 text in HuMsg blocks. Layouts: QDLink 1.5.0. */
-@Suppress("TooManyFunctions")
 object QdBin {
     const val SIZE = 512
     const val TYPE_CMD = 0

@@ -37,3 +37,14 @@ exceptions:
   TooGenericExceptionCaught:
     active: true
     allowedExceptionNameRegex: '.*'
+
+complexity:
+  TooManyFunctions:
+    active: true
+    thresholdInFiles: 100
+    thresholdInClasses: 100
+    thresholdInInterfaces: 100
+    thresholdInObjects: 100
+  LongMethod:
+    active: true
+    threshold: 200
