@@ -55,7 +55,7 @@ class StandbyBootReceiver : BroadcastReceiver() {
         )
         val open = standbyResumePendingIntent(context)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_bridge)
+            .setSmallIcon(R.drawable.ic_stat_app)
             .setContentTitle(context.getString(R.string.notif_standby_resume_title))
             .setContentText(context.getString(R.string.notif_standby_resume_text))
             .setContentIntent(open)
