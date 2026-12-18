@@ -198,6 +198,7 @@ class QdReader(
     @Suppress("CyclomaticComplexMethod")
     fun feed(data: ByteArray, len: Int) {
         buf += data.copyOf(len)
+        @Suppress("LoopWithTooManyJumpStatements")
         while (true) {
             var start = 0
             while (start < buf.size && buf[start] == 0.toByte()) start++
