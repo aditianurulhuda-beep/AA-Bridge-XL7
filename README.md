@@ -73,7 +73,7 @@ The connection mode is shown as plain status text (not a button): **Auto** (USB 
 
 Music, navigation voice and calls play through the phone's Bluetooth to the car, so keep the phone paired with the car.
 
-**Audio route** (which mic/speaker Android Auto uses): Settings → Connection → **Mic / speaker for Android Auto** — choose *Bluetooth if connected, else phone* (default), *Always phone mic/speaker*, or *Phone plays music and prompts itself (over its Bluetooth to the car)*.
+**Audio route** (which mic/speaker Android Auto uses): Settings → Connection → **Mic / speaker for Android Auto** — choose *Bluetooth if connected, else phone*, *Always phone mic/speaker*, or *Phone plays music and prompts itself (over its Bluetooth to the car)* (default).
 
 **Microphone gain:** Settings → Connection → **Microphone gain** — slider from 0.1× to 5.0× (default 1.0×) so voice commands and calls come through clearer on the head unit.
 
@@ -140,8 +140,8 @@ Save and load named snapshots of the per-car video / AA settings: screen shape, 
 
 Two 1×1 home screen widgets:
 
-- **AA Server** — turns the Android Auto head-unit server on / off (button disabled while the server is off).
-- **Connect / Disconnect** — circular native-style tile: Connect when idle, Disconnect when connected, Searching… while searching.
+- **AA Server** — shows whether the Android Auto head-unit server is running; tap it to open Android Auto settings, where you start or stop the server.
+- **Connect / Disconnect** — circular native-style tile: Connect when idle, Disconnect when connected, Searching… while searching, and disabled while the AA server is off.
 
 A **Quick Settings tile** shows the link state: Inactive, Standby, Searching for car…, Connected via USB / hotspot / Wi-Fi, or Standby failed.
 
@@ -170,7 +170,7 @@ Debug-only toggles also live in Settings: **Mock mode** (simulate a head-unit li
 - Android Auto's developer mode is not an official feature, so an Android Auto update can break it.
 - This build is tuned for the Suzuki XL7; other head units are not guaranteed to work.
 - QDLink (Neusoft) cable support is still in the code for other head units, but this build is tuned for the XL7 / CarbitLink path.
-- AA's own on-screen media controls are unavailable when "Keep phone music in control"-style audio routing overrides are active; use the car screen's media controls instead.
+- When **Mic / speaker for Android Auto** is set to "Phone plays music and prompts itself", AA's own on-screen media controls are unavailable; use the car screen's media controls instead.
 
 ## Building
 
