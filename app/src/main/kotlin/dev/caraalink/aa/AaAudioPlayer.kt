@@ -184,7 +184,6 @@ class AaAudioPlayer(
     }
 
     @Synchronized
-    @Suppress("TooGenericExceptionCaught")
     fun feed(aacFrame: ByteArray) {
         val c = codec
         val t = track

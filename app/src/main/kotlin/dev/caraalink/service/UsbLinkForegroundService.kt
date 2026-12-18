@@ -5,6 +5,7 @@ import android.app.Service
 import android.bluetooth.BluetoothAdapter
 import android.content.BroadcastReceiver
 import android.content.Context
+import androidx.core.content.ContextCompat
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -294,12 +295,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         })
         // Passive capture for research; priority 0 so we don't steal keys from the active media session.
         val mediaFilter = IntentFilter(Intent.ACTION_MEDIA_BUTTON)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(mediaButtonReceiver, mediaFilter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            @Suppress("UnspecifiedRegisterReceiverFlag")
-            registerReceiver(mediaButtonReceiver, mediaFilter)
-        }
+        ContextCompat.registerReceiver(this, mediaButtonReceiver, mediaFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
         // drop(1): act on changes only, matching the former listener semantics
         // (registration never fired for the then-current snapshot).
         // Exception handling + previous-phase tracking so one bad snapshot cannot mute
@@ -320,12 +316,7 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
             }
         }
         val filter = IntentFilter(UsbManager.ACTION_USB_ACCESSORY_DETACHED)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(detachReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            @Suppress("UnspecifiedRegisterReceiverFlag")
-            registerReceiver(detachReceiver, filter)
-        }
+        ContextCompat.registerReceiver(this, detachReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

@@ -42,7 +42,6 @@ class UsbAccessoryConnection private constructor(
          * reconnect retry). Catch broadly here so a vanished accessory is a
          * null return, not an uncaught crash.
          */
-        @Suppress("TooGenericExceptionCaught")
         fun open(context: Context, accessory: UsbAccessory): UsbAccessoryConnection? {
             val usbManager = context.getSystemService(Context.USB_SERVICE) as UsbManager
             val pfd = try {

@@ -85,7 +85,6 @@ class AaVersionProbe(
         if (active === this) active = null
     }
 
-    @Suppress("TooGenericExceptionCaught")
     private fun run() {
         try {
             val s = Socket().apply {

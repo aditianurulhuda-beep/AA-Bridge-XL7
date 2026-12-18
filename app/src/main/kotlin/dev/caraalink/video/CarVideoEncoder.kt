@@ -45,7 +45,6 @@ class CarVideoEncoder(
         }
     }
 
-    @Suppress("TooGenericExceptionCaught")
     fun start() {
         val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)

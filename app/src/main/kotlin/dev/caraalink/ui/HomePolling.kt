@@ -81,7 +81,6 @@ internal fun serverPollIntervalMs(serverRunning: Boolean?, waitingSinceMs: Long,
 
 /** Tri-state server poll while resumed: null until the first poll lands (unknown is not known-off). */
 @Composable
-@Suppress("TooGenericExceptionCaught")
 fun rememberServerRunning(): Boolean? {
     var running by remember { mutableStateOf<Boolean?>(null) }
     val env = linkEnvironment()

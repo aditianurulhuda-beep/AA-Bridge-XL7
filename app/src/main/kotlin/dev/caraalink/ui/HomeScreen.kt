@@ -60,7 +60,7 @@ private const val MOCK_CONNECT_DELAY_MS = 1_000L
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-@Suppress("TooGenericExceptionCaught", "LongMethod")
+@Suppress("LongMethod")
 fun HomeScreen(
     onOpenSettings: () -> Unit,
     onPermissionsRevoked: () -> Unit = {},
@@ -288,7 +288,6 @@ private fun ColumnScope.HomePortraitLayout(p: HomeLayoutParams) {
 }
 
 @Composable
-@Suppress("TooGenericExceptionCaught")
 internal fun HomeDeepLinkHandler(
     connectRequested: Boolean,
     connectRequestedAtMs: Long,
