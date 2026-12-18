@@ -295,7 +295,7 @@ private fun SpeedometerCanvas(speedKmh: Float, arcColor: Color) {
     val trackColor = Dash.Track.copy(alpha = 0.3f)
     val disc1 = Dash.RingDisc1
     val disc2 = Dash.RingDisc2
-    val tickColor = Dash.Text.copy(alpha = 0.5f)
+    val tickColor = Dash.RingReadout.copy(alpha = 0.5f)
 
     Canvas(Modifier.fillMaxSize()) {
         val strokeWidth = SPEEDOMETER_STROKE_WIDTH.toPx()
@@ -364,7 +364,7 @@ private fun SpeedometerLabel(speedKmh: Float) {
             text = speedKmh.toInt().toString(),
             fontSize = 56.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = Dash.Text,
+            color = Dash.RingReadout,
             letterSpacing = (-1.5).sp,
         )
         Spacer(Modifier.height(2.dp))
@@ -372,7 +372,7 @@ private fun SpeedometerLabel(speedKmh: Float) {
             text = "km/h",
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
-            color = Dash.Muted,
+            color = Dash.RingReadout.copy(alpha = 0.7f),
             letterSpacing = 1.sp,
         )
     }
