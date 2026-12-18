@@ -576,7 +576,7 @@ class QdTransport(
         }
 
         private fun videoFrame(au: ByteArray) = QdFrames.frame(QdFrames.TYPE_VIDEO, QdFrames.FORMAT_H264, au,
-            QdFrames.videoExt(carW, carH, encodingType, fps, bitRate, interval))
+            QdFrames.videoExt(QdFrames.VideoExtParams(carW, carH, encodingType, fps, bitRate, interval)))
 
         /** The car's capture request up to 208, amended as QDLink's in-app capture does, then the AU padded to 512. */
         private fun binFrame(au: ByteArray): ByteArray {

@@ -34,12 +34,21 @@ object QdFrames {
 
     fun json(msgType: Int, text: String) = frame(msgType, FORMAT_JSON, text.toByteArray())
 
+    /** Parameters for [videoExt], grouped to keep the call readable. */
+    data class VideoExtParams(
+        val w: Int,
+        val h: Int,
+        val encodingType: Int,
+        val fps: Int,
+        val bitRate: Int,
+        val interval: Int,
+    )
+
     /** Screen capture extension header: landscape (90), in-app presentation, the car's VIDEO_ARGS echoed. */
-    @Suppress("LongParameterList")
-    fun videoExt(w: Int, h: Int, encodingType: Int, fps: Int, bitRate: Int, interval: Int): ByteArray =
+    fun videoExt(p: VideoExtParams): ByteArray =
         ByteBuffer.allocate(EXT_HEADER_BYTES).putShort(EXT_HEADER_BYTES.toShort()).put(1).put(0)
-            .putInt(w).putInt(h).putShort(EXT_ROTATION_DEGREES.toShort()).put(1)
-            .put(encodingType.toByte()).putInt(fps).putInt(bitRate).putInt(interval).put(1).array()
+            .putInt(p.w).putInt(p.h).putShort(EXT_ROTATION_DEGREES.toShort()).put(1)
+            .put(p.encodingType.toByte()).putInt(p.fps).putInt(p.bitRate).putInt(p.interval).put(1).array()
 
     /** The old-format AppStatus QDLink sends once before anything else. */
     fun appStatus(sdk: Int): ByteArray = ByteBuffer.allocate(CHUNK).apply {
