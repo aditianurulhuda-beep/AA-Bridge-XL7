@@ -279,8 +279,8 @@ class CarSession(
         val enc = CarVideoEncoder(config.encodeWidth, config.encodeHeight, fps, bitRate, ::onEncodedFrame, logger::log)
         try {
             enc.start()
-        } catch (e: Exception) {
-            logger.log("encoder start failed: $e")
+        } catch (ignored: Exception) {
+            logger.log("encoder start failed: $ignored")
             return
         }
         framePump.resetForNewConfig()

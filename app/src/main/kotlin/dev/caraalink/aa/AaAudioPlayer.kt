@@ -197,8 +197,8 @@ class AaAudioPlayer(
                 c.queueInputBuffer(inIndex, 0, aacFrame.size, 0, 0)
             }
             drainOutput(c, t)
-        } catch (e: Exception) {
-            Log.w(TAG, "feed failed", e)
+        } catch (ignored: Exception) {
+            Log.w(TAG, "feed failed", ignored)
         }
     }
 

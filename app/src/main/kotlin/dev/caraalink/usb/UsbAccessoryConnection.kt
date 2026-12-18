@@ -46,8 +46,8 @@ class UsbAccessoryConnection private constructor(
             val usbManager = context.getSystemService(Context.USB_SERVICE) as UsbManager
             val pfd = try {
                 usbManager.openAccessory(accessory)
-            } catch (e: Exception) {
-                Log.w(TAG, "openAccessory threw -- treating as not attached", e)
+            } catch (ignored: Exception) {
+                Log.w(TAG, "openAccessory threw -- treating as not attached", ignored)
                 null
             } ?: return null
             val descriptor = pfd.fileDescriptor

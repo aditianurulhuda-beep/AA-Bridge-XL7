@@ -106,8 +106,8 @@ class CarAALinkApplication : Application() {
                         logger.log(line)
                     }
                 }
-            } catch (e: Exception) {
-                Log.w(TAG, "Self-logcat capture failed to start", e)
+            } catch (ignored: Exception) {
+                Log.w(TAG, "Self-logcat capture failed to start", ignored)
             }
         }, "SelfLogcatCapture").apply { isDaemon = true }.start()
     }

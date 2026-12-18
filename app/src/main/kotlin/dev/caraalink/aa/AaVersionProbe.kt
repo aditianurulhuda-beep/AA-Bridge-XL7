@@ -112,9 +112,9 @@ class AaVersionProbe(
             }
             logger.log("probe finished after $index frame(s)")
             Log.i(TAG, "finished after $index frames")
-        } catch (e: Exception) {
-            logger.log("failed: ${e.javaClass.simpleName}: ${e.message}")
-            Log.w(TAG, "probe failed", e)
+        } catch (ignored: Exception) {
+            logger.log("failed: ${ignored.javaClass.simpleName}: ${ignored.message}")
+            Log.w(TAG, "probe failed", ignored)
         } finally {
             running.set(false)
             socket?.closeQuietly()

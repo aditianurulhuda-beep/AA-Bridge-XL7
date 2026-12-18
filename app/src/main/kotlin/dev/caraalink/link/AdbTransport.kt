@@ -193,9 +193,9 @@ class AdbTransport(
         } catch (e: IOException) {
             reason = e.message ?: "io error"
             end = TransportEnd.fromReason(reason)
-        } catch (e: Exception) {
-            Log.e(TAG, "readLoop crashed", e)
-            reason = "crash: ${e.message}"
+        } catch (ignored: Exception) {
+            Log.e(TAG, "readLoop crashed", ignored)
+            reason = "crash: ${ignored.message}"
         } finally {
             stop(reason, end)
         }
@@ -268,9 +268,9 @@ class AdbTransport(
         sendPacket(CMD_OKAY, stream.localId, stream.remoteId, EMPTY)
         try {
             stream.handler.onData(stream, payload)
-        } catch (e: Exception) {
-            Log.e(TAG, "handler for ${stream.service} threw", e)
-            logger.log("handler ${stream.service} threw: $e")
+        } catch (ignored: Exception) {
+            Log.e(TAG, "handler for ${stream.service} threw", ignored)
+            logger.log("handler ${stream.service} threw: $ignored")
         }
     }
 

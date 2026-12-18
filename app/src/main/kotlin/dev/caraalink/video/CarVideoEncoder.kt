@@ -99,9 +99,9 @@ class CarVideoEncoder(
         codec.setCallback(callback, handler)
         try {
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
-        } catch (e: Exception) {
+        } catch (ignored: Exception) {
             // Some encoders reject the baseline/level/low-latency hints; retry plain.
-            log("encoder configure with hints failed, retrying plain: $e")
+            log("encoder configure with hints failed, retrying plain: $ignored")
             listOf(MediaFormat.KEY_PROFILE, MediaFormat.KEY_LEVEL, MediaFormat.KEY_LOW_LATENCY)
                 .forEach { format.removeKey(it) }
             codec.reset()

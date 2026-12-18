@@ -457,9 +457,9 @@ class AaSessionProbe(
             } else {
                 false
             }
-        } catch (e: Exception) {
-            logger.log("failed: ${e.javaClass.simpleName}: ${e.message}")
-            Log.w(TAG, "session failed", e)
+        } catch (ignored: Exception) {
+            logger.log("failed: ${ignored.javaClass.simpleName}: ${ignored.message}")
+            Log.w(TAG, "session failed", ignored)
             false
         } finally {
             setConnectionActive(false)

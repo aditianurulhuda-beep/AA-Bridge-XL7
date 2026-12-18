@@ -151,8 +151,8 @@ class MainActivity : AppCompatActivity() {
             setContent {
                 MainContent(activity = this@MainActivity, firstScreen = firstScreen)
             }
-        } catch (e: Throwable) {
-            Log.e(TAG, "setContent crashed", e)
+        } catch (ignored: Throwable) {
+            Log.e(TAG, "setContent crashed", ignored)
             // Fall back to a blank screen rather than crashing the app outright.
         }
     }
