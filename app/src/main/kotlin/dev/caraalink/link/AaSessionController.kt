@@ -332,10 +332,8 @@ class AaSessionController(
         // (showStatus sets mode away from AA first) should stop the probe in onSurface(null).
         val myProbe = AaSessionProbe.active
         display.showAa(
-            videoWidth = config.resolution.width,
-            videoHeight = config.resolution.height,
-            widthMargin = config.widthMargin,
-            heightMargin = config.heightMargin,
+            videoSize = config.resolution.width to config.resolution.height,
+            margin = config.widthMargin to config.heightMargin,
             onSurface = { surface ->
                 if (surface != null) {
                     val dec = AaVideoDecoder(config.resolution.width, config.resolution.height)
