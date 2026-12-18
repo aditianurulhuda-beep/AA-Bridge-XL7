@@ -242,7 +242,7 @@ object UpdateChecker {
         )
         val pendingIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(dev.aditixl7.R.drawable.ic_stat_bridge)
+            .setSmallIcon(dev.aditixl7.R.drawable.ic_launcher_monochrome)
             .setContentTitle(info.title)
             .setSubText(context.getString(dev.aditixl7.R.string.made_by))
             .setContentText(context.getString(dev.aditixl7.R.string.update_tap_to_install))

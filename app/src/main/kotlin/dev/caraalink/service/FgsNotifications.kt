@@ -40,7 +40,7 @@ internal object FgsNotifications {
 
         val isStreaming = snapshot.phase.isCarConnected()
         val builder = NotificationCompat.Builder(context, UsbLinkForegroundService.CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_bridge)
+            .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle(context.getString(R.string.app_name))
             .setSubText(context.getString(R.string.made_by))
             .setContentText(statusText)
@@ -66,7 +66,7 @@ internal object FgsNotifications {
     fun notifyRetry(context: Context, text: String) {
         val open = UsbLinkForegroundService.retryConnectPendingIntent(context)
         val n = NotificationCompat.Builder(context, UsbLinkForegroundService.CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_bridge)
+            .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle(context.getString(R.string.app_name))
             .setSubText(context.getString(R.string.made_by))
             .setContentText(text)
