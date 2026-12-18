@@ -129,20 +129,24 @@ object AaFraming {
         val isPlain: Boolean get() = encryption == ENCRYPTION_PLAIN
     }
 
+    /** Header fields for a single [frame]. */
+    data class FrameHeader(
+        val channelId: Int,
+        val frameType: Int,
+        val encryption: Int,
+        val messageType: Int,
+    )
+
     /** Encodes one frame around [payload]. */
-    @Suppress("LongParameterList")
     fun frame(
-        channelId: Int,
-        frameType: Int,
-        encryption: Int,
-        messageType: Int,
+        header: FrameHeader,
         payload: ByteArray,
         totalSize: Int = payload.size,
     ): ByteArray {
-        val sizeField = if (frameType == FRAME_FIRST) SIZE_FIELD_EXTENDED else SIZE_FIELD_SHORT
+        val sizeField = if (header.frameType == FRAME_FIRST) SIZE_FIELD_EXTENDED else SIZE_FIELD_SHORT
         val out = ByteArray(FRAME_HEADER_BYTES + sizeField + payload.size)
-        out[0] = channelId.toByte()
-        out[1] = (encryption or messageType or frameType).toByte()
+        out[0] = header.channelId.toByte()
+        out[1] = (header.encryption or header.messageType or header.frameType).toByte()
         putU16(out, FRAME_HEADER_BYTES, payload.size)
         if (sizeField == SIZE_FIELD_EXTENDED) putU32(out, FRAME_HEADER_BYTES + U16_BYTES, totalSize)
         payload.copyInto(out, FRAME_HEADER_BYTES + sizeField)
@@ -154,7 +158,7 @@ object AaFraming {
         val payload = ByteArray(U16_BYTES + body.size)
         putU16(payload, 0, messageId)
         body.copyInto(payload, U16_BYTES)
-        return frame(CHANNEL_CONTROL, FRAME_BULK, encryption, MESSAGE_SPECIFIC, payload)
+        return frame(FrameHeader(CHANNEL_CONTROL, FRAME_BULK, encryption, MESSAGE_SPECIFIC), payload)
     }
 
     /**
