@@ -4,6 +4,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
@@ -17,6 +18,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
@@ -36,14 +40,13 @@ fun AboutScreen(onBack: () -> Unit, onChangelog: () -> Unit = {}) {
         Column(Modifier.padding(horizontal = 24.dp)) {
             Spacer(Modifier.height(24.dp))
             Box(
-                Modifier.size(72.dp).background(Dash.GlowTeal, RoundedCornerShape(22.dp)),
+                Modifier.size(72.dp).background(androidx.compose.ui.graphics.Color(0xFFF5EDD8), RoundedCornerShape(16.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    painterResource(R.drawable.ic_stat_bridge),
+                Image(
+                    painter = painterResource(R.drawable.ic_launcher_foreground),
                     contentDescription = null,
-                    tint = Dash.Teal,
-                    modifier = Modifier.size(42.dp),
+                    modifier = Modifier.size(72.dp),
                 )
             }
             Spacer(Modifier.height(16.dp))
