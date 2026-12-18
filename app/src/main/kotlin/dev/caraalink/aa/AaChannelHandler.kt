@@ -15,6 +15,7 @@ import java.util.concurrent.Executor
  * and control channel. The handler owns the media players it starts
  * ([AaMicCapture], [AaAudioPlayer]) and stops them via [stop].
  */
+@Suppress("LongParameterList")
 internal class AaChannelHandler(
     private val context: Context,
     private val preview: Boolean,

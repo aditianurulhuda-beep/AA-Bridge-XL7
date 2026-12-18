@@ -12,6 +12,7 @@ private const val AUDIO_FOCUS_LOSS = 3
  * discovery, ping, shutdown, audio focus and navigation focus. State stays in
  * [AaSessionProbe]; transitions are reported through the callbacks.
  */
+@Suppress("LongParameterList")
 internal class AaControlMessageHandler(
     private val context: Context,
     private val preview: Boolean,

@@ -27,6 +27,7 @@ import android.view.Surface
  * All work happens on the main thread.
  * See PR #89 and PR #92.
  */
+@Suppress("LongParameterList")
 class CarDisplay(
     private val context: Context,
     private val onOpenAa: () -> Unit,
