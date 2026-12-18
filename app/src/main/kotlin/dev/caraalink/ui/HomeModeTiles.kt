@@ -150,16 +150,26 @@ internal fun ModeAndTiles(
     } else {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             ConnectivityTile(
-                label = stringResource(R.string.home_aa_server),
-                iconRes = R.drawable.ic_aa_server,
-                on = ui.connectivity.server,
+                spec = ConnectivityTileSpec(
+                    label = stringResource(R.string.home_aa_server),
+                    iconRes = R.drawable.ic_aa_server,
+                    on = ui.connectivity.server,
+                    warning = !ui.connectivity.server,
+                ),
                 onClick = { AndroidAutoServer.openSettings(context) },
-                warning = !ui.connectivity.server,
             )
         }
     }
 }
 
+
+private data class ConnectivityTileSpec(
+    val label: String,
+    val iconRes: Int,
+    val on: Boolean,
+    val warning: Boolean = false,
+    val modeActive: Boolean = false,
+)
 
 /** Always-visible connectivity toggles (AA server / hotspot / Bluetooth / Wi-Fi) as small dashboard buttons. */
 @Composable
@@ -175,37 +185,45 @@ private fun ConnectivityToggles(
         verticalAlignment = Alignment.Top,
     ) {
         ConnectivityTile(
-            label = stringResource(R.string.home_aa_server),
-            iconRes = R.drawable.ic_aa_server,
-            on = state.server,
+            spec = ConnectivityTileSpec(
+                label = stringResource(R.string.home_aa_server),
+                iconRes = R.drawable.ic_aa_server,
+                on = state.server,
+                warning = !state.server,
+                modeActive = false,
+            ),
             onClick = { AndroidAutoServer.openSettings(context); onDismissTurnOffPrompt() },
-            warning = !state.server,
-            modeActive = false,
             modifier = Modifier.testTag(UiTags.HOME_TILE_AA_SERVER),
         )
         ConnectivityTile(
-            label = stringResource(R.string.tile_hotspot),
-            iconRes = R.drawable.ic_hotspot,
-            on = state.hotspot,
+            spec = ConnectivityTileSpec(
+                label = stringResource(R.string.tile_hotspot),
+                iconRes = R.drawable.ic_hotspot,
+                on = state.hotspot,
+                warning = !state.hotspot && mode != LanNetworkMode.WIFI,
+                modeActive = mode == LanNetworkMode.HOTSPOT && state.hotspot,
+            ),
             onClick = { AppSettings.openHotspotSettings(context) },
-            warning = !state.hotspot && mode != LanNetworkMode.WIFI,
-            modeActive = mode == LanNetworkMode.HOTSPOT && state.hotspot,
         )
         ConnectivityTile(
-            label = stringResource(R.string.tile_bluetooth),
-            iconRes = R.drawable.ic_bluetooth,
-            on = state.bluetooth,
+            spec = ConnectivityTileSpec(
+                label = stringResource(R.string.tile_bluetooth),
+                iconRes = R.drawable.ic_bluetooth,
+                on = state.bluetooth,
+                warning = !state.bluetooth,
+                modeActive = false,
+            ),
             onClick = { AppSettings.openBluetoothSettings(context) },
-            warning = !state.bluetooth,
-            modeActive = false,
         )
         ConnectivityTile(
-            label = stringResource(R.string.tile_wifi),
-            iconRes = R.drawable.ic_wifi,
-            on = state.wifi,
+            spec = ConnectivityTileSpec(
+                label = stringResource(R.string.tile_wifi),
+                iconRes = R.drawable.ic_wifi,
+                on = state.wifi,
+                warning = !state.wifi && mode != LanNetworkMode.HOTSPOT,
+                modeActive = mode == LanNetworkMode.WIFI && state.wifi,
+            ),
             onClick = { AppSettings.openWifiSettings(context) },
-            warning = !state.wifi && mode != LanNetworkMode.HOTSPOT,
-            modeActive = mode == LanNetworkMode.WIFI && state.wifi,
         )
     }
 }
@@ -213,17 +231,17 @@ private fun ConnectivityToggles(
 @Suppress("MagicNumber")
 private val ModeBlue = Color(0xFF2196F3)
 
-@Suppress("LongParameterList")
 @Composable
 private fun ConnectivityTile(
-    label: String,
-    iconRes: Int,
-    on: Boolean,
+    spec: ConnectivityTileSpec,
     onClick: () -> Unit,
-    warning: Boolean = false,
-    modeActive: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
+    val label = spec.label
+    val iconRes = spec.iconRes
+    val on = spec.on
+    val warning = spec.warning
+    val modeActive = spec.modeActive
     val color = if (on) Dash.Teal else Dash.TileOff
     val ringColor = if (modeActive) ModeBlue else color.copy(alpha = TILE_BORDER_ALPHA)
     // Translucent so the tile gradient keeps working in both palettes.
