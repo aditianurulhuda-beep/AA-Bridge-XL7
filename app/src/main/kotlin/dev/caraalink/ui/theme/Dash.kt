@@ -44,6 +44,12 @@ internal interface DashColors {
     val RingBorder2: Color
     val RingDisc1: Color
     val RingDisc2: Color
+    /**
+     * Text drawn *on* the ring disc. The disc is dark metal in every palette,
+     * so this must stay light regardless of the palette's overall light/dark
+     * mode -- [Text] (near-black on the light palette) would vanish on it.
+     */
+    val RingReadout: Color
 }
 
 /** "Savanna Ivory" palette: warm ivory background, khaki accent, charcoal text. */
@@ -75,6 +81,9 @@ internal object SavannaIvory : DashColors {
     override val RingBorder2 = Color(0xFF33302A)
     override val RingDisc1 = Color(0xFF4A4A4A)
     override val RingDisc2 = Color(0xFF1F1F1F)
+    // Near-white on the dark disc, matching the night palette's readout so the
+    // speedometer looks the same in both themes.
+    override val RingReadout = Color(0xFFE8EAED)
 }
 
 /** "Google Maps Night" palette: deep blue-grey backgrounds, teal accents, warm highlights. */
@@ -107,6 +116,7 @@ internal object GoogleMapsNight : DashColors {
     override val RingBorder2 = Color(0xFF14171A)
     override val RingDisc1 = Color(0xFF2C3038)
     override val RingDisc2 = Color(0xFF121518)
+    override val RingReadout = Color(0xFFE8EAED)
 }
 
 /** The palette [AaBridgeTheme] installs for the current theme mode. */
