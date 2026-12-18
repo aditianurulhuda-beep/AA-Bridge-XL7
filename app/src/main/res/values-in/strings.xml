@@ -201,6 +201,7 @@
     <string name="ring_needs_tap">Buka AA</string>
     <string name="ring_not_found">Ketuk untuk coba lagi</string>
     <string name="ring_wifi_off">Setelan Wi-Fi</string>
+    <string name="speedometer_content_description">Kecepatan %1$d km/h</string>
     <!-- Support ask: Arabic on every phone, so these have no translations. -->
     <string name="language_label">Bahasa / Language</string>
     <string name="update_tap_to_install">Ketuk untuk unduh dan pasang</string>

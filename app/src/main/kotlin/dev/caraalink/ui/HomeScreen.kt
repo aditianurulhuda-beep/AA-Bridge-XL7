@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +32,7 @@ import android.content.res.Configuration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.repeatOnLifecycle
 import dev.aditixl7.R
 import dev.caraalink.connection.CarLink
@@ -104,13 +106,27 @@ fun HomeScreen(
     var hotspotHint by remember { mutableStateOf(false) }
     val prereqFlow = rememberPrereqFlow(startConnect) { hotspotHint = true }
 
-    // Speed provider for speedometer ring when connected
+    // Speed provider for the speedometer ring. Started only while CONNECTED
+    // and the screen is at least STARTED, stopped on ON_STOP and on dispose:
+    // navigating to Settings (or another screen) disposes HomeScreen, and
+    // leaving GPS running there would also stack a second provider on return.
+    val speedProvider = remember(context) { SpeedProvider(context) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val speedProvider = remember { SpeedProvider(context, lifecycle) }
-    LaunchedEffect(displayState) {
-        if (displayState == HomeState.CONNECTED) {
+    val speedometerVisible = displayState == HomeState.CONNECTED
+    DisposableEffect(speedProvider, lifecycle, speedometerVisible) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> if (speedometerVisible) speedProvider.start()
+                Lifecycle.Event.ON_STOP -> speedProvider.stop()
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        if (speedometerVisible && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
             speedProvider.start()
-        } else {
+        }
+        onDispose {
+            lifecycle.removeObserver(observer)
             speedProvider.stop()
         }
     }
@@ -186,7 +202,7 @@ fun HomeScreen(
         homeTitle = homeTitle,
         onRingTap = onRingTap,
         hintRes = hintRes,
-        speedKmhFlow = speedProvider.speedFlow,
+        speedKmhFlow = speedProvider.speedKmh,
     )
     Column(
         Modifier

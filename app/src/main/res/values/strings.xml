@@ -201,6 +201,8 @@
     <string name="ring_needs_tap">Open AA</string>
     <string name="ring_not_found">Tap to retry</string>
     <string name="ring_wifi_off">Wi-Fi settings</string>
+    <string name="speedometer_content_description">Speed %1$d km/h</string>
+    <string name="speedometer_unit" translatable="false">km/h</string>
 
     <!-- Support ask: Arabic on every phone, so these have no translations. -->
     <string name="language_label">Language / Bahasa</string>
