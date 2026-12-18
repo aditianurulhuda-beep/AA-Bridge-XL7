@@ -188,8 +188,7 @@ class AdbTransport(
             while (running.get()) {
                 val n = conn.input.read(buffer)
                 if (n < 0) break
-                if (n == 0) continue
-                pending = consumePending(pending, buffer, n, ::handlePacket)
+                if (n > 0) pending = consumePending(pending, buffer, n, ::handlePacket)
             }
         } catch (e: IOException) {
             reason = e.message ?: "io error"

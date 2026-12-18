@@ -12,15 +12,6 @@
     <ID>LongParameterList:AaFraming.kt$AaFraming$( channelId: Int, frameType: Int, encryption: Int, messageType: Int, payload: ByteArray, totalSize: Int = payload.size, )</ID>
     <ID>LongParameterList:CarDisplay.kt$CarDisplay$( videoWidth: Int, videoHeight: Int, widthMargin: Int = 0, heightMargin: Int = 0, onSurface: (Surface?) -&gt; Unit, onTouch: (pointers: List&lt;Triple&lt;Int, Int, Int&gt;&gt;, actionIndex: Int, action: Int) -&gt; Unit, )</ID>
     <ID>LongParameterList:QdProtocol.kt$QdFrames$(w: Int, h: Int, encodingType: Int, fps: Int, bitRate: Int, interval: Int)</ID>
-    <ID>LoopWithTooManyJumpStatements:AaTlsChannel.kt$AaTlsChannel$while</ID>
-    <ID>LoopWithTooManyJumpStatements:AaTlsHandshake.kt$AaTlsHandshake$while</ID>
-    <ID>LoopWithTooManyJumpStatements:AaTlsReceiver.kt$AaTlsReceiver$while</ID>
-    <ID>LoopWithTooManyJumpStatements:AdbHandshakeProbe.kt$AdbHandshakeProbe$while</ID>
-    <ID>LoopWithTooManyJumpStatements:AdbTransport.kt$AdbTransport$while</ID>
-    <ID>LoopWithTooManyJumpStatements:PxcChannel.kt$PxcChannel$while</ID>
-    <ID>LoopWithTooManyJumpStatements:QdProtocol.kt$QdReader$while</ID>
-    <ID>LoopWithTooManyJumpStatements:SocketTransport.kt$SocketTransport$while</ID>
-    <ID>LoopWithTooManyJumpStatements:UsbSnifferDiagnostic.kt$UsbSnifferDiagnostic$while</ID>
     <ID>TooManyFunctions:AaChannelHandler.kt$AaChannelHandler</ID>
     <ID>TooManyFunctions:AaFraming.kt$AaFraming</ID>
     <ID>TooManyFunctions:AaSessionController.kt$AaSessionController</ID>
@@ -38,5 +29,6 @@
     <ID>TooManyFunctions:UpdateChecker.kt$UpdateChecker</ID>
     <ID>TooManyFunctions:UsbLinkForegroundService.kt$UsbLinkForegroundService : ServiceHost</ID>
     <ID>TooManyFunctions:WirelessSessionController.kt$WirelessSessionController</ID>
+    <ID>LoopWithTooManyJumpStatements:QdProtocol.kt$QdReader$while</ID>
   </CurrentIssues>
 </SmellBaseline>

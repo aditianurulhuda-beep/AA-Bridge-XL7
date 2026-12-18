@@ -92,28 +92,29 @@ class UsbSnifferDiagnostic(private val context: Context) {
         var totalRead = 0L
         var firstRead = true
         while (running.get()) {
-            val n = try {
+            val read = try {
                 conn.input.read(buffer)
             } catch (e: IOException) {
                 Log.w(TAG, "read failed", e)
                 logger.log("ERROR reading: ${e.message}")
                 ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ERROR, lastError = e.message) }
+                null
+            }
+            if (read == null || read < 0) {
+                if (read != null) Log.i(TAG, "readLoop: input stream reached EOF (n=$read), stopping")
                 break
             }
-            if (n < 0) {
-                Log.i(TAG, "readLoop: input stream reached EOF (n=$n), stopping")
-                break
-            }
-            if (n == 0) continue
+            val n = read
+            if (n > 0) {
+                if (firstRead) {
+                    Log.i(TAG, "readLoop: first bytes received, n=$n")
+                    firstRead = false
+                }
 
-            if (firstRead) {
-                Log.i(TAG, "readLoop: first bytes received, n=$n")
-                firstRead = false
+                totalRead += n
+                logger.logBytes("RX", buffer, n)
+                ConnectionStateHolder.update { it.copy(bytesRead = totalRead) }
             }
-
-            totalRead += n
-            logger.logBytes("RX", buffer, n)
-            ConnectionStateHolder.update { it.copy(bytesRead = totalRead) }
         }
         Log.i(TAG, "readLoop: exiting, totalRead=$totalRead")
         // Link died on its own: release the accessory fd, or Android won't

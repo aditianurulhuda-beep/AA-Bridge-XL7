@@ -305,16 +305,17 @@ class AaTlsReceiver(
 
         logger.log("observing (sends nothing)")
         while (running.get()) {
-            val n = try {
+            val read = try {
                 input.read(buffer)
             } catch (e: IOException) {
                 logger.log("read ended: ${describe(e)}")
+                null
+            }
+            if (read == null || read < 0) {
+                if (read != null) logger.log("peer closed after $total bytes")
                 break
             }
-            if (n < 0) {
-                logger.log("peer closed after $total bytes")
-                break
-            }
+            val n = read
             total += n
             if (loggedPayload < config.maxLoggedPayloadBytes) {
                 logger.logBytes("RX", buffer, n)

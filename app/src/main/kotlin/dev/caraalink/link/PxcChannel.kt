@@ -64,12 +64,13 @@ class PxcChannel(
             val bb = ByteBuffer.wrap(buf, 0, HEAD_BYTES).order(ByteOrder.LITTLE_ENDIAN)
             val cmd = bb.getInt(OFF_CMD)
             val total = bb.getInt(OFF_TOTAL)
-            if (cmd xor total != bb.getInt(OFF_CHECK) || total < HEAD_BYTES) {
-                logger.log("PXC bad head on ${stream.localId}, dropping ${buf.size} bytes")
-                buf = ByteArray(0)
+            if (cmd xor total != bb.getInt(OFF_CHECK) || total < HEAD_BYTES || buf.size < total) {
+                if (cmd xor total != bb.getInt(OFF_CHECK) || total < HEAD_BYTES) {
+                    logger.log("PXC bad head on ${stream.localId}, dropping ${buf.size} bytes")
+                    buf = ByteArray(0)
+                }
                 break
             }
-            if (buf.size < total) break
             val body = buf.copyOfRange(HEAD_BYTES, total)
             buf = buf.copyOfRange(total, buf.size)
             handle(stream, cmd, bb.getInt(OFF_EXTRA), body)

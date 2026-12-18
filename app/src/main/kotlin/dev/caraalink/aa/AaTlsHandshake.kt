@@ -63,7 +63,8 @@ class AaTlsHandshake(
     private fun unwrapHandshakeRecords(pending: ByteArray, app: ByteBuffer): HandshakeUnwrapResult {
         var bufPending = pending
         var progressed = false
-        while (true) {
+        var done = false
+        while (!done) {
             if (bufPending.isEmpty()) {
                 bufPending = readEncapsulatedRecord()
             }
@@ -81,13 +82,13 @@ class AaTlsHandshake(
             )
             if (result.status == SSLEngineResult.Status.BUFFER_UNDERFLOW) {
                 bufPending += readEncapsulatedRecord()
-                continue
+            } else {
+                if (result.status == SSLEngineResult.Status.CLOSED) {
+                    throw SSLException("engine closed during handshake")
+                }
+                if (engine.handshakeStatus != SSLEngineResult.HandshakeStatus.NEED_UNWRAP) done = true
+                else if (consumed == 0 && bufPending.isNotEmpty()) done = true
             }
-            if (result.status == SSLEngineResult.Status.CLOSED) {
-                throw SSLException("engine closed during handshake")
-            }
-            if (engine.handshakeStatus != SSLEngineResult.HandshakeStatus.NEED_UNWRAP) break
-            if (consumed == 0 && bufPending.isNotEmpty()) break
         }
         return HandshakeUnwrapResult(bufPending, progressed)
     }

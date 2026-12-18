@@ -182,16 +182,17 @@ class AaTlsChannel(
     private fun unwrap(record: ByteArray): ByteArray {
         pending += record
         val out = ByteArrayOutputStream()
-        while (pending.isNotEmpty()) {
+        var done = false
+        while (pending.isNotEmpty() && !done) {
             val step = unwrapChunk(pending, out)
             pending = step.pending
             when (step.status) {
                 SSLEngineResult.Status.OK -> {
-                    if (step.consumed == 0) break
-                    if (step.produced == 0 && pending.isEmpty()) break
+                    if (step.consumed == 0) done = true
+                    else if (step.produced == 0 && pending.isEmpty()) done = true
                 }
-                SSLEngineResult.Status.BUFFER_UNDERFLOW -> break
-                SSLEngineResult.Status.CLOSED -> break
+                SSLEngineResult.Status.BUFFER_UNDERFLOW -> done = true
+                SSLEngineResult.Status.CLOSED -> done = true
                 SSLEngineResult.Status.BUFFER_OVERFLOW -> error("unwrap overflow, need a larger app buffer")
             }
         }

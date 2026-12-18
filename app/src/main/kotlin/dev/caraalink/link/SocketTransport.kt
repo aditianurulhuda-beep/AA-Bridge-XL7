@@ -84,24 +84,25 @@ class SocketTransport(
                 server.accept()
             } catch (e: IOException) {
                 if (running.get()) logger.log("accept on tcp:$port failed: ${e.message}")
-                break
+                null
             }
+            if (socket == null) break
             val iface = runCatching { java.net.NetworkInterface.getByInetAddress(socket.localAddress)?.name }
                 .onFailure { logger.log("SocketTransport: interface lookup failed: $it") }
                 .getOrNull()
             if (!accepts(iface)) {
                 logger.log("refused tcp:$port from ${socket.remoteSocketAddress} on $iface")
                 socket.closeQuietly()
-                continue
+            } else {
+                socket.tcpNoDelay = true
+                val handler = handlerFor("tcp:$port")
+                logger.log("car connected to tcp:$port from ${socket.remoteSocketAddress}")
+                // Remember who connected so a LAN session that succeeded purely
+                // by connect-back can still re-open the hello after a drop.
+                lastCarAddress = (socket.remoteSocketAddress as? InetSocketAddress)?.address?.hostAddress
+                accepted++
+                startStream(socket, handler, port)
             }
-            socket.tcpNoDelay = true
-            val handler = handlerFor("tcp:$port")
-            logger.log("car connected to tcp:$port from ${socket.remoteSocketAddress}")
-            // Remember who connected so a LAN session that succeeded purely
-            // by connect-back can still re-open the hello after a drop.
-            lastCarAddress = (socket.remoteSocketAddress as? InetSocketAddress)?.address?.hostAddress
-            accepted++
-            startStream(socket, handler, port)
         }
     }
 

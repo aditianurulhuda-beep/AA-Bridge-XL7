@@ -92,19 +92,19 @@ class AdbHandshakeProbe(private val context: Context) {
                 Log.w(TAG, "read failed", e)
                 logger.log("ERROR reading: ${e.message}")
                 ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.ERROR, lastError = e.message) }
-                break
+                -1
             }
             if (n < 0) break
-            if (n == 0) continue
+            if (n > 0) {
+                totalRead += n
+                logger.logBytes("RX", buffer, n)
+                pending += buffer.copyOfRange(0, n)
 
-            totalRead += n
-            logger.logBytes("RX", buffer, n)
-            pending += buffer.copyOfRange(0, n)
-
-            val (newPending, newHandshake) = processPending(conn, pending, handshakeSent)
-            pending = newPending
-            handshakeSent = newHandshake
-            ConnectionStateHolder.update { it.copy(bytesRead = totalRead) }
+                val (newPending, newHandshake) = processPending(conn, pending, handshakeSent)
+                pending = newPending
+                handshakeSent = newHandshake
+                ConnectionStateHolder.update { it.copy(bytesRead = totalRead) }
+            }
         }
         // Link died on its own: release the accessory fd, or Android won't
         // offer the app chooser on the next plug-in until we're force-quit.
