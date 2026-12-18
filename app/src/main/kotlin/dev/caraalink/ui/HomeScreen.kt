@@ -204,7 +204,25 @@ fun HomeScreen(
         onRingTap = onRingTap,
         hintRes = hintRes,
         speedKmhFlow = speedProvider.speedKmh,
+        connection = connection,
+        isConnected = displayState == HomeState.CONNECTED,
+        onOpenSettings = onOpenSettings,
+        onDisconnect = {
+            if (mockMode && mockSessionState != null) {
+                MockLinkSessionHolder.state = null
+            } else {
+                stopLink(context)
+            }
+        },
     )
+    HomeScreenContent(layout, isLandscape)
+}
+
+@Composable
+private fun HomeScreenContent(
+    layout: HomeLayoutParams,
+    isLandscape: Boolean,
+) {
     Column(
         Modifier
             .fillMaxSize()
@@ -212,7 +230,11 @@ fun HomeScreen(
             .dashGlow()
             .systemBarsPadding(),
     ) {
-        DashTopBar(onOpenSettings)
+        DashTopBar(
+            onOpenSettings = layout.onOpenSettings,
+            onDisconnect = layout.onDisconnect,
+            isConnected = layout.isConnected,
+        )
         if (isLandscape) {
             HomeLandscapeLayout(layout)
         } else {
@@ -230,10 +252,21 @@ internal data class HomeLayoutParams(
     val onRingTap: (HomeState) -> Unit,
     val hintRes: Int?,
     val speedKmhFlow: StateFlow<Float>?,
+    val connection: ConnectionSnapshot,
+    val isConnected: Boolean,
+    val onOpenSettings: () -> Unit,
+    val onDisconnect: () -> Unit,
 )
 
 @Composable
 private fun ColumnScope.HomeLandscapeLayout(p: HomeLayoutParams) {
+    if (p.displayState == HomeState.CONNECTED) {
+        HomeConnectedScreen(
+            connection = p.connection,
+            speedKmhFlow = requireNotNull(p.speedKmhFlow),
+        )
+        return@HomeLandscapeLayout
+    }
     Row(
         Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -265,6 +298,13 @@ private fun ColumnScope.HomeLandscapeLayout(p: HomeLayoutParams) {
 
 @Composable
 private fun ColumnScope.HomePortraitLayout(p: HomeLayoutParams) {
+    if (p.displayState == HomeState.CONNECTED) {
+        HomeConnectedScreen(
+            connection = p.connection,
+            speedKmhFlow = requireNotNull(p.speedKmhFlow),
+        )
+        return@HomePortraitLayout
+    }
     Column(
         Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

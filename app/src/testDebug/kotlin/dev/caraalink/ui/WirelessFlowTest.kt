@@ -70,8 +70,9 @@ class WirelessFlowTest {
                 target = car,
             ),
         )
-        rule.onNodeWithText(rule.activity.getString(R.string.home_connected_body)).assertExists()
-        rule.onNodeWithTag(UiTags.HOME_TITLE).assertTextEquals(AppSettings.carDisplayName(app))
+        // Connected now switches to the dedicated homeConnected screen (four gauges).
+        rule.onNodeWithTag(UiTags.HOME_CONNECTED_SCREEN).assertExists()
+        rule.onNodeWithTag(UiTags.HOME_CONNECTED_CAR_NAME).assertTextEquals(AppSettings.carDisplayName(app))
 
         // The link dropped: show the retry state instead of silently going back to READY.
         emit(ConnectionSnapshot(wireless = WirelessPhase.NOT_FOUND, target = car))
