@@ -39,12 +39,15 @@ exceptions:
     allowedExceptionNameRegex: '.*'
 
 complexity:
+  # Thresholds are one above the largest existing declarations (34 functions
+  # in a class, 90 in an object, 137 lines for a method), so both rules fire on
+  # the next addition instead of being silent no-ops like 100/200.
   TooManyFunctions:
     active: true
-    thresholdInFiles: 100
-    thresholdInClasses: 100
-    thresholdInInterfaces: 100
-    thresholdInObjects: 100
+    thresholdInFiles: 25
+    thresholdInClasses: 35
+    thresholdInInterfaces: 25
+    thresholdInObjects: 91
   LongMethod:
     active: true
-    threshold: 200
+    threshold: 138
