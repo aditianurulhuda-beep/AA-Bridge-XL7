@@ -110,7 +110,7 @@ object UpdateChecker {
                 UpdateInfo(
                     "Update available: v$tag",
                     finalUrl,
-                    "https://github.com/$OWNER/$REPO/releases/latest/download/AA-Bridge-XL7.apk",
+                    "https://github.com/$OWNER/$REPO/releases/latest/download/AA-XL7.apk",
                 )
             }
         } finally {

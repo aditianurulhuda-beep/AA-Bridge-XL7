@@ -34,7 +34,7 @@ The app runs on your phone. It starts a local Android Auto session and sends it 
 
 ## Download
 
-Download the latest [AA-Bridge-XL7.apk](https://github.com/aditianurulhuda-beep/AA-XL7/releases/latest/download/AA-Bridge-XL7.apk). Android asks once to allow installs from your browser or chat app. The app checks this repository for updates by itself.
+Download the latest [AA-XL7.apk](https://github.com/aditianurulhuda-beep/AA-XL7/releases/latest/download/AA-XL7.apk). Android asks once to allow installs from your browser or chat app. The app checks this repository for updates by itself.
 
 See the [Releases page](https://github.com/aditianurulhuda-beep/AA-XL7/releases) for the changelog and older builds.
 
@@ -97,7 +97,7 @@ export ANDROID_HOME=$HOME/Library/Android/sdk
 
 **Rule: debug builds must be unique.** The Gradle config names every APK `AA-Bridge-<short-commit-sha>.apk` (e.g. `AA-Bridge-0727b2af.apk`) so a freshly built debug APK never overwrites an older one when copied to testers or to `~/Downloads/aa-bridge`. Do not rename it to a static name — testers need to know which commit they are testing, and old builds must not be clobbered.
 
-**Rule: release builds must be signed.** Release signing requires `keystore.properties` in the project root, with four keys: `storeFile` (path to the release `.jks`), `storePassword`, `keyAlias`, `keyPassword`. Both `keystore.properties` and the release `.jks` (`aabridge-xl7-release.jks`) are gitignored and must never be committed — only `app/debug.keystore` is committed (for debug-only, shared signature). If `keystore.properties` is missing, release builds are unsigned. The signed release APK lands at `app/build/outputs/apk/release/app-release.apk` (generic AGP name) and is published to GitHub Releases as `AA-Bridge-XL7.apk` for a stable download URL. Note: configuration cache is enabled, so the file's presence is captured when the cache is stored — if you add `keystore.properties` after an unsigned build, clear the cache (`./gradlew --configuration-cache-clear assembleRelease`) or the next build stays unsigned.
+**Rule: release builds must be signed.** Release signing requires `keystore.properties` in the project root, with four keys: `storeFile` (path to the release `.jks`), `storePassword`, `keyAlias`, `keyPassword`. Both `keystore.properties` and the release `.jks` (`aabridge-xl7-release.jks`) are gitignored and must never be committed — only `app/debug.keystore` is committed (for debug-only, shared signature). If `keystore.properties` is missing, release builds are unsigned. The signed release APK lands at `app/build/outputs/apk/release/app-release.apk` (generic AGP name) and is published to GitHub Releases as `AA-XL7.apk` for a stable download URL. Note: configuration cache is enabled, so the file's presence is captured when the cache is stored — if you add `keystore.properties` after an unsigned build, clear the cache (`./gradlew --configuration-cache-clear assembleRelease`) or the next build stays unsigned.
 
 ```bash
 # Release build (requires keystore.properties present)
