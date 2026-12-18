@@ -29,12 +29,6 @@ class AaConnectWidgetProvider : AppWidgetProvider() {
         if (intent.action == ACTION_CLICK_CONNECT) handleClickConnect(context)
     }
 
-    /**
-     * Mulai atau hentikan LAN link ke head unit.
-     *
-     * Hanya akan dilakukan jika [WidgetState.connectEnabled] true (AA server aktif).
-     * Jika disabled, hanya refresh widget agar state diperbarui.
-     */
     private fun handleClickConnect(context: Context) {
         val serverRunning = AndroidAutoServer.isRunning()
         val state = WidgetStateMapper.from(ConnectionStateHolder.snapshot, serverRunning)
@@ -82,14 +76,22 @@ class AaConnectWidgetProvider : AppWidgetProvider() {
             views.setInt(R.id.circle_connect, "setBackgroundResource", connectBgRes)
             views.setTextViewText(R.id.text_connect, context.getString(connectTextRes))
 
-            // Selalu pasang PendingIntent. Saat disabled, handleClickConnect hanya
-            // refresh widget (mis. AA server di-toggle di pengaturan Android Auto).
-            val connectIntent = Intent(context, AaConnectWidgetProvider::class.java)
-                .setAction(ACTION_CLICK_CONNECT)
-            views.setOnClickPendingIntent(
-                R.id.btn_connect,
-                PendingIntent.getBroadcast(context, REQUEST_CONNECT, connectIntent, PendingIntent.FLAG_IMMUTABLE),
-            )
+            // Launch WidgetStarterActivity (user-initiated trampoline) which starts
+            // the service. Android 12+ refuses a background FGS start; this makes
+            // it legal without keeping anything on the phone screen.
+            val connectAction = state.connectAction
+            if (connectAction != null && state.connectEnabled) {
+                val pendingIntent = WidgetStarterActivity.makePendingIntent(context, connectAction)
+                views.setOnClickPendingIntent(R.id.btn_connect, pendingIntent)
+            } else {
+                // Disabled: no-op pending intent (or refresh only)
+                val connectIntent = Intent(context, AaConnectWidgetProvider::class.java)
+                    .setAction("dev.caraalink.widget.action.CLICK_CONNECT")
+                views.setOnClickPendingIntent(
+                    R.id.btn_connect,
+                    PendingIntent.getBroadcast(context, REQUEST_CONNECT, connectIntent, PendingIntent.FLAG_IMMUTABLE),
+                )
+            }
 
             appWidgetManager.updateAppWidget(appWidgetId, views)
         }

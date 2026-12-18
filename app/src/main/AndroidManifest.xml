@@ -80,6 +80,24 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
+        <!-- Widget trampoline Activity: launched from widget tap (user-initiated)
+             so the foreground service start is allowed on Android 12+ (the
+             service declares microphone/location types, which must be created
+             while an Activity is visible). Finishes immediately; it must not
+             stay alive or it would block touch input on the phone. The private
+             virtual display and its Presentation are owned by the service and
+             do not depend on this Activity. taskAffinity="" keeps it out of
+             MainActivity's task; noHistory/excludeFromRecents keep it out of
+             history. -->
+        <activity
+            android:name="dev.caraalink.widget.WidgetStarterActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <activity
             android:name="dev.caraalink.diagnostics.ConnectionDiagnosticsActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|fontScale"
