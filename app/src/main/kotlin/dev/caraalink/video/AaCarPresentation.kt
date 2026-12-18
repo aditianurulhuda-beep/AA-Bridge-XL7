@@ -27,29 +27,27 @@ private const val TOUCH_ACTION_IGNORED = 3
  * (down/move/up) rather than replayed as a synthesized stroke -- AA expects
  * real-time touch, not a single gesture like phone mirroring does.
  */
-@Suppress("LongParameterList")
 class AaCarPresentation(
     context: Context,
     display: Display,
-    private val videoWidth: Int,
-    private val videoHeight: Int,
-    /**
-     * What we told AA to pad the frame with (see AaServiceDiscovery's
-     * autoMargin()) -- confirmed from mrmees/open-android-auto's own docs
-     * (docs/video-resolution.md, GPL-3.0, facts only): the phone renders
-     * its UI into a CENTERED sub-region of the frame and fills the margin
-     * itself with black, and the head unit is expected to crop that black
-     * out, not just scale the whole (content+black) frame to fit. We were
-     * doing the latter -- scaling the full frame shrinks the actual
-     * content more than necessary, which is the "could be sized bigger"
-     * extra black space reported live. Zero when autoCrop/margins aren't
-     * in use (e.g. FILL mode, which sends no margin at all).
-     */
-    private val widthMargin: Int = 0,
-    private val heightMargin: Int = 0,
-    private val onSurface: (Surface?) -> Unit,
-    private val onTouch: (pointers: List<Triple<Int, Int, Int>>, actionIndex: Int, action: Int) -> Unit,
+    videoSize: Pair<Int, Int>,
+    margin: Pair<Int, Int> = 0 to 0,
+    callbacks: Callbacks,
 ) : Presentation(context, display) {
+
+    private val videoWidth: Int = videoSize.first
+    private val videoHeight: Int = videoSize.second
+    private val widthMargin: Int = margin.first
+    private val heightMargin: Int = margin.second
+    private val onSurface: (Surface?) -> Unit = callbacks.onSurface
+    private val onTouch: (pointers: List<Triple<Int, Int, Int>>, actionIndex: Int, action: Int) -> Unit =
+        callbacks.onTouch
+
+    /** Callbacks for surface and touch events. */
+    data class Callbacks(
+        val onSurface: (Surface?) -> Unit,
+        val onTouch: (pointers: List<Triple<Int, Int, Int>>, actionIndex: Int, action: Int) -> Unit,
+    )
 
     private var surface: Surface? = null
     private val touchLogger = dev.caraalink.diagnostics.DiagnosticLogger(context, "aa-touch")

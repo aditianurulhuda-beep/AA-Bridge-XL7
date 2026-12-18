@@ -120,9 +120,13 @@ class CarDisplay(
         val (w, h) = aaVideoSize ?: return null
         val (wm, hm) = aaMargin
         return AaCarPresentation(
-            context, display, w, h, wm, hm,
-            onSurface = { s -> aaOnSurface?.invoke(s) },
-            onTouch = { pointers, actionIndex, action -> aaOnTouch?.invoke(pointers, actionIndex, action) },
+            context, display,
+            videoSize = w to h,
+            margin = wm to hm,
+            callbacks = AaCarPresentation.Callbacks(
+                onSurface = { s -> aaOnSurface?.invoke(s) },
+                onTouch = { pointers, actionIndex, action -> aaOnTouch?.invoke(pointers, actionIndex, action) },
+            ),
         )
     }
 
