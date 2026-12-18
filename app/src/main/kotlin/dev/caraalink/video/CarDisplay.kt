@@ -15,8 +15,11 @@ import android.view.Surface
 import android.view.WindowManager
 
 /**
- * Owns what the car sees. One private virtual display (never seen by DeX)
- * renders into the encoder's surface and shows Android Auto or a status screen.
+ * Owns what the car sees. One public presentation virtual display renders into
+ * the encoder's surface and shows Android Auto or a status screen. It is public
+ * so its Presentation can show while the app is in the background (e.g. after a
+ * widget-only connect); a private virtual display only allows it while the
+ * app's task is focused.
  * All work happens on the main thread.
  */
 class CarDisplay(
