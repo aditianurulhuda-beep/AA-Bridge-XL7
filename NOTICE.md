@@ -1,4 +1,4 @@
-AA-Bridge XL7
+AA XL7
 =============
 
 Copyright (C) 2026 Adit elHuda (aditianurulhuda-beep)

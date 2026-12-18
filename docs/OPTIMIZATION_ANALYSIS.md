@@ -1,4 +1,4 @@
-# AA-Bridge XL7 — Optimization Analysis
+# AA XL7 — Optimization Analysis
 
 *Generated from codebase review on 2026-12-16; status table refreshed again the same day after PRs #26–#33 and verified against the tree at `main` 5077a0a (including corrections where the original draft misstated code that already existed, §1.1/§5.2). §3 additionally updated for the AGP 8.7.3 / Kotlin 2.0.21 / Gradle 8.10.2 tooling upgrade. The HomeScreen extraction has since merged (PR #38, `main` d1d9f25) and is verified in the tree (423 lines). Two further items — the `LanLink` probe pool reduction (§1.3) and pausing `WirelessLink` scanning while backgrounded (§2.2) — were evaluated and rejected by the owner on 2026-12-16; they are recorded as deliberately not done below so they are not re-proposed. The remaining open items were likewise re-triaged the same day: only the `StateFlow` migration (§4.3), the retained testing items (§4.2), and the threat-model doc (§6) stay open as planned work; everything else is marked rejected/deferred in place.*
 

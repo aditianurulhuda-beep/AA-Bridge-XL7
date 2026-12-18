@@ -12,7 +12,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AA-Bridge XL7"
+rootProject.name = "AA XL7"
 include(":app")
 
 // Build cache: local always on (org.gradle.caching=true in gradle.properties).

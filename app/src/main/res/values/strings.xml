@@ -36,10 +36,10 @@
     <string name="home_try_again">Search car again</string>
     <string name="home_still_failing_hint">Still failing? Wait 60–120s, or restart the head unit, then try again.</string>
     <string name="home_wifi_off_title">Turn on Wi-Fi</string>
-    <string name="home_wifi_off_body">AA-Bridge XL7 needs Wi-Fi on to reach your car. You don\'t have to join a network.</string>
+    <string name="home_wifi_off_body">AA XL7 needs Wi-Fi on to reach your car. You don\'t have to join a network.</string>
     <string name="home_wifi_settings">Wi-Fi settings</string>
     <string name="home_send_logs">Send logs</string>
-    <string name="home_hotspot_required_body">AA-Bridge XL7 needs Wi-Fi or phone hotspot to reach your car wirelessly. Turn one on, then tap Connect without a cable.</string>
+    <string name="home_hotspot_required_body">AA XL7 needs Wi-Fi or phone hotspot to reach your car wirelessly. Turn one on, then tap Connect without a cable.</string>
     <string name="home_needs_tap_title">Start Android Auto</string>
     <string name="home_needs_tap_body">Its server is off. One tap fixes it.</string>
     <string name="home_connected_body">Android Auto is on your car screen.</string>
@@ -93,7 +93,7 @@
     <string name="setup_server_dev_active">Developer mode is on</string>
     <string name="setup_server_waiting">Now start the head unit server in Android Auto — tap the three dots at top right, then “Start head unit server”. We\'ll continue automatically once it is running.</string>
     <string name="setup_car_title">Connect to your car</string>
-    <string name="setup_car_body">Plug in, then choose AA-Bridge XL7 and Always. Or connect without a cable.</string>
+    <string name="setup_car_body">Plug in, then choose AA XL7 and Always. Or connect without a cable.</string>
     <string name="setup_skip">Skip setup</string>
     <string name="setup_perm_required_to_skip">Complete the permission step first to continue.</string>
     <string name="nearby_your_car">Your car</string>
@@ -133,7 +133,7 @@
     <string name="help_tap_q">Android Auto needs a tap</string>
     <string name="help_tap_a">Android Auto\'s server stops when your phone restarts. Tap the notification, then ⋮ → Start head unit server.</string>
     <string name="help_ask_q">My phone asks which app to open</string>
-    <string name="help_ask_a">Choose AA-Bridge XL7, then Always. It won\'t ask again.</string>
+    <string name="help_ask_a">Choose AA XL7, then Always. It won\'t ask again.</string>
     <string name="help_setup_again">Run setup again</string>
     <string name="made_by">By Adit elHuda</string>
     <string name="about_based_on">Based on AA Bridge by alimorgaan (GPL-3.0)</string>
@@ -160,10 +160,10 @@
     <string name="fgs_connected_wireless">Connected wirelessly to %1$s</string>
     <string name="fgs_reconnecting_wireless">Reconnecting to %1$s…</string>
     <string name="notif_connect_again">Connect again</string>
-    <string name="wireless_open_to_reconnect">Open AA-Bridge XL7 to reconnect to %1$s</string>
+    <string name="wireless_open_to_reconnect">Open AA XL7 to reconnect to %1$s</string>
     <string name="notif_retry_not_found">Car not found. Tap to try again.</string>
     <string name="notif_retry_failed">Connection failed. Tap to try again.</string>
-    <string name="notif_standby_server_dead">Android Auto server is off. Open AA-Bridge XL7 to start it — standby will then connect automatically.</string>
+    <string name="notif_standby_server_dead">Android Auto server is off. Open AA XL7 to start it — standby will then connect automatically.</string>
     <string name="qs_tile_inactive">Inactive</string>
     <string name="qs_tile_standby">Standby</string>
     <string name="qs_tile_searching">Searching for car…</string>
