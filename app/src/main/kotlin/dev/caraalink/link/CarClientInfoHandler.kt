@@ -1,5 +1,6 @@
 package dev.caraalink.link
 
+import dev.caraalink.connection.CarDisplayNames
 import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionStateHolder
 import dev.caraalink.diagnostics.DiagnosticLogger
@@ -46,7 +47,11 @@ internal class CarClientInfoHandler(
                 it.phase == ConnectionPhase.DISCONNECTED ||
                 it.phase == ConnectionPhase.ERROR
             ) ConnectionPhase.ATTACHED else it.phase
-            it.copy(carName = info.optString("carBrand").ifBlank { null }, phase = attached, lastError = null)
+            it.copy(
+                carName = CarDisplayNames.sanitizeHeadUnitName(info.optString("carBrand")),
+                phase = attached,
+                lastError = null,
+            )
         }
     }
 }

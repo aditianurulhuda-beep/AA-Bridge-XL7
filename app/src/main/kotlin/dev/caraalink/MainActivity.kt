@@ -48,6 +48,9 @@ import dev.caraalink.update.ChangelogRepository
 import dev.caraalink.update.UpdateChecker
 import dev.caraalink.diagnostics.CrashMarker
 import dev.caraalink.connection.ConnectionStateHolder
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.caraalink.ui.KeepScreenOnEffect
+import dev.caraalink.ui.shouldKeepScreenOn
 import dev.aditixl7.BuildConfig
 import dev.aditixl7.R
 import android.content.Context
@@ -158,6 +161,8 @@ class MainActivity : AppCompatActivity() {
 
     @Composable
     private fun MainContent(activity: MainActivity, firstScreen: Screen) {
+        val connection by ConnectionStateHolder.state.collectAsStateWithLifecycle()
+        KeepScreenOnEffect(shouldKeepScreenOn(connection.phase))
         AaBridgeTheme {
             AutoCloseOnConnect(activity)
             var screen by rememberSaveable { mutableStateOf(firstScreen) }

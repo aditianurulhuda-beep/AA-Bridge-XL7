@@ -17,6 +17,7 @@ class CompassSensor(private val context: Context) {
 
     private val _heading = MutableStateFlow(0f)
     val heading: StateFlow<Float> = _heading.asStateFlow()
+    private val filter = CompassFilter()
 
     private val sensorManager: SensorManager by lazy {
         context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
@@ -74,9 +75,8 @@ class CompassSensor(private val context: Context) {
         if (SensorManager.getRotationMatrix(rotationMatrix, null, acc, mag)) {
             val orientation = FloatArray(ORIENTATION_SIZE)
             SensorManager.getOrientation(rotationMatrix, orientation)
-            var headingDeg = Math.toDegrees(orientation[INDEX_AZIMUTH].toDouble()).toFloat()
-            if (headingDeg < 0f) headingDeg += FULL_CIRCLE_DEGREES
-            _heading.value = headingDeg.coerceIn(0f, FULL_CIRCLE_DEGREES)
+            val headingDeg = Math.toDegrees(orientation[INDEX_AZIMUTH].toDouble()).toFloat()
+            _heading.value = filter.update(headingDeg)
         }
     }
 
@@ -89,6 +89,7 @@ class CompassSensor(private val context: Context) {
         registered = false
         lastAccelerometer = null
         lastMagnetometer = null
+        filter.reset()
         _heading.value = 0f
     }
 
@@ -96,6 +97,5 @@ class CompassSensor(private val context: Context) {
         const val ROTATION_MATRIX_SIZE = 16
         const val ORIENTATION_SIZE = 3
         const val INDEX_AZIMUTH = 0
-        const val FULL_CIRCLE_DEGREES = 360f
     }
 }

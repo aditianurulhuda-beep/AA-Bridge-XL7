@@ -32,6 +32,10 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 private const val MAX_TILT_DEGREES = 45f
+
+/** Roll horizon in degrees; any finite left-right tilt is shown without a deadband. */
+internal fun clinoHorizonRollDegrees(tiltLr: Float): Float =
+    if (tiltLr.isFinite()) tiltLr.coerceIn(-MAX_TILT_DEGREES, MAX_TILT_DEGREES) else 0f
 private const val PITCH_SCALE_FACTOR = 0.018f
 
 // Warna indikator clino
@@ -39,9 +43,6 @@ private const val SKY_COLOR = 0xFF3891E0
 private const val GROUND_COLOR = 0xFF8C5F36
 private const val AIRCRAFT_YELLOW = 0xFFFFD54F
 private const val BEZEL_COLOR = 0xFF2A2A2A
-
-// Ambang batas deadband roll (derajat)
-private const val ROLL_DEADBAND_DEGREES = 10f
 
 // Rasio geometri (nilai dipertahankan agar tidak ada regresi tampilan)
 private const val BEZEL_STROKE_RATIO = 0.06f
@@ -87,10 +88,9 @@ fun ClinoIndicator(
             val cx = w / 2f
             val cy = h / 2f
             val scale = w * PITCH_SCALE_FACTOR
-            val safeTiltLr = if (tiltLr.isFinite()) tiltLr.coerceIn(-MAX_TILT_DEGREES, MAX_TILT_DEGREES) else 0f
+            val safeTiltLr = clinoHorizonRollDegrees(tiltLr)
             val safeTiltFb = if (tiltFb.isFinite()) tiltFb.coerceIn(-MAX_TILT_DEGREES, MAX_TILT_DEGREES) else 0f
-            // Deadband kecil agar residual roll saat pitch tidak memiringkan horizon.
-            val rollForHorizon = if (kotlin.math.abs(safeTiltLr) < ROLL_DEADBAND_DEGREES) 0f else safeTiltLr
+            val rollForHorizon = safeTiltLr
 
             val skyColor = Color(SKY_COLOR)
             val groundColor = Color(GROUND_COLOR)
