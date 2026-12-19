@@ -12,6 +12,31 @@ import org.junit.Test
 class AaSessionProbeTest {
 
     @Test
+    fun `stopActiveAndAwait returns true when no probe is active`() {
+        assertTrue(AaSessionProbe.stopActiveAndAwait(100))
+    }
+
+    @Test
+    fun `awaitThread returns true when teardown finishes before timeout`() {
+        val fast = Thread { }.apply { isDaemon = true; start() }
+        assertTrue(AaSessionProbe.awaitThread(fast, 2_000))
+        assertFalse(fast.isAlive)
+    }
+
+    @Test
+    fun `awaitThread returns false when teardown exceeds timeout`() {
+        val slow = Thread {
+            try {
+                Thread.sleep(2_000)
+            } catch (_: InterruptedException) {
+            }
+        }.apply { isDaemon = true; start() }
+        assertFalse(AaSessionProbe.awaitThread(slow, 50))
+        assertTrue(slow.isAlive)
+        slow.interrupt()
+    }
+
+    @Test
     fun `serviceName maps every known protobuf field`() {
         assertEquals("sensor_source", AaServiceDiscovery.serviceName(2))
         assertEquals("media_sink", AaServiceDiscovery.serviceName(3))

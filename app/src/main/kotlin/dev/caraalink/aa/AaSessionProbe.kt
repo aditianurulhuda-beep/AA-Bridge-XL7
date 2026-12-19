@@ -90,6 +90,32 @@ class AaSessionProbe(
         @Volatile
         var active: AaSessionProbe? = null
             private set
+
+        /** In-flight stop teardown thread. Survives [active] being cleared to null so that
+         * [stopActiveAndAwait] can still await an in-flight teardown started by another probe,
+         * preventing the "Already connected" race where a fresh probe connects before the
+         * previous socket has been closed. */
+        @Volatile
+        var inFlightStop: Thread? = null
+            private set
+
+        /** Stops the active probe (if any) and awaits teardown before a fresh handshake. */
+        fun stopActiveAndAwait(timeoutMs: Long): Boolean {
+            active?.let { return it.stopAndAwait(timeoutMs) }
+            // active already cleared to null but a teardown may still be in flight;
+            // await it so a fresh probe doesn't connect over a stale socket.
+            return inFlightStop?.let { awaitThread(it, timeoutMs) } ?: true
+        }
+
+        /**
+         * Pure wait helper: joins [thread] up to [timeoutMs] and reports whether it
+         * finished. `internal` so pure-JVM tests can drive it with fake threads
+         * (fast teardown vs. timed-out teardown) without an Android context.
+         */
+        internal fun awaitThread(thread: Thread, timeoutMs: Long): Boolean {
+            runCatching { thread.join(timeoutMs) }
+            return !thread.isAlive
+        }
     }
 
     private val logger = DiagnosticLogger(context, "aa-session")
@@ -111,6 +137,10 @@ class AaSessionProbe(
     var onConnectionActiveChanged: ((Boolean) -> Unit)? = null
     private var socket: Socket? = null
     private var worker: Thread? = null
+    /** The stop() teardown thread, so stopAndAwait() can join it before a fresh probe connects.
+     * Cleared once joined; accessed only from the probe's own threads so volatile is sufficient. */
+    @Volatile
+    private var stopThread: Thread? = null
 
     /**
      * Called for each `MEDIA_MESSAGE_DATA` (id 0) frame on the video channel,
@@ -330,7 +360,15 @@ class AaSessionProbe(
         // must not block or throw if the channel's already unusable.
         // stop() is usually called on the main thread, where this socket write threw
         // NetworkOnMainThreadException, so the request never went out. Tear down on a worker.
-        Thread({
+        // Guard against starting a second teardown thread for *this* probe while one is
+        // already in flight (running.compareAndSet above handles the running->stopped case;
+        // this also covers stop() again after a restart). A different probe's in-flight
+        // teardown must NOT skip this one: each probe owns its own socket to port 5277.
+        val existing = stopThread
+        if (existing != null && existing.isAlive) {
+            return
+        }
+        val thread = Thread({
             if (ch != null) {
                 val sent = runCatching {
                     val reason = AaProtobuf.Writer().int(1, 1).build() // ShutdownReason.USER_SELECTION
@@ -352,7 +390,28 @@ class AaSessionProbe(
             touchSender.shutdown()
             mediaExecutor.shutdownNow()
             audioExecutor.shutdownNow()
-        }, "AaSessionProbe-stop").apply { isDaemon = true }.start()
+        }, "AaSessionProbe-stop").apply { isDaemon = true }
+        stopThread = thread
+        inFlightStop = thread
+        thread.start()
+    }
+
+    /**
+     * Stops the probe (if running) and awaits teardown completion within [timeoutMs],
+     * so a fresh `AaSessionProbe` can connect to the AA server without a stale socket
+     * still occupying port 5277. Returns true when teardown finished within the timeout.
+     */
+    fun stopAndAwait(timeoutMs: Long): Boolean {
+        stop()
+        val thread = stopThread
+        if (thread == null) {
+            // stop() returned early because another teardown is in flight; await that one.
+            return inFlightStop?.let { AaSessionProbe.awaitThread(it, timeoutMs) } ?: true
+        }
+        val stopped = AaSessionProbe.awaitThread(thread, timeoutMs)
+        stopThread = null
+        inFlightStop = null
+        return stopped
     }
 
     /**
