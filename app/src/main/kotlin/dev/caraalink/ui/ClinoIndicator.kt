@@ -63,6 +63,7 @@ private const val SLIP_SKID_WIDTH_RATIO = 0.35f
 private const val SLIP_SKID_HEIGHT_RATIO = 0.06f
 private const val SLIP_SKID_TOP_RATIO = 0.82f
 private const val SLIP_SKID_BALL_RADIUS_RATIO = 0.35f
+private const val SLIP_SKID_BALL_TRAVEL_RATIO = 0.25f
 
 @Composable
 fun ClinoIndicator(
@@ -187,7 +188,7 @@ fun ClinoIndicator(
                 cornerRadius = CornerRadius(pillH / 2f, pillH / 2f),
                 style = Stroke(width = LINE_STROKE_WIDTH),
             )
-            val ballX = cx + (safeTiltLr / MAX_TILT_DEGREES) * (pillW * SLIP_SKID_BALL_RADIUS_RATIO)
+            val ballX = cx + (safeTiltLr / MAX_TILT_DEGREES) * (pillW * SLIP_SKID_BALL_TRAVEL_RATIO)
             drawCircle(
                 color = white,
                 radius = pillH * SLIP_SKID_BALL_RADIUS_RATIO,
