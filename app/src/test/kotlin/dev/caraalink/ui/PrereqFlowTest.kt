@@ -1,7 +1,10 @@
 package dev.caraalink.ui
 
+import dev.caraalink.connection.WirelessPhase
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PrereqFlowTest {
@@ -189,5 +192,30 @@ class PrereqFlowTest {
         assertEquals(true, shouldHonorConnectCommand(CONNECT_COMMAND_TTL_MS))
         assertEquals(false, shouldHonorConnectCommand(CONNECT_COMMAND_TTL_MS + 1))
         assertEquals(false, shouldHonorConnectCommand(-1L))
+    }
+
+    @Test
+    fun connectCommandHonorsExplicitTtlArgument() {
+        assertTrue(shouldHonorConnectCommand(ageMs = 5, ttlMs = 10))
+        assertTrue(shouldHonorConnectCommand(ageMs = 0, ttlMs = 0))
+        assertFalse(shouldHonorConnectCommand(ageMs = 11, ttlMs = 10))
+        assertFalse(shouldHonorConnectCommand(ageMs = 1, ttlMs = 0))
+    }
+
+    @Test
+    fun connectBusyPhasesAreExactlyTheInProgressWirelessPhases() {
+        assertEquals(
+            setOf(WirelessPhase.SEARCHING, WirelessPhase.CONNECTING, WirelessPhase.RECONNECTING),
+            CONNECT_BUSY_PHASES,
+        )
+        // Idle/terminal phases must not swallow a fresh CONNECT command.
+        for (phase in listOf(
+            WirelessPhase.IDLE,
+            WirelessPhase.NOT_FOUND,
+            WirelessPhase.FAILED,
+            WirelessPhase.WIFI_OFF,
+        )) {
+            assertFalse("$phase should not be busy", phase in CONNECT_BUSY_PHASES)
+        }
     }
 }
