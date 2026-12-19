@@ -6,6 +6,7 @@ import dev.aditixl7.R
 import dev.caraalink.diagnostics.ConnectionMetrics
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.diagnostics.TransportKind
+import dev.caraalink.aa.AaSessionProbe
 import dev.caraalink.link.CarSession
 import dev.caraalink.link.SocketTransport
 import dev.caraalink.link.TransportEnd
@@ -173,6 +174,16 @@ internal class WirelessSessionController(
     private fun startWirelessSession() {
         host.currentSession?.stop()
         host.currentSession = null
+        // Fresh AA handshake for wireless: stop the previous AA probe and await
+        // teardown before the new CarSession connects, so a stale socket on port
+        // 5277 can't leave the head unit thinking the old session is alive
+        // ("Already connected" / stuck at STARTING). USB handoff reuse
+        // (keepAndroidAuto) is unchanged -- wireless always starts a fresh probe.
+        AaSessionProbe.active?.let { probe ->
+            wirelessLog.log("stopping AA probe before fresh wireless handshake")
+            val stopped = probe.stopAndAwait(AA_PROBE_TEARDOWN_TIMEOUT_MS)
+            wirelessLog.log("AA probe teardown ${if (stopped) "confirmed" else "timed out"} before fresh handshake")
+        }
         val s = host.createSession { reason, end -> onWirelessSessionEnded(reason, end) }
         host.currentSession = s
         s.startWireless(allowLan = lanMode)
@@ -569,6 +580,8 @@ internal class WirelessSessionController(
         private const val CONNECT_TIMEOUT_MS = 30_000L
         private const val HELLO_WAIT_MS = 3_000L
         private const val HELLO_POLL_MS = 100L
+        /** Teardown timeout for the AA probe before a fresh wireless handshake. */
+        private const val AA_PROBE_TEARDOWN_TIMEOUT_MS = 3_000L
 
         /** Terminal phases a standby-armed service survives (stays armed for the next trigger). */
         internal val STANDBY_SURVIVAL_PHASES = setOf(

@@ -12,6 +12,11 @@ import org.junit.Test
 class AaSessionProbeTest {
 
     @Test
+    fun `stopActiveAndAwait returns true when no probe is active`() {
+        assertTrue(AaSessionProbe.stopActiveAndAwait(100))
+    }
+
+    @Test
     fun `serviceName maps every known protobuf field`() {
         assertEquals("sensor_source", AaServiceDiscovery.serviceName(2))
         assertEquals("media_sink", AaServiceDiscovery.serviceName(3))

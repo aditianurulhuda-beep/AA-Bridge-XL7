@@ -90,6 +90,9 @@ class AaSessionProbe(
         @Volatile
         var active: AaSessionProbe? = null
             private set
+
+        /** Stops the active probe (if any) and awaits teardown before a fresh handshake. */
+        fun stopActiveAndAwait(timeoutMs: Long): Boolean = active?.stopAndAwait(timeoutMs) ?: true
     }
 
     private val logger = DiagnosticLogger(context, "aa-session")
@@ -111,6 +114,8 @@ class AaSessionProbe(
     var onConnectionActiveChanged: ((Boolean) -> Unit)? = null
     private var socket: Socket? = null
     private var worker: Thread? = null
+    /** The stop() teardown thread, so stopAndAwait() can join it before a fresh probe connects. */
+    private var stopThread: Thread? = null
 
     /**
      * Called for each `MEDIA_MESSAGE_DATA` (id 0) frame on the video channel,
@@ -330,7 +335,7 @@ class AaSessionProbe(
         // must not block or throw if the channel's already unusable.
         // stop() is usually called on the main thread, where this socket write threw
         // NetworkOnMainThreadException, so the request never went out. Tear down on a worker.
-        Thread({
+        val thread = Thread({
             if (ch != null) {
                 val sent = runCatching {
                     val reason = AaProtobuf.Writer().int(1, 1).build() // ShutdownReason.USER_SELECTION
@@ -352,7 +357,22 @@ class AaSessionProbe(
             touchSender.shutdown()
             mediaExecutor.shutdownNow()
             audioExecutor.shutdownNow()
-        }, "AaSessionProbe-stop").apply { isDaemon = true }.start()
+        }, "AaSessionProbe-stop").apply { isDaemon = true }
+        stopThread = thread
+        thread.start()
+    }
+
+    /**
+     * Stops the probe (if running) and awaits teardown completion within [timeoutMs],
+     * so a fresh `AaSessionProbe` can connect to the AA server without a stale socket
+     * still occupying port 5277. Returns true when teardown finished within the timeout.
+     */
+    fun stopAndAwait(timeoutMs: Long): Boolean {
+        stop()
+        val thread = stopThread
+        if (thread == null) return true
+        runCatching { thread.join(timeoutMs) }
+        return !thread.isAlive
     }
 
     /**
