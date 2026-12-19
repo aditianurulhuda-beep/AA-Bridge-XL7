@@ -97,13 +97,15 @@ class GyroSensor(private val context: Context) {
         val r20 = rel[2 * MATRIX_DIM + 0]
         val r21 = rel[2 * MATRIX_DIM + 1]
         val r22 = rel[2 * MATRIX_DIM + 2]
-        val pitchRad = kotlin.math.atan2(-r20.toDouble(), kotlin.math.sqrt((r21 * r21 + r22 * r22).toDouble()))
-        val rollRad = kotlin.math.atan2(r21.toDouble(), r22.toDouble())
-        val pitch = Math.toDegrees(pitchRad).toFloat()
+        // Sama seperti sebelum zero: kiri-kanan = roll (sumbu Y, r20),
+        // depan-belakang = pitch (sumbu X, r21/r22).
+        val rollRad = kotlin.math.atan2(r20.toDouble(), kotlin.math.sqrt((r21 * r21 + r22 * r22).toDouble()))
+        val pitchRad = kotlin.math.atan2((-r21).toDouble(), r22.toDouble())
         val roll = Math.toDegrees(rollRad).toFloat()
+        val pitch = Math.toDegrees(pitchRad).toFloat()
         if (pitch.isFinite() && roll.isFinite()) {
-            _tiltLr.value = pitch.coerceIn(-MAX_TILT, MAX_TILT)
-            _tiltFb.value = roll.coerceIn(-MAX_TILT, MAX_TILT)
+            _tiltLr.value = roll.coerceIn(-MAX_TILT, MAX_TILT)
+            _tiltFb.value = pitch.coerceIn(-MAX_TILT, MAX_TILT)
         }
     }
 

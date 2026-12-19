@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.aditixl7.R
+import dev.caraalink.connection.CarDisplayNames
 import dev.caraalink.connection.ConnectionSnapshot
 import dev.caraalink.sensor.CompassSensor
 import dev.caraalink.sensor.GyroSensor
@@ -55,7 +56,7 @@ fun HomeConnectedScreen(
     val compassSensor = remember(context) { CompassSensor(context) }
     StartSensors(gyroSensor, compassSensor)
 
-    val carName = connection.carName.orEmpty().ifBlank { AppSettings.carDisplayName(context) }
+    val carName = CarDisplayNames.resolve(AppSettings.carDisplayName(context), connection.carName)
     val circleSize: Dp = if (isLandscape) LANDSCAPE_CIRCLE_SIZE else PORTRAIT_CIRCLE_SIZE
 
     val tiltLr by gyroSensor.tiltLr.collectAsStateWithLifecycle(0f)
