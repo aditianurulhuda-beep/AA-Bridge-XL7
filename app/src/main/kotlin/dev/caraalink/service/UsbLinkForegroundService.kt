@@ -175,9 +175,16 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var stateCollectJob: Job? = null
 
+    /** Stateless state-machine for connection-snapshot effects (unit-testable). */
+    private val snapshotProcessor = ConnectionSnapshotProcessor()
+
     /**
      * Handles a new connection snapshot with previous-phase awareness so that
      * short-lived transitions are not lost due to StateFlow conflation.
+     *
+     * The state-machine decision lives in [snapshotProcessor]; this method only
+     * executes the resulting effects on Android objects (Handler, service
+     * settings, metrics, widget).
      */
     private fun onConnectionSnapshot(
         snapshot: ConnectionSnapshot,
@@ -187,46 +194,24 @@ class UsbLinkForegroundService : Service(), WirelessSessionController.Host {
         updateNotification(snapshot)
         requestQsTileSync(snapshot)
 
-        // Edge-triggered: wireless budget refill fires only on the transition
-        // into STREAMING with WIRELESS link (not on every STREAMING snapshot).
-        val isWirelessStreamingTransition =
-            previousPhase != ConnectionPhase.STREAMING &&
-            snapshot.phase == ConnectionPhase.STREAMING &&
-            snapshot.link == CarLink.WIRELESS &&
-            snapshot.wireless != WirelessPhase.IDLE
-        if (isWirelessStreamingTransition) {
+        val (effects, newArmed) = snapshotProcessor.process(
+            snapshot, previousPhase, previousWireless, usbMetricsArmed,
+        )
+        usbMetricsArmed = newArmed
+
+        if (effects.notifyWirelessStreaming) {
             handler.post { wirelessController.onWirelessStreaming() }
         }
-
-        // Edge-triggered: arm USB metrics when transitioning from a non-STREAMING
-        // cable snapshot to a STREAMING cable snapshot.
-        val wasCableNonStreaming = snapshot.link == CarLink.CABLE &&
-            previousPhase != ConnectionPhase.STREAMING
-        val isCableStreaming = snapshot.link == CarLink.CABLE &&
-            snapshot.phase == ConnectionPhase.STREAMING
-
-        if (wasCableNonStreaming) {
-            usbMetricsArmed = true
-        }
-
-        // Phase-only effects: run for ANY link that reaches STREAMING (cable or wireless).
-        if (snapshot.phase == ConnectionPhase.STREAMING) {
+        if (effects.resetReconnectScheduler) {
             handler.post { reconnectScheduler.reset() }
+        }
+        if (effects.setCarConnectedOnce) {
             AppSettings.setCarConnectedOnce(this)
         }
-
-        // Cable-only metrics bookkeeping.
-        if (isCableStreaming && usbMetricsArmed) {
-            // No-ops unless a USB attempt is pending, so repeated
-            // streaming snapshots still count exactly one success.
+        if (effects.recordUsbStreaming) {
             ConnectionMetrics.recordStreaming(this)
-            usbMetricsArmed = false
         }
-
-        // Refresh home-screen widget when connection phase or wireless phase
-        // changes so the Connect/Disconnect button stays in sync with the
-        // live link state (e.g. IDLE -> SEARCHING while phase stays DISCONNECTED).
-        if (previousPhase != snapshot.phase || previousWireless != snapshot.wireless) {
+        if (effects.refreshWidget) {
             WidgetUpdater.refreshAll(this)
         }
     }
